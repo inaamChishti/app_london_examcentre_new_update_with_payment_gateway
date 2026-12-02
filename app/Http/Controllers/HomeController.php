@@ -25,6 +25,11 @@ use App\Helpers\EmailLogHelper;
 use App\Services\SubjectQueryService;
 use App\Services\AQA_GCSE_ReligiousStudies;
 use App\Services\AQA_GCSE_General;
+use App\Services\AQA_AS_and_A_Level;
+use App\Services\PearsonIGCSE;
+use App\Services\PearsonALevel;
+use App\Services\PearsonASLevel;
+use App\Services\PearsonGCSE;
 
 
 class HomeController extends Controller
@@ -1968,43 +1973,36 @@ class HomeController extends Controller
             // at all (the modify-approved-student flow, whose blade has no optionCode input),
             // pick the option_code stored for this subject from the student_details table.
             if ($request->missing('optionCode')) {
+               
                 $optCode = StudentDetail::where('exam_session', session('current_session'))
                     ->where('subject_code', $subjectCode)
                     ->whereNotNull('option_code')
                     ->orderBy('id', 'desc')
                     ->value('option_code');
             }
-
+            
             // Always keep $optCode as a string so the option-code filters never receive null.
             $optCode = is_string($optCode) ? $optCode : '';
-
+ 
 
             // Determine if subjectCode contains F or H for tier filtering
             $tier = null;
             // dd($examBoard, $courseType, $subjectCode);
-            if ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($subjectCode, 0, 4) === '4WHI') {
-            } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($subjectCode, 0, 3) === '4WM') {
-            } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($subjectCode, 0, 4) === '4WPH') {
-            } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($subjectCode, 0, 4) === '4WCH') {
-            } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($subjectCode, 0, 4) === '4MA1') {
-            } elseif ($examBoard === 'OCR' && $courseType === 'A Level') {
+            if ($examBoard === 'OCR' && $courseType === 'A Level') {
             } elseif ($examBoard === 'OCR' && $courseType === 'AS') {
             }
             // elseif ($examBoard === 'WJEC' && $courseType === 'GCSE' && substr($subjectCode, 0, 4) === '4MA1') {
             // }
             else {
 
-                if ($examBoard == 'Pearson' && $courseType == 'A Level' && in_array($subjectCode, ['9HI0 30-39', '9HI0 2A-2H', '9HI0 1A-1H', '9HI0', '9CH0 01', '9CH0 02', '9CH0 03', '9CH0', '9FM0', '9PH0', '9FR0', '9HT0', '9FR0 01', '9FR0 02', '9PH0 01', '9PH0 02', '9PH0 03', '9FM0 01', '9FM0 02', '9FM0 3A', '9FM0 3B', '9FM0 3C', '9FM0 3D', '9FM0 4A', '9FM0 4B', '9FM0 4C', '9FM0 4D', '9HT0 01', '9HT0 02'])) {
-                } elseif ($examBoard == 'Pearson' && $courseType == 'AS Level' && in_array($subjectCode, ['8CH0', '8FM0', '8PH0', '8CH0 01', '8CH0 02', '8FM0 01', '8FM0 2A-2K', '8PH0 01', '8PH0 02'])) {
-                } elseif ($examBoard == 'Pearson' && $courseType == 'GCSE' && in_array($subjectCode, ['1BH0', '1BH0 01', '1BH0 02', '1HI0', '1HI0 10-13', '1HI0 2A-2W', '1HI0 30-33', '1FR1H', '1FR1 2H', '1FR1 3H', '1FR1 4H', '1PS0 01',])) {
-                } else {
+                
 
                     if (strpos($subjectCode, 'F') !== false) {
                         $tier = 'F';
                     } elseif (strpos($subjectCode, 'H') !== false) {
                         $tier = 'H';
                     }
-                }
+                
             }
 
             // Query subjects table to get matching exams
@@ -2014,18 +2012,12 @@ class HomeController extends Controller
                 ->where('examSession', session('current_session'));
 
             // Apply subject code and tier filtering
-            $query->where(function ($query) use ($baseCode, $tier, $examBoard, $courseType, $subjectCode) {
+            $query->where(function ($query) use ($baseCode, $tier, $examBoard, $courseType, $subjectCode, $optCode) {
 
                 if ($tier) {
                     // dd('');
                     // dd($examBoard,$courseType,$subjectCode,$baseCode);
-                    if ($examBoard == 'Pearson' && $courseType == 'International GCSE') {
-                        // dd('1');
-                        $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                            ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                            ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                            ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                    } elseif ($examBoard == 'WJEC' && $courseType == 'GCSE') {
+                    if ($examBoard == 'WJEC' && $courseType == 'GCSE') {
                         // dd($baseCode,$tier);
                         if ($baseCode == 'C300' && $tier == 'F') {
                             $query->whereIn('subjectCode', ['C300U10-1', 'C300U20-1']);
@@ -2058,58 +2050,7 @@ class HomeController extends Controller
                 } else {
                     
                    
-                    // Pearson Papers IGCSE 4WAC logic start select paper based on frst 4 letters/chars
-                    if ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WAC') {
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WBI') {
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WRS') {
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WCM') {
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WEC') {
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WES') {
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WEA') {
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WGE') {
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WET') {
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WHI') {
-                        // dd('');
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 3) === '4WM') {
-                        $query = $this->searchSubjectsByCodeMathsTier($examBoard, $courseType, $baseCode, $query);
-                        // dd($query->first(),$examBoard, $courseType, $baseCode,);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WPH') {
-                        // dd('');
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WSD') {
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4WCH') {
-                        $query = $this->searchSubjectsByCode($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4IT1') {
-                        $query = $this->SpecialDirectFunction($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4CP0') {
-                        $query = $this->SpecialDirectFunction($examBoard, $courseType, $baseCode, $query);
-                    } elseif ($examBoard === 'Pearson' && $courseType === 'International GCSE' && substr($baseCode, 0, 4) === '4MA1') {
-                      
-                         $lastChar = substr(trim($subjectCode), -1); // F or H
-
-                    if ($lastChar === 'F') {
-                        // dd('1');
-                        // Only Foundation papers
-                        $query->whereIn('subjectCode', ['4MA1 1F', '4MA1 2F']);
-                    } elseif ($lastChar === 'H') {
-                        // Only Higher papers
-                        $query->whereIn('subjectCode', ['4MA1 1H', '4MA1 2H']);
-                    } else {
-                        // If no F/H, return nothing or skip
-                        $query->whereRaw('1 = 0'); // return no results
-                    }
-                    } elseif ($examBoard === 'WJEC/EDUQAS' && $courseType === 'GCSE' && strlen($subjectCode) > 4) {
+                    if ($examBoard === 'WJEC/EDUQAS' && $courseType === 'GCSE' && strlen($subjectCode) > 4) {
                         
                        
                         if($baseCode === 'C700U10')
@@ -2135,34 +2076,37 @@ class HomeController extends Controller
                         $query = $this->SpecialDirectFunction($examBoard, $courseType, $baseCode, $query);
                     } else {
                         // dd('');
-
-                        if ($examBoard == 'Pearson' && $courseType == 'GCSE' && in_array($subjectCode, ['1FR1H', '1FR1 2H', '1FR1 3H', '1FR1 4H'])) {
-                            $query->whereIn('subjectCode', ['1FR1 2H', '1FR1 3H', '1FR1 4H']);
-                            //    dd('1');
-                        } elseif ($examBoard == 'WJEC' && $courseType == 'GCSE' && $baseCode == '3160U10') {
+                        if ($examBoard == 'WJEC' && $courseType == 'GCSE' && $baseCode == '3160U10') {
 
                             $query->whereIn('subjectCode', ['3160U10-1', '3160U30-1']);
                         } else {
-                            // dd($examBoard,$courseType,$baseCode);
-
+                           
+                                // dd($optCode,'1');
                             // AQA GCSE Computer Science 8525A/B/C - handled via switch case below, skip LIKE here
                             if ($examBoard == 'AQA' && $courseType == 'GCSE' && in_array($subjectCode, ['8525A', '8525B', '8525C'])) {
                                 // do nothing here - switch case below will apply the correct whereIn
                             } else {
 
                             //  dd($examBoard,$courseType,$baseCode);
-                             if ($examBoard === "AQA" && in_array($courseType, ["A-Level", "AS-level", "A Level", "AS Level"], true)) 
-                                {
+                           if ($examBoard === "AQA" && in_array($courseType, ["A-Level", "AS-level", "A Level", "AS Level"], true)) {
+
+                            if ($courseType == "A-Level" || $courseType == "A Level") {
                                     
+                                    $query = AQA_AS_and_A_Level::applyALevel($query, $subjectCode, $optCode ?? null);
                                 }
-                                else
-                                    {
-                                        // dd('11');
-                                     $query->where('subjectCode', 'LIKE', $baseCode . '%')
+
+                                if ($courseType == "AS-level" || $courseType == "AS Level") {
+                                           
+                                    $query = AQA_AS_and_A_Level::applyASLevel($query, $subjectCode, $optCode ?? null);
+                                }
+
+                            } else {
+                               
+                                $query->where('subjectCode', 'LIKE', $baseCode . '%')
                                     ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
                                     ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
                                     ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    }
+                            }
                                 
                                
                             }
@@ -2172,8 +2116,31 @@ class HomeController extends Controller
                 }
             });
 
+             if ($examBoard === 'Pearson' && ($courseType === 'GCSE (9-1)' || $courseType === 'GCSE')) {
+                    // dd($query, $subjectCode, $optCode);
+                    $query = PearsonGCSE::apply($query, $subjectCode, $optCode ?? null);
+                }
 
 
+
+            if ($examBoard == 'Pearson' && $courseType == 'A Level') {
+                    // dd($query, $subjectCode, $optCode);
+                    $query = PearsonALevel::apply($query, $subjectCode, $optCode ?? null);
+
+                }
+
+                if ($examBoard == 'Pearson' && $courseType == 'AS Level') {
+                    // dd($query, $subjectCode, $optCode);
+                    $query = PearsonASLevel::apply($query, $subjectCode, $optCode ?? null);
+
+                }
+
+
+            if ($examBoard === 'Pearson' && $courseType === 'International GCSE') {
+                       
+                $query = PearsonIGCSE::apply($query, $subjectCode, $optCode ?? null);
+
+            }
 
              if($examBoard == 'AQA' && $courseType =='GCSE')
                                 
@@ -2202,234 +2169,7 @@ class HomeController extends Controller
                             }
 
            
-                    if ($examBoard === "AQA" && ($courseType === "A Level" || $courseType === "AS Level")) {
-                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                    }
-
-                    if ($examBoard === "Pearson" && $courseType === "AS Level" && $baseCode === "8RS0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ['8RS0 01', '8RS0 02', '8RS0 03', '8RS0 4A-4F']);
-
-                                }   
-
-                    if ($examBoard === "Pearson" && $courseType === "A Level" && $baseCode === "9RS0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ['9RS0 01', '9RS0 02', '9RS0 03', '9RS0 4A-4F']);
-
-                                }    
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1AA0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ["1AA0 1F", "1AA0 1H", "1AA0 3F", "1AA0 3H", "1AA0 4F", "1AA0 4H"]);
-
-                                }    
-                                    // dd($examBoard,$courseType,$baseCode);
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1BI0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ["1BIO 1F", "1BIO 1H", "1BIO 2F", "1BIO 2H"]);
-
-                                }    
-                                
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1CN0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ["1CN0 1F", "1CN0 1H", "1CN0 3F", "1CN0 3H", "1CN0 4F", "1CN0 4H"]);
-
-                                }  
-                                
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1SC0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ["1SC0 1BF", "1SC0 1BH", "1SC0 1CF", "1SC0 1CH", "1SC0 1PF", "1SC0 1PH", "1SC0 2BF", "1SC0 2BH", "1SC0 2CF", "1SC0 2CH", "1SC0 2PF", "1SC0 2PH"]);
-
-                                }  
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1DT0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ["1DT0 1A", "1DT0 1B", "1DT0 1C", "1DT0 1D", "1DT0 1E", "1DT0 1F"]);
-
-                                }  
-
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1FR1") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ["1FR1 2F", "1FR1 2H", "1FR1 3F", "1FR1 3H", "1FR1 4F", "1FR1 4H"]);
-
-                                } 
-                                
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1GN1") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ["1GN1 2F", "1GN1 2H", "1GN1 3F", "1GN1 3H", "1GN1 4F", "1GN1 4H"]);
-
-                                } 
-
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1GK0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ["1GK0 1F", "1GK0 1H", "1GK0 3F", "1GK0 3H", "1GK0 4F", "1GK0 4H"]);
-
-                                } 
-
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1IN0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ["1IN0 1F", "1IN0 1H", "1IN0 3F", "1IN0 3H", "1IN0 4F", "1IN0 4H"]);
-
-                                } 
-
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1JA0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ["1JA0 1F", "1JA0 1H", "1JA0 3F", "1JA0 3H", "1JA0 4F", "1JA0 4H"]);
-
-                                } 
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1PN0") {
-                                    // dd($examBoard,$courseType,$baseCode);
-                                
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ["1PNO 1F", "1PNO 1H", "1PNO 3F", "1PNO 3H", "1PNO 4F", "1PNO 4H"]);
-
-                                } 
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1PG0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode',["1PG0 1F", "1PG0 1H", "1PG0 3F", "1PG0 3H", "1PG0 4F", "1PG0 4H"]);
-
-                                } 
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1RU0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode',["1RU0 1F", "1RU0 1H", "1RU0 3F", "1RU0 3H", "1RU0 4F", "1RU0 4H"]);
-
-                                } 
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1SP1") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode',["1SP1 2F", "1SP1 2H", "1SP1 3F", "1SP1 3H", "1SP1 4F", "1SP1 4H"]);
-
-                                } 
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1ST0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode',["1ST0 1F", "1ST0 1H", "1ST0 2F", "1ST0 2H"]);
-
-                                } 
-
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1TU0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode',["1TU0 1F", "1TU0 1H", "1TU0 3F", "1TU0 3H", "1TU0 4F", "1TU0 4H"]);
-
-                                } 
-
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1UR0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode',["1UR0 1F", "1UR0 1H", "1UR0 3F", "1UR0 3H", "1UR0 4F", "1UR0 4H"]);
-
-                                } 
-
-                            
-
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1GU0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode',["1GU0 1F", "1GU0 1H", "1GU0 3F", "1GU0 3H", "1GU0 4F", "1GU0 4H"]);
-
-                                } 
-
-                                
-
-                                // Pehla case: 1CH0 ke liye
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1CH0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                                    $query->whereIn('subjectCode', ['1CH0 1F', '1CH0 1H', '1CH0 2F', '1CH0 2H']);
-
-                                }
-
-                                // Doosra case: 1PH0 ke liye
-                                if ($examBoard === "Pearson" && $courseType === "GCSE" && $baseCode === "1PH0") {
-                                    $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-
-                                    $query->whereIn('subjectCode', ['1PH0 1F', '1PH0 1H', '1PH0 2F', '1PH0 2H']);
-                                }
-
-                                // Central static block: 4WM1 / 4WM2 Pearson International GCSE Maths — tier-wise only
-                                if ($examBoard === "Pearson" && $courseType === "International GCSE" && (strpos($subjectCode, '4WM1F') !== false || strpos($subjectCode, '4WM1H') !== false || strpos($subjectCode, '4WM2F') !== false || strpos($subjectCode, '4WM2H') !== false || $baseCode === '4WM1' || $baseCode === '4WM2')) {
-                                    $hasF = strpos($subjectCode, 'F') !== false;
-                                    $hasH = strpos($subjectCode, 'H') !== false;
-                                    if ($hasF) {
-                                        $query->whereIn('subjectCode', ['4WM1F 01', '4WM2F 01']);
-                                    } elseif ($hasH) {
-                                        $query->whereIn('subjectCode', ['4WM1H 01', '4WM2H 01']);
-                                    }
-                                }
+                    
 
               if ($examBoard === 'Cambridge OCR' && $courseType === 'L3 CERTIFICATE') {
                                  $query->where('subjectCode', 'LIKE', $baseCode . '%')
@@ -3243,9 +2983,21 @@ class HomeController extends Controller
 
                 $email = StudentDetail::where('exam_session', session('current_session'))->where('student_id', $student_id)->first();
                 $studentEmail = $email->email ?? null;
-                // dd($studentDetailz);
 
-                return view('datesheet.index', compact('studentEmail', 'language', 'courseWork', 'studentDetailz', 'specials', 'studentDetail', 'student_id'))->with('success', 'Record found.');;
+                // Load history_paper2 from the linked StudentRequest (Pearson A Level 9HI0 only)
+                $historyPaper2Selection = null;
+                if ($studentDetail && $studentDetail->student_request_id) {
+                    $studentReq = \App\Models\StudentRequest::find($studentDetail->student_request_id);
+                    if ($studentReq && !empty($studentReq->history_paper2)) {
+                        $hp2 = is_array($studentReq->history_paper2)
+                            ? $studentReq->history_paper2
+                            : json_decode($studentReq->history_paper2, true);
+                        // Find the first non-empty entry
+                        $historyPaper2Selection = collect($hp2)->first(fn($v) => !empty($v));
+                    }
+                }
+
+                return view('datesheet.index', compact('studentEmail', 'language', 'courseWork', 'studentDetailz', 'specials', 'studentDetail', 'student_id', 'historyPaper2Selection'))->with('success', 'Record found.');;
             } else {
                 return view('datesheet.index')->with('error', 'Student not found.');
             }
@@ -3253,8 +3005,9 @@ class HomeController extends Controller
         $student_id = null;
         $specials = null;
         $studentEmail = null;
+        $historyPaper2Selection = null;
 
-        return view('datesheet.index', compact('studentEmail', 'student_id', 'specials'));
+        return view('datesheet.index', compact('studentEmail', 'student_id', 'specials', 'historyPaper2Selection'));
     }
 
     public function viewDatesheet()
@@ -6153,6 +5906,17 @@ EOD;
 
         // Step 4: Aggregate exam details for all papers
         foreach ($studentDetails as $studentDetail) {
+            // Load history_paper2 from the linked StudentRequest if available
+            $hp2Value = null;
+            if (!empty($studentDetail->student_request_id)) {
+                $linkedRequest = \App\Models\StudentRequest::find($studentDetail->student_request_id);
+                if ($linkedRequest && !empty($linkedRequest->history_paper2)) {
+                    $hp2Arr = is_array($linkedRequest->history_paper2)
+                        ? $linkedRequest->history_paper2
+                        : json_decode($linkedRequest->history_paper2, true);
+                    $hp2Value = collect((array)$hp2Arr)->first(fn($v) => !empty($v));
+                }
+            }
             $examDetails[] = [
                 'exam_board' => $studentDetail->exam_board,
                 'course_type' => $studentDetail->course_type,
@@ -6160,6 +5924,7 @@ EOD;
                 'subject_code' => $studentDetail->subject_code,
                 'tire' => $studentDetail->tire,
                 'nea' => $studentDetail->nea,
+                'history_paper2' => $hp2Value,
             ];
         }
 
@@ -6190,6 +5955,7 @@ EOD;
             'subject_code' => array_column($examDetails, 'subject_code'),
             'tire' => array_column($examDetails, 'tire'),
             'nea' => array_column($examDetails, 'nea'),
+            'history_paper2' => array_column($examDetails, 'history_paper2'),
             'photo_path' => $firstStudentDetail->photo_path,
             'id_document_path' => $firstStudentDetail->id_document_path,
             'supporting_documents_path' => $firstStudentDetail->supporting_documents_path,
@@ -6397,6 +6163,7 @@ EOD;
         $subjectCodes = (array) $studentData['subject_code'];
         $tiers = (array) $studentData['tire'];
         $neas = (array) $studentData['nea'];
+        $historyPaper2s = (array) ($studentData['history_paper2'] ?? []);
 
         $pdfContent .= '
         <h3>Exam Details</h3>
@@ -6408,9 +6175,11 @@ EOD;
                 <th>Subject Code</th>
                 <th>Tier</th>
                 <th>NEA</th>
+                <th>Paper 2 Option</th>
             </tr>';
 
         for ($i = 0; $i < max(count($examBoards), count($courseTypes), count($subjectNames), count($subjectCodes), count($tiers), count($neas)); $i++) {
+            $hp2Label = !empty($historyPaper2s[$i]) ? explode(':', $historyPaper2s[$i])[0] : '—';
             $pdfContent .= '
             <tr>
                 <td>' . htmlspecialchars($examBoards[$i] ?? '') . '</td>
@@ -6419,6 +6188,7 @@ EOD;
                 <td>' . htmlspecialchars($subjectCodes[$i] ?? '') . '</td>
                 <td>' . htmlspecialchars($tiers[$i] ?? '') . '</td>
                 <td>' . htmlspecialchars($neas[$i] ?? '') . '</td>
+                <td>' . htmlspecialchars($hp2Label) . '</td>
             </tr>';
         }
 

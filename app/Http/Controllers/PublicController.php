@@ -283,6 +283,7 @@ class PublicController extends Controller
             'subject_name' => $request->subjectName,
             'subject_code' => $request->subjectCode,
             'option_code' => $request->optionCode ?? null,
+            'history_paper2' => $request->historyPaper2 ?? null,
             'tire' => $request->tire,
             'nea' => $request->nea,
             'photo_path' => $photoPath,
@@ -333,12 +334,12 @@ class PublicController extends Controller
             </body>
             </html>';
 
-            Mail::html($emailBody, function ($message) use ($request) {
-                // $message->to([$request->email, 'exams@frobel.co.uk', 'ghafoor777@hotmail.com'])
-                $message->to([$request->email])
-                    ->subject('Exam Registration Confirmation')
-                    ->from(env('MAIL_FROM_ADDRESS'), env('MAIL_FROM_NAME'));
-            });
+            // Mail::html($emailBody, function ($message) use ($request) {
+            //     // $message->to([$request->email, 'exams@frobel.co.uk', 'ghafoor777@hotmail.com'])
+            //     $message->to([$request->email])
+            //         ->subject('Exam Registration Confirmation')
+            //         ->from(env('MAIL_FROM_ADDRESS'), env('MAIL_FROM_NAME'));
+            // });
         } catch (\Exception $e) {
             dd($e->getMessage());
         }
@@ -579,14 +580,14 @@ class PublicController extends Controller
                 </html>';
           
             $examSession = $request->session ?? '';
-            Mail::html($adminEmailBody, function ($message) use ($pdfPath, $examSession) {
-                    // $message->to('inaam.chishti2@gmail.com')
-                    // $message->to('ghafoor777@hotmail.com')
-                    $message->to('exams@londonexamcentre.co.uk')
-                    ->subject('New Student Registration ' . $examSession)
-                    ->from(env('MAIL_FROM_ADDRESS'), env('MAIL_FROM_NAME'))
-                    ->attach($pdfPath);
-            });
+            // Mail::html($adminEmailBody, function ($message) use ($pdfPath, $examSession) {
+            //         // $message->to('inaam.chishti2@gmail.com')
+            //         // $message->to('ghafoor777@hotmail.com')
+            //         $message->to('exams@londonexamcentre.co.uk')
+            //         ->subject('New Student Registration ' . $examSession)
+            //         ->from(env('MAIL_FROM_ADDRESS'), env('MAIL_FROM_NAME'))
+            //         ->attach($pdfPath);
+            // });
         } catch (\Exception $e) {
             dd($e->getMessage());
         }

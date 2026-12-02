@@ -492,6 +492,7 @@
                                         <div><label class="lec-field-label" for="lecSubject">Subject</label><select id="lecSubject" class="lec-field" disabled><option value="">Select subject</option></select></div>
                                         <div><label class="lec-field-label" for="lecSubjectCode">Subject Code</label><select id="lecSubjectCode" class="lec-field" disabled><option value="">Select subject code</option></select></div>
                                         <div><label class="lec-field-label" for="lecOptionCode">Option Code</label><select id="lecOptionCode" class="lec-field" disabled><option value="">Select option code</option></select></div>
+                                        <div id="lecHistoryPaper2Wrapper" style="display:none;"><label class="lec-field-label" for="lecHistoryPaper2">Paper 2 Option</label><select id="lecHistoryPaper2" class="lec-field"><option value="" disabled selected>Select Paper 2</option></select></div>
                                     </div>
                                     <div class="lec-current-subject">
                                         <div class="lec-current-top">
@@ -505,9 +506,9 @@
                                                 <label class="lec-choice"><input type="radio" name="lecTier" value="Higher Tier"> Higher tier</label>
                                                 <label class="lec-choice"><input type="radio" name="lecTier" value="Foundation Tier"> Foundation tier</label>
                                             </div>
-                                            <div class="lec-option-block">
-                                                <p class="lec-option-title"><i class="fas fa-file-alt"></i> NEA (Non-Exam Assessment)</p>
-                                                <label class="lec-choice"><input type="radio" name="lecNea" value="N/A" checked> Not applicable</label>
+                                            <div class="lec-option-block" id="lecNeaBlock">
+                                                <p class="lec-option-title" id="lecNeaTitle"><i class="fas fa-file-alt"></i> NEA (Non-Exam Assessment)</p>
+                                                <label class="lec-choice" id="lecNeaNA"><input type="radio" name="lecNea" value="N/A" checked> Not applicable</label>
                                                 <label class="lec-choice"><input type="radio" name="lecNea" value="Carry Forward"> Carry forward existing NEA</label>
                                                 <label class="lec-choice"><input type="radio" name="lecNea" value="Frobel's NEA"> Frobel's NEA support</label>
                                             </div>
@@ -1332,8 +1333,19 @@
             resetSelect(optionCodeSelect, 'Select option code');
             const codes = (specCode && optionCodesMap[String(specCode)]) ? optionCodesMap[String(specCode)] : [];
             if (codes.length > 0) {
-                // Show only the alphabetic suffix (e.g. 8145AA -> AA), but retain the full code as the option value for submission/validation.
-                codes.forEach(c => optionCodeSelect.add(new Option(String(c).replace(/^\d+/, ''), c)));
+                // Show only the alphabetic suffix (e.g. 8145AA -> AA, /1A -> 1A), but retain the full code as the option value for submission/validation.
+                codes.forEach(c => {
+                    const str = String(c);
+                    // For Pearson iGCSE codes like "4HI1/A" show only the part after the last "/"
+                    // For AQA codes like "8145AA" show only the alphabetic suffix at the end
+                    let label;
+                    if (str.includes('/')) {
+                        label = str.split('/').pop(); // e.g. "4HI1/A" → "A"
+                    } else {
+                        label = str.replace(/^[\d]+/, ''); // e.g. "8145AA" → "AA"
+                    }
+                    optionCodeSelect.add(new Option(label || str, str));
+                });
                 optionCodeSelect.disabled = false;
                 optionCodeWrapper.style.display = '';
             } else {
@@ -1345,6 +1357,62 @@
         // Hide option code on page load
         if (optionCodeWrapper) optionCodeWrapper.style.display = 'none';
 
+        // ── History Paper 2 dropdown logic (Pearson A Level 9HI0 only) ────────
+        const historyPaper2Select  = document.getElementById('lecHistoryPaper2');
+        const historyPaper2Wrapper = document.getElementById('lecHistoryPaper2Wrapper');
+
+        // Static Paper 2 options per route letter — from Pearson specification
+        const historyPaper2Options = {
+            'A': ['2A.1: Anglo-Saxon England and the Anglo-Norman Kingdom, c1053–1106',
+                  '2A.2: England and the Angevin Empire in the reign of Henry II, 1154–89'],
+            'B': ['2B.1: Luther and the German Reformation, c1515–55',
+                  '2B.2: The Dutch Revolt, c1563–1609'],
+            'C': ['2C.1: France in revolution, 1774–99',
+                  '2C.2: Russia in revolution, 1894–1924'],
+            'D': ['2D.1: The unification of Italy, c1830–70',
+                  '2D.2: The unification of Germany, c1840–71'],
+            'E': ['2E.1: Mao\'s China, 1949–76',
+                  '2E.2: The German Democratic Republic, 1949–90'],
+            'F': ['2F.1: India, c1914–48: the road to independence',
+                  '2F.2: South Africa, 1948–94: from apartheid state to rainbow nation'],
+            'G': ['2G.1: The rise and fall of fascism in Italy, c1911–46',
+                  '2G.2: Spain, 1930–78: republicanism, Francoism and the re-establishment of democracy'],
+            'H': ['2H.1: The USA, c1920–55: boom, bust and recovery',
+                  '2H.2: The USA, 1955–92: conformity and challenge'],
+        };
+
+        function updateHistoryPaper2(optionCodeValue) {
+            if (!historyPaper2Select || !historyPaper2Wrapper) return;
+            // Only trigger for Pearson A Level History (9HI0)
+            const isHistory9HI0 = subjectCodeSelect && String(subjectCodeSelect.value).trim() === '9HI0'
+                                && qualificationSelect.value === 'A Level'
+                                && boardSelect.value === 'Pearson';
+            if (!isHistory9HI0 || !optionCodeValue) {
+                historyPaper2Wrapper.style.display = 'none';
+                resetSelect(historyPaper2Select, 'Select Paper 2');
+                return;
+            }
+            // Extract route letter: "9HI0/A1" → "A"
+            const routeLetter = String(optionCodeValue).replace('9HI0/', '').charAt(0).toUpperCase();
+            const options = historyPaper2Options[routeLetter] || [];
+            if (options.length === 0) {
+                historyPaper2Wrapper.style.display = 'none';
+                resetSelect(historyPaper2Select, 'Select Paper 2');
+                return;
+            }
+            resetSelect(historyPaper2Select, 'Select Paper 2');
+            options.forEach(opt => historyPaper2Select.add(new Option(opt, opt)));
+            historyPaper2Wrapper.style.display = '';
+        }
+
+        // Trigger Paper 2 update whenever option code changes
+        if (optionCodeSelect) {
+            optionCodeSelect.addEventListener('change', function () {
+                updateHistoryPaper2(this.value);
+                updateSelectedSubject();
+            });
+        }
+
         function getSelectedDetails() {
             const qualification = qualificationSelect.value;
             const board = boardSelect.value;
@@ -1355,6 +1423,14 @@
 
         function money(value) {
             return '£' + Number(value).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // Subject codes that require a mandatory NEA selection (Speaking Exam subjects)
+        const NEA_MANDATORY_CODES = ['7691', '7651', '7661', '7692', '7652', '7662'];
+
+        function isNeaMandatorySubject(code) {
+            if (!code) return false;
+            return NEA_MANDATORY_CODES.some(c => code === c || code.startsWith(c + '/'));
         }
 
         function updateSelectedSubject() {
@@ -1401,7 +1477,9 @@
                     '<h4>' + escapeBasketText(item.qualification) + ' ' + escapeBasketText(item.subject) + '</h4>' +
                     '<div class="lec-item-meta">' + escapeBasketText(item.board) + ' · ' + escapeBasketText(item.code) + '</div>' +
                     '<div class="lec-item-options"><span class="lec-item-pill"><i class="fas fa-layer-group"></i> Tier: ' + escapeBasketText(item.tier) + '</span>' +
-                    '<span class="lec-item-pill"><i class="fas fa-file-alt"></i> NEA: ' + escapeBasketText(item.nea) + '</span></div>' +
+                    '<span class="lec-item-pill"><i class="fas fa-file-alt"></i> NEA: ' + escapeBasketText(item.nea) + '</span>' +
+                    (item.historyPaper2 ? '<span class="lec-item-pill"><i class="fas fa-book"></i> Paper 2: ' + escapeBasketText(item.historyPaper2.split(':')[0]) + '</span>' : '') +
+                    '</div>' +
                     '<button type="button" class="lec-remove-item" data-index="' + index + '" aria-label="Remove item"><i class="fas fa-trash-alt"></i></button>';
                 basketItems.appendChild(card);
             });
@@ -1419,7 +1497,7 @@
 
             basketInputs.innerHTML = '';
             basket.forEach(item => {
-                [['examBoard[]',item.board],['courseType[]',item.qualification],['subjectName[]',item.subject],['subjectCode[]',item.code,'subject-code'],['optionCode[]',item.optionCode ?? ''],['tire[]',item.tier],['nea[]',item.nea]].forEach(([name,value,className]) => {
+                [['examBoard[]',item.board],['courseType[]',item.qualification],['subjectName[]',item.subject],['subjectCode[]',item.code,'subject-code'],['optionCode[]',item.optionCode ?? ''],['historyPaper2[]',item.historyPaper2 ?? ''],['tire[]',item.tier],['nea[]',item.nea]].forEach(([name,value,className]) => {
                     const input = document.createElement('input');
                     input.type = 'hidden';
                     input.name = name;
@@ -1446,14 +1524,38 @@
                 optionCodeSelect.focus();
                 return;
             }
+
+            // History Paper 2 validation
+            const currentHistoryPaper2 = (historyPaper2Wrapper && historyPaper2Wrapper.style.display !== 'none') ? (historyPaper2Select?.value || null) : null;
+            if (historyPaper2Wrapper && historyPaper2Wrapper.style.display !== 'none' && !currentHistoryPaper2) {
+                Swal.fire({ icon:'warning', title:'Paper 2 required', text:'Please select a Paper 2 option for History before adding to your basket.', confirmButtonColor:'#1e60a7' });
+                historyPaper2Select.focus();
+                return;
+            }
+
+            // Block add to basket if NEA is mandatory but not selected
+            const currentNea = document.querySelector('input[name="lecNea"]:checked')?.value || 'N/A';
+            if (isNeaMandatorySubject(selected.code) && currentNea === 'N/A') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'NEA (Speaking Exam) required',
+                    html: 'This subject requires a Speaking Exam (NEA).<br><br>Please select either:<br><b>Carry forward existing NEA</b> — if you already have an approved NEA<br><b>Frobel\'s NEA support</b> — if you need NEA support from Frobel',
+                    confirmButtonColor: '#1e60a7',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
             const rawAmount = selected.amount;
             const amount = rawAmount === null || rawAmount === '' || !Number.isFinite(Number(rawAmount)) ? null : Number(rawAmount);
-            basket.push({ ...selected, amount, optionCode: currentOptionCode, tier:document.querySelector('input[name="lecTier"]:checked')?.value || 'N/A', nea:document.querySelector('input[name="lecNea"]:checked')?.value || 'N/A' });
+            basket.push({ ...selected, amount, optionCode: currentOptionCode, historyPaper2: currentHistoryPaper2, tier:document.querySelector('input[name="lecTier"]:checked')?.value || 'N/A', nea:currentNea });
             renderBasket();
             // Reload board options from the currently selected session.
             loadSessionOptions();
             document.querySelector('input[name="lecTier"][value="N/A"]').checked = true;
             document.querySelector('input[name="lecNea"][value="N/A"]').checked = true;
+            historyPaper2Wrapper.style.display = 'none';
+            resetSelect(historyPaper2Select, 'Select Paper 2');
             updateSelectedSubject();
 
             Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Added to basket', text:'Choose your next exam below.', showConfirmButton:false, timer:1400 });

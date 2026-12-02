@@ -232,6 +232,16 @@
                                                     ? $request->nea
                                                     : json_decode($request->nea ?? '[]', true) ?? ['N/A'])
                                                 : ['N/A'];
+                                            $option_code = isset($request->option_code)
+                                                ? (is_array($request->option_code)
+                                                    ? $request->option_code
+                                                    : json_decode($request->option_code ?? '[]', true) ?? [])
+                                                : [];
+                                            $history_paper2 = isset($request->history_paper2)
+                                                ? (is_array($request->history_paper2)
+                                                    ? $request->history_paper2
+                                                    : json_decode($request->history_paper2 ?? '[]', true) ?? [])
+                                                : [];
                                         @endphp
 
                                         @if (!empty($exam_board) && isset($exam_board[0]) && $exam_board[0] !== 'N/A')
@@ -243,6 +253,8 @@
                                                             <th>Course Type</th>
                                                             <th>Subject</th>
                                                             <th>Subject Code</th>
+                                                            <th>Option Code</th>
+                                                            <th>Paper 2</th>
                                                             <th>Tier</th>
                                                             <th>NEA</th>
                                                             <th>Session</th>
@@ -255,6 +267,16 @@
                                                             <td>{{ isset($subject_name[0]) ? $subject_name[0] : 'N/A' }}
                                                             </td>
                                                             <td>{{ isset($subject_code[0]) ? $subject_code[0] : 'N/A' }}
+                                                            </td>
+                                                            <td>{{ !empty($option_code[0]) ? $option_code[0] : '—' }}</td>
+                                                            <td>
+                                                                @if (!empty($history_paper2[0]))
+                                                                    <span class="badge bg-info text-dark" title="{{ $history_paper2[0] }}">
+                                                                        {{ explode(':', $history_paper2[0])[0] }}
+                                                                    </span>
+                                                                @else
+                                                                    —
+                                                                @endif
                                                             </td>
                                                             <td>{{ isset($tire[0]) ? $tire[0] : 'N/A' }}</td>
                                                             <td>{{ isset($nea[0]) ? $nea[0] : 'N/A' }}</td>

@@ -10,14 +10,14 @@ return new class extends Migration
     {
         Schema::create('option_codes', function (Blueprint $table) {
             $table->id();
-            $table->string('specification_code', 20)->nullable();
-            $table->string('entry_code', 20)->nullable();
-            $table->string('gcse_subject', 255)->nullable();
-            $table->string('paper_component', 100)->nullable();
-            $table->string('component_code', 50)->nullable();
+            $table->text('specification_code')->nullable();
+            $table->text('entry_code')->nullable();
+            $table->text('gcse_subject')->nullable();
+            $table->text('paper_component')->nullable();
+            $table->text('component_code')->nullable();
             $table->text('component_name')->nullable();
-            $table->string('component_type', 100)->nullable();
-            $table->string('selection_group', 100)->nullable();
+            $table->text('component_type')->nullable();
+            $table->text('selection_group')->nullable();
             $table->timestamps();
         });
     }

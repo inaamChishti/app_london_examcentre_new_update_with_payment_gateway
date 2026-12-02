@@ -128,14 +128,21 @@
                                     // dd($examEntry->subject_name);
                                     $words = explode(' ', $examEntry->subject_name);
                                     $chunks = array_chunk($words, 5);
+                                    // Check if this is the History Paper 2 row (9HI0 2A-2H)
+                                    $isHistoryPaper2Row = str_contains($examEntry->subject_code ?? '', '9HI0 2A') || str_contains($examEntry->subject_code ?? '', '9HI0/2A');
                                 @endphp
                                 <td style="white-space: normal;">
                                     @foreach ($chunks as $chunk)
                                         {{ implode(' ', $chunk) }}<br>
                                     @endforeach
+                                    @if ($isHistoryPaper2Row && !empty($historyPaper2Selection))
+                                        <span style="font-size:0.85em; color:#1976D2; font-weight:600;">
+                                            ({{ explode(':', $historyPaper2Selection)[0] }})
+                                        </span>
+                                    @endif
                                 </td>
 
-                                    <td style="white-space: nowrap;">{{ $examEntry->subject_code }}</td>
+                                <td style="white-space: nowrap;">{{ $examEntry->subject_code }}</td>
                                     <td style="white-space: nowrap;">{{ $examEntry->date ? date('d/m/Y', strtotime($examEntry->date)) : '' }}</td>
                                     <td style="white-space: nowrap;">{{ $examEntry->day }}</td>
                                     <td style="white-space: nowrap; text-transform: uppercase;">{{ $examEntry->time }}</td>
