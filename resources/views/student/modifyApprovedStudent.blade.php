@@ -356,6 +356,7 @@
                                         </select>
                                         <input type="hidden" class="subject-code" name="subjectCode[]" value="{{ $exam['subject_code'] }}" readonly>
                                         <input type="hidden" class="option-code" name="optionCode[]" value="{{ $exam['option_code'] ?? '' }}">
+                                        <input type="hidden" class="history-paper2" name="historyPaper2[]" value="{{ $exam['history_paper2'] ?? '' }}">
                                     </td>
                                     <td>
                                         <select class="form-select exams" name="exams[{{ $index }}][]" multiple>
@@ -685,6 +686,7 @@ function fetchExamsData(row, index) {
     const subjectName = row.querySelector('.subject-name').value;
     const subjectCode = row.querySelector('.subject-code').value;
     const optionCode = row.querySelector('.option-code')?.value || '';
+    const historyPaper2 = row.querySelector('.history-paper2')?.value || '';
     const examsSelect = row.querySelector('.exams');
 
     const url = '{{ url("/get-timetable-subjs") }}' +
@@ -692,7 +694,8 @@ function fetchExamsData(row, index) {
         `&courseType=${encodeURIComponent(courseType)}` +
         `&subjectName=${encodeURIComponent(subjectName)}` +
         `&subjectCode=${encodeURIComponent(subjectCode)}` +
-        `&optionCode=${encodeURIComponent(optionCode)}`;
+        `&optionCode=${encodeURIComponent(optionCode)}` +
+        `&historyPaper2=${encodeURIComponent(historyPaper2)}`;
 
     fetch(url, {
         method: 'GET',

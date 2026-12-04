@@ -17,6 +17,48 @@ class PearsonALevel
     public static function apply(Builder $query, string $subjectCode, ?string $optCode = null): Builder
     {
         // dd($subjectCode, $optCode);
+//         if (in_array($subjectCode, [
+//     '9RS0',
+//     '9RS0 01',
+//     '9RS0 02',
+//     '9RS0 03',
+//     '9RS0 4A-4F',
+// ], true) && !empty($optCode)) {
+//     $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
+
+//     switch ($cleanOptCode) {
+//         case 'ZZ':
+//             $query->whereIn('subjectCode', ['9RS0 01', '9RS0 02', '9RS0 03']);
+//             break;
+
+//         case 'ZY':
+//         case 'ZW':
+//         case 'ZV':
+//         case 'ZU':
+//         case 'ZT':
+//         case 'ZS':
+//             $query->whereIn('subjectCode', ['9RS0 01', '9RS0 02', '9RS0 4A-4F']);
+//             break;
+
+//         case 'ZR':
+//         case 'ZQ':
+//         case 'ZP':
+//         case 'ZN':
+//         case 'ZM':
+//             $query->whereIn('subjectCode', ['9RS0 01', '9RS0 03', '9RS0 4A-4F']);
+//             break;
+
+//         case 'ZL':
+//         case 'ZK':
+//         case 'ZJ':
+//         case 'ZH':
+//         case 'ZG':
+//             $query->whereIn('subjectCode', ['9RS0 02', '9RS0 03', '9RS0 4A-4F']);
+//             break;
+//     }
+
+//     return $query;
+// }
         if (in_array($subjectCode, ['9SP0', '9SP0 01', '9SP0 02', '9SP0 03'], true) && !empty($optCode)) {
                 $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
 
@@ -432,6 +474,17 @@ class PearsonALevel
 
             return $query;
         }
+
+        // ── Pearson A Level History (9HI0) ───────────────────────────────────
+        // All option codes (A0–A9, B0–B9, ... H0–H6) share the same 3 DB papers.
+        // The route letter (A–H) determines Paper 1 & Paper 2 topic, but the DB
+        // subject codes are identical for every combination — only the student's
+        // history_paper2 selection distinguishes Paper 2 topic at display time.
+        if (in_array($subjectCode, ['9HI0', '9HI0 1A-1H', '9HI0 2A-2H', '9HI0 30-39'], true)) {
+            $query->whereIn('subjectCode', ['9HI0 1A-1H', '9HI0 2A-2H', '9HI0 30-39']);
+            return $query;
+        }
+
         switch ($subjectCode) {
             case '9AA0':
             case '9AA0 01':

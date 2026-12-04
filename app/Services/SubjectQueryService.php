@@ -30,6 +30,7 @@ class SubjectQueryService
      */
     private static function AQA_GCSE_HISTORY(Builder $query, string $optCode): Builder
     {
+        // dd($optCode);
         $cleanOpt = preg_replace('/\d+/', '', $optCode);
        
         switch ($cleanOpt) {

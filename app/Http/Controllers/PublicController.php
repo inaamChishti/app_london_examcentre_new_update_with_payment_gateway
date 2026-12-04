@@ -78,10 +78,14 @@ class PublicController extends Controller
             ->groupBy('specification_code')
             ->map(fn($rows) => $rows->pluck('entry_code')->unique()->values());
 
+        // Mock exam fee map keyed by qualification group: {GCSE: 140, IGCSE: 140, AS: 160, 'A-Level': 310}
+        $mockExamFeeMap = \App\Models\AddonFee::mockExamFeeMap();
+
         $data = [
             'sessions' => $sessions,
             'activeSession' => $activeSession,
             'optionCodesMap' => $optionCodesMap,
+            'mockExamFeeMap' => $mockExamFeeMap,
             'subjectsBySession' => $subjectsData->map(function ($sessionSubjects) {
                 return [
                     'boards' => $sessionSubjects->pluck('examBoard')->unique()->values(),
@@ -218,6 +222,40 @@ class PublicController extends Controller
 
         $validator->validate();
         // dd($request->all());
+
+        // ── Mock exam add-on server-side resolution ───────────────────────────
+        // The browser sends mock_exam_addon[] as '1'/'0' per subject index.
+        // We re-resolve the fee from the DB so the browser cannot inject a price.
+        $mockExamAddonFlags = $request->input('mock_exam_addon', []);
+        $qualificationsInput = $request->input('courseType', []);
+        $codesInput          = $request->input('subjectCode', []);
+        $subjectNamesInput   = $request->input('subjectName', []);
+        $boardsInput         = $request->input('examBoard', []);
+
+        // Fetch all active mock exam fees keyed by qualification group once
+        $mockFeeMap = \App\Models\AddonFee::mockExamFeeMap();
+
+        $mockExamAddons = [];
+        foreach ($qualificationsInput as $i => $qualification) {
+            $selected = ($mockExamAddonFlags[$i] ?? '0') === '1';
+            if (!$selected) {
+                $mockExamAddons[] = null; // not selected for this subject
+                continue;
+            }
+            $group = \App\Models\AddonFee::groupFor((string) $qualification);
+            $fee   = $mockFeeMap[$group] ?? null;
+            $mockExamAddons[] = [
+                'subject_index'      => $i,
+                'addon_type'         => 'mock_exam',
+                'qualification_group'=> $group,
+                'subject_name'       => $subjectNamesInput[$i] ?? null,
+                'subject_code'       => $codesInput[$i] ?? null,
+                'exam_board'         => $boardsInput[$i] ?? null,
+                'fee'                => $fee, // null = "Price to be confirmed"
+            ];
+        }
+        // ─────────────────────────────────────────────────────────────────────
+
         $activeSession = Session::where('status', 'active')->first();
         $basePath = public_path('studentDocs');
 
@@ -278,6 +316,7 @@ class PublicController extends Controller
             'practical_endorsement' => $request->practicalEndorsement,
             'need_predicted_grades' => $request->need_predicted_grades,
             'need_mock_exams' => $request->need_mock_exams,
+            'mock_exam_addons' => array_values($mockExamAddons),
             'exam_board' => $request->examBoard,
             'course_type' => $request->courseType,
             'subject_name' => $request->subjectName,

@@ -431,6 +431,10 @@ Route::post('/admin/offered-subjects', [App\Http\Controllers\HomeController::cla
 Route::post('/admin/offered-subjects/{id}/update', [App\Http\Controllers\HomeController::class, 'updateOfferedSubject'])->name('admin.offered-subjects.update');
 Route::delete('/admin/offered-subjects/{id}', [App\Http\Controllers\HomeController::class, 'destroyOfferedSubject'])->name('admin.offered-subjects.destroy');
 
+// ── Add-on Fees ──────────────────────────────────────────────────────────────
+Route::get('/admin/addon-fees',          [App\Http\Controllers\HomeController::class, 'viewAddonFees'])->name('admin.addon-fees');
+Route::patch('/admin/addon-fees/{id}',   [App\Http\Controllers\HomeController::class, 'updateAddonFee'])->name('admin.addon-fees.update');
+
 Route::get('/public-page', [App\Http\Controllers\PublicController::class, 'showPublicPage'])->name('public.page');
 Route::post('/submit-student', [App\Http\Controllers\PublicController::class, 'submitStudent'])->name('submitStudent');
 Route::get('/payment/success', [App\Http\Controllers\StripeCheckoutController::class, 'success'])->name('stripe.success');

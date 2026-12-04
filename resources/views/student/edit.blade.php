@@ -399,6 +399,9 @@
                                     $optionCodes = is_string($request->option_code)
                                         ? json_decode($request->option_code, true)
                                         : $request->option_code ?? [];
+                                    $historyPaper2Values = is_string($request->history_paper2)
+                                        ? json_decode($request->history_paper2, true)
+                                        : $request->history_paper2 ?? [];
                                     $neas = is_string($request->nea)
                                         ? json_decode($request->nea, true)
                                         : $request->nea ?? [];
@@ -439,6 +442,8 @@
                                                 value="{{ $preSelectedSubjects[$index]['code'] }}" readonly>
                                             <input type="hidden" class="option-code" name="optionCode[]"
                                                 value="{{ $optionCodes[$index] ?? '' }}">
+                                            <input type="hidden" class="history-paper2" name="historyPaper2[]"
+                                                value="{{ $historyPaper2Values[$index] ?? '' }}">
                                         </td>
                                         <td>
                                             <select class="form-select exams" name="exams[{{ $index }}][]"
@@ -834,6 +839,8 @@
             const subjectCode = row.querySelector('.subject-code').value;
             const optionCodeInput = row.querySelector('.option-code');
             const optionCode = optionCodeInput ? optionCodeInput.value : '';
+            const historyPaper2Input = row.querySelector('.history-paper2');
+            const historyPaper2 = historyPaper2Input ? historyPaper2Input.value : '';
             const examsSelect = row.querySelector('.exams');
 
             const url = '{{ url('/get-timetable-subjs') }}' +
@@ -841,7 +848,8 @@
                 `&courseType=${encodeURIComponent(courseType)}` +
                 `&subjectName=${encodeURIComponent(subjectName)}` +
                 `&subjectCode=${encodeURIComponent(subjectCode)}` +
-                `&optionCode=${encodeURIComponent(optionCode)}`;
+                `&optionCode=${encodeURIComponent(optionCode)}` +
+                `&historyPaper2=${encodeURIComponent(historyPaper2)}`;
 
             fetch(url, {
                     method: 'GET',

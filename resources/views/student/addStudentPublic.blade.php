@@ -1243,6 +1243,7 @@
         // Qualification, board and subject data supplied by the controller.
         const subjectsBySession = @json($subjectsBySession);
         const optionCodesMap    = @json($optionCodesMap);
+        const lecMockExamFees   = @json($mockExamFeeMap);  // {GCSE:140, IGCSE:140, AS:160, 'A-Level':310}
                 let sessionData = {};
         const sessionSelect = document.getElementById('session');
         const qualificationSelect = document.getElementById('lecQualification');
@@ -1383,17 +1384,25 @@
 
         function updateHistoryPaper2(optionCodeValue) {
             if (!historyPaper2Select || !historyPaper2Wrapper) return;
-            // Only trigger for Pearson A Level History (9HI0)
-            const isHistory9HI0 = subjectCodeSelect && String(subjectCodeSelect.value).trim() === '9HI0'
+            // Trigger for Pearson A Level History (9HI0) OR Pearson AS Level History (8HI0)
+            // 9HI0 option code format: "9HI0/A1" (letter + digit)
+            // 8HI0 option code format: "8HI0/A"  (letter only)
+            const isHistory9HI0 = String(optionCodeValue).startsWith('9HI0/')
                                 && qualificationSelect.value === 'A Level'
                                 && boardSelect.value === 'Pearson';
-            if (!isHistory9HI0 || !optionCodeValue) {
+            const isHistory8HI0 = String(optionCodeValue).startsWith('8HI0/')
+                                && qualificationSelect.value === 'AS Level'
+                                && boardSelect.value === 'Pearson';
+            if ((!isHistory9HI0 && !isHistory8HI0) || !optionCodeValue) {
                 historyPaper2Wrapper.style.display = 'none';
                 resetSelect(historyPaper2Select, 'Select Paper 2');
                 return;
             }
-            // Extract route letter: "9HI0/A1" → "A"
-            const routeLetter = String(optionCodeValue).replace('9HI0/', '').charAt(0).toUpperCase();
+            // Extract route letter: "9HI0/A1" → "A",  "8HI0/A" → "A"
+            const rawSuffix   = isHistory9HI0
+                ? String(optionCodeValue).replace('9HI0/', '')
+                : String(optionCodeValue).replace('8HI0/', '');
+            const routeLetter = rawSuffix.charAt(0).toUpperCase();
             const options = historyPaper2Options[routeLetter] || [];
             if (options.length === 0) {
                 historyPaper2Wrapper.style.display = 'none';
@@ -1463,6 +1472,21 @@
             return String(value ?? '').replace(/[&<>"']/g, character => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[character]));
         }
 
+        // ── Mock Exam fee helper ──────────────────────────────────────────────
+        // Maps raw qualification string → fee group → fee amount (or null if inactive/missing)
+        function mockExamFeeFor(qualification) {
+            if (!qualification) return null;
+            const q = qualification.toLowerCase().trim();
+            let group;
+            if (q.includes('igcse') || q.includes('international gcse')) group = 'IGCSE';
+            else if (q.includes('gcse'))                                  group = 'GCSE';
+            else if (q.includes('as level') || q.includes('as-level') || q === 'as') group = 'AS';
+            else if (q.includes('a level') || q.includes('a-level') || q === 'a2')   group = 'A-Level';
+            else return null;
+            const fee = lecMockExamFees[group];
+            return (fee !== undefined && fee !== null) ? Number(fee) : null;
+        }
+
         function renderBasket() {
             basketItems.innerHTML = '';
             if (!basket.length) {
@@ -1471,6 +1495,28 @@
             basket.forEach((item, index) => {
                 const priceText = item.amount === null ? 'Price TBC' : money(item.amount);
                 const extraText = item.nea === "Frobel's NEA" ? ' + NEA fee TBC' : '';
+
+                // Mock exam fee for this subject's qualification
+                const mockFee = mockExamFeeFor(item.qualification);
+                const mockChecked = item.mockExam === true;
+                const mockFeeLabel = mockFee !== null ? money(mockFee) : 'Price TBC';
+
+                const mockExamHtml = `
+                    <div class="lec-mock-addon" style="margin-top:8px;padding:7px 9px;background:#fff8f0;border:1px solid #fce0c0;border-radius:5px;font-size:11px;">
+                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+                            <input type="checkbox"
+                                   data-index="${index}"
+                                   class="lec-mock-checkbox"
+                                   ${mockChecked ? 'checked' : ''}
+                                   style="accent-color:#F87A14;width:14px;height:14px;cursor:pointer;flex-shrink:0;">
+                            <span>
+                                <strong style="color:#c95f00;">Mock Exam</strong>
+                                <span style="color:#888;margin-left:4px;">+ ${mockFeeLabel}</span>
+                                <span style="color:#aaa;font-size:10px;margin-left:6px;">(optional — per subject)</span>
+                            </span>
+                        </label>
+                    </div>`;
+
                 const card = document.createElement('div');
                 card.className = 'lec-basket-item';
                 card.innerHTML = '<span class="lec-item-price">' + priceText + extraText + '</span>' +
@@ -1480,31 +1526,78 @@
                     '<span class="lec-item-pill"><i class="fas fa-file-alt"></i> NEA: ' + escapeBasketText(item.nea) + '</span>' +
                     (item.historyPaper2 ? '<span class="lec-item-pill"><i class="fas fa-book"></i> Paper 2: ' + escapeBasketText(item.historyPaper2.split(':')[0]) + '</span>' : '') +
                     '</div>' +
+                    mockExamHtml +
                     '<button type="button" class="lec-remove-item" data-index="' + index + '" aria-label="Remove item"><i class="fas fa-trash-alt"></i></button>';
                 basketItems.appendChild(card);
+            });
+
+            // Listen for mock exam checkbox changes
+            basketItems.querySelectorAll('.lec-mock-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function () {
+                    const idx = Number(this.dataset.index);
+                    basket[idx].mockExam = this.checked;
+                    rebuildBasketTotal();
+                    rebuildBasketInputs();
+                });
             });
 
             const count = basket.length;
             document.getElementById('lecBasketCount').textContent = count + (count === 1 ? ' subject' : ' subjects');
             document.getElementById('lecBasketTotalLabel').textContent = 'Total (' + count + (count === 1 ? ' subject)' : ' subjects)');
-            const hasUnknownBase = basket.some(item => item.amount === null);
-            const hasUnknownNea = basket.some(item => item.nea === "Frobel's NEA");
-            const knownTotal = basket.reduce((sum, item) => sum + (item.amount === null ? 0 : item.amount), 0);
-            let totalText = money(knownTotal);
-            if (hasUnknownBase) totalText = 'Price TBC';
-            else if (hasUnknownNea) totalText += ' + NEA fee TBC';
-            document.getElementById('lecBasketTotal').textContent = count ? totalText : '£0.00';
 
+            rebuildBasketTotal();
+            rebuildBasketInputs();
+        }
+
+        function rebuildBasketTotal() {
+            const count = basket.length;
+            const hasUnknownBase = basket.some(item => item.amount === null);
+            const hasUnknownNea  = basket.some(item => item.nea === "Frobel's NEA");
+            const hasMockTBC     = basket.some(item => item.mockExam && mockExamFeeFor(item.qualification) === null);
+
+            const knownTotal = basket.reduce((sum, item) => {
+                let t = item.amount === null ? 0 : item.amount;
+                if (item.mockExam) {
+                    const f = mockExamFeeFor(item.qualification);
+                    if (f !== null) t += f;
+                }
+                return sum + t;
+            }, 0);
+
+            let totalText = money(knownTotal);
+            if (hasUnknownBase)         totalText = 'Price TBC';
+            else if (hasMockTBC)        totalText += ' + mock TBC';
+            else if (hasUnknownNea)     totalText += ' + NEA fee TBC';
+            document.getElementById('lecBasketTotal').textContent = count ? totalText : '£0.00';
+        }
+
+        function rebuildBasketInputs() {
             basketInputs.innerHTML = '';
             basket.forEach(item => {
-                [['examBoard[]',item.board],['courseType[]',item.qualification],['subjectName[]',item.subject],['subjectCode[]',item.code,'subject-code'],['optionCode[]',item.optionCode ?? ''],['historyPaper2[]',item.historyPaper2 ?? ''],['tire[]',item.tier],['nea[]',item.nea]].forEach(([name,value,className]) => {
+                [
+                    ['examBoard[]',   item.board],
+                    ['courseType[]',  item.qualification],
+                    ['subjectName[]', item.subject],
+                    ['subjectCode[]', item.code, 'subject-code'],
+                    ['optionCode[]',  item.optionCode  ?? ''],
+                    ['historyPaper2[]', item.historyPaper2 ?? ''],
+                    ['tire[]',        item.tier],
+                    ['nea[]',         item.nea],
+                ].forEach(([name, value, className]) => {
                     const input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = name;
+                    input.type  = 'hidden';
+                    input.name  = name;
                     input.value = value;
                     if (className) input.className = className;
                     basketInputs.appendChild(input);
                 });
+
+                // Mock exam add-on hidden input (1 per subject — empty string means not selected)
+                const mockInput = document.createElement('input');
+                mockInput.type  = 'hidden';
+                mockInput.name  = 'mock_exam_addon[]';
+                mockInput.value = item.mockExam ? '1' : '0';
+                basketInputs.appendChild(mockInput);
             });
         }
 
@@ -1548,7 +1641,7 @@
 
             const rawAmount = selected.amount;
             const amount = rawAmount === null || rawAmount === '' || !Number.isFinite(Number(rawAmount)) ? null : Number(rawAmount);
-            basket.push({ ...selected, amount, optionCode: currentOptionCode, historyPaper2: currentHistoryPaper2, tier:document.querySelector('input[name="lecTier"]:checked')?.value || 'N/A', nea:currentNea });
+            basket.push({ ...selected, amount, optionCode: currentOptionCode, historyPaper2: currentHistoryPaper2, tier:document.querySelector('input[name="lecTier"]:checked')?.value || 'N/A', nea:currentNea, mockExam: false });
             renderBasket();
             // Reload board options from the currently selected session.
             loadSessionOptions();

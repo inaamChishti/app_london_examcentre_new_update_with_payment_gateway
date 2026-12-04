@@ -46,6 +46,7 @@ class StudentRequest extends Model
         'form_filling_date',
         'need_predicted_grades',
         'need_mock_exams',
+        'mock_exam_addons',
     ];
 
     protected $casts = [
@@ -59,6 +60,7 @@ class StudentRequest extends Model
         'nea' => 'array',
         'additional_docs_paths' => 'array',
         'access_arrangement' => 'boolean',
+        'mock_exam_addons'   => 'array',
     ];
 
     public function studentDetail()

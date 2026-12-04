@@ -17,8 +17,111 @@ class PearsonASLevel
     public static function apply(Builder $query, string $subjectCode, ?string $optCode = null): Builder
     {
         // dd($subjectCode, $optCode);
+        if (in_array($subjectCode, [
+    '8FM0',
+    '8FM0 01',
+    '8FM0 2A-2K',
+    '8FM0 2A', '8FM0 2B', '8FM0 2C', '8FM0 2D', '8FM0 2E', '8FM0 2F', '8FM0 2G', '8FM0 2H', '8FM0 2J', '8FM0 2K',
+    '8FM0 21', '8FM0 22', '8FM0 23', '8FM0 24', '8FM0 25', '8FM0 26', '8FM0 27', '8FM0 28',
+], true) && !empty($optCode)) {
+    $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
 
-       
+    switch ($cleanOptCode) {
+        case 'A':
+            $query->whereIn('subjectCode', ['8FM0 01', '8FM0 2A-2K', '8FM0 2A', '8FM0 21', '8FM0 22']);
+            break;
+
+        case 'B':
+            $query->whereIn('subjectCode', ['8FM0 01', '8FM0 2A-2K', '8FM0 2B', '8FM0 21', '8FM0 23']);
+            break;
+
+        case 'C':
+            $query->whereIn('subjectCode', ['8FM0 01', '8FM0 2A-2K', '8FM0 2C', '8FM0 21', '8FM0 25']);
+            break;
+
+        case 'D':
+            $query->whereIn('subjectCode', ['8FM0 01', '8FM0 2A-2K', '8FM0 2D', '8FM0 21', '8FM0 27']);
+            break;
+
+        case 'E':
+            $query->whereIn('subjectCode', ['8FM0 01', '8FM0 2A-2K', '8FM0 2E', '8FM0 23', '8FM0 25']);
+            break;
+
+        case 'F':
+            $query->whereIn('subjectCode', ['8FM0 01', '8FM0 2A-2K', '8FM0 2F', '8FM0 23', '8FM0 27']);
+            break;
+
+        case 'G':
+            $query->whereIn('subjectCode', ['8FM0 01', '8FM0 2A-2K', '8FM0 2G', '8FM0 23', '8FM0 24']);
+            break;
+
+        case 'H':
+            $query->whereIn('subjectCode', ['8FM0 01', '8FM0 2A-2K', '8FM0 2H', '8FM0 25', '8FM0 27']);
+            break;
+
+        case 'J':
+            $query->whereIn('subjectCode', ['8FM0 01', '8FM0 2A-2K', '8FM0 2J', '8FM0 25', '8FM0 26']);
+            break;
+
+        case 'K':
+            $query->whereIn('subjectCode', ['8FM0 01', '8FM0 2A-2K', '8FM0 2K', '8FM0 27', '8FM0 28']);
+            break;
+    }
+
+    return $query;
+}
+
+
+        if (in_array($subjectCode, [
+                '8RS0',
+                '8RS0 01',
+                '8RS0 02',
+                '8RS0 03',
+                '8RS0 4A-4F',
+            ], true) && !empty($optCode)) {
+                $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
+
+                switch ($cleanOptCode) {
+                    case 'ZZ':
+                        $query->whereIn('subjectCode', ['8RS0 01', '8RS0 02', '8RS0 03']);
+                        break;
+
+                    case 'ZY':
+                    case 'ZW':
+                    case 'ZV':
+                    case 'ZU':
+                    case 'ZT':
+                    case 'ZS':
+                        $query->whereIn('subjectCode', ['8RS0 01', '8RS0 02', '8RS0 4A-4F']);
+                        break;
+
+                    case 'ZR':
+                    case 'ZQ':
+                    case 'ZP':
+                    case 'ZN':
+                    case 'ZM':
+                        $query->whereIn('subjectCode', ['8RS0 01', '8RS0 03', '8RS0 4A-4F']);
+                        break;
+
+                    case 'ZL':
+                    case 'ZK':
+                    case 'ZJ':
+                    case 'ZH':
+                    case 'ZG':
+                        $query->whereIn('subjectCode', ['8RS0 02', '8RS0 03', '8RS0 4A-4F']);
+                        break;
+                }
+
+                return $query;
+            }
+
+        // ── Pearson AS Level History (8HI0) ──────────────────────────────────
+        // Option code format: "8HI0/A", "8HI0/B" etc. — route letter only, no digit.
+        // Both papers (1A-1H and 2A-2H) are always included regardless of route.
+        if (in_array($subjectCode, ['8HI0', '8HI0 1A-1H', '8HI0 2A-2H'], true)) {
+            $query->whereIn('subjectCode', ['8HI0 1A-1H', '8HI0 2A-2H']);
+            return $query;
+        }
 
         switch ($subjectCode) {
             case '8BN0':

@@ -36,6 +36,7 @@ class AQA_AS_and_A_Level
 
 
        if (trim(explode('/', $subjectCode)[0]) === '7408' && !empty($optCode)) {
+                    // dd($optCode);
             switch ($optCode) {
                 case '7408A':
                     $query->whereIn('subjectCode', ['7408/1', '7408/2', '7408/3A']); // Astrophysics
@@ -135,347 +136,381 @@ class AQA_AS_and_A_Level
                 return $query;
             }
 
-            if ($subjectCode === '7042' && !empty($optCode)) {
-                    // dd($optCode);
-                    switch ($optCode) {
-                        // 2A
-                        case '7042AA':
-                            $query->whereIn('subjectCode', ['7042/1A', '7042/2A', '7042/C']); // Paper 1 A | Paper 2 A
-                            break;
-                        case '7042BA':
-                            $query->whereIn('subjectCode', ['7042/1B', '7042/2A', '7042/C']); // Paper 1 B | Paper 2 A[cite: 7]
-                            break;
-                        case '7042EA':
-                            $query->whereIn('subjectCode', ['7042/1E', '7042/2A', '7042/C']); // Paper 1 E | Paper 2 A[cite: 7]
-                            break;
-                        case '7042HA':
-                            $query->whereIn('subjectCode', ['7042/1H', '7042/2A', '7042/C']); // Paper 1 H | Paper 2 A[cite: 7]
-                            break;
-                        case '7042KA':
-                            $query->whereIn('subjectCode', ['7042/1K', '7042/2A', '7042/C']); // Paper 1 K | Paper 2 A[cite: 7]
-                            break;
-                        case '7042LA':
-                            $query->whereIn('subjectCode', ['7042/1L', '7042/2A', '7042/C']); // Paper 1 L | Paper 2 A[cite: 7]
-                            break;
+           if (in_array($subjectCode, [
+    '7042',
+    '7042/1A', '7042/1B', '7042/1C', '7042/1D', '7042/1E', '7042/1F', '7042/1G', '7042/1H', '7042/1J', '7042/1K', '7042/1L',
+    '7042/2A', '7042/2B', '7042/2C', '7042/2D', '7042/2E', '7042/2F', '7042/2G', '7042/2H', '7042/2J', '7042/2K', '7042/2L', '7042/2M', '7042/2N', '7042/2O', '7042/2P', '7042/2Q', '7042/2R', '7042/2S', '7042/2T',
+    '7042/C',
+], true) && !empty($optCode)) {
+    $cleanOptCode = strtoupper(trim($optCode));
 
-                        // 2B
-                        case '7042AB':
-                            $query->whereIn('subjectCode', ['7042/1A', '7042/2B', '7042/C']); // Paper 1 A | Paper 2 B[cite: 7]
-                            break;
-                        case '7042BB':
-                            $query->whereIn('subjectCode', ['7042/1B', '7042/2B', '7042/C']); // Paper 1 B | Paper 2 B[cite: 7]
-                            break;
-                        case '7042EB':
-                            $query->whereIn('subjectCode', ['7042/1E', '7042/2B', '7042/C']); // Paper 1 E | Paper 2 B[cite: 7]
-                            break;
-                        case '7042HB':
-                            $query->whereIn('subjectCode', ['7042/1H', '7042/2B', '7042/C']); // Paper 1 H | Paper 2 B[cite: 7]
-                            break;
-                        case '7042KB':
-                            $query->whereIn('subjectCode', ['7042/1K', '7042/2B', '7042/C']); // Paper 1 K | Paper 2 B[cite: 7]
-                            break;
-                        case '7042LB':
-                            $query->whereIn('subjectCode', ['7042/1L', '7042/2B', '7042/C']); // Paper 1 L | Paper 2 B[cite: 7]
-                            break;
+    // If $optCode arrives as a component code like "7042/1K" or "7042/2A", handle/map safely
+    if (str_contains($cleanOptCode, '/')) {
+        $component = substr($cleanOptCode, strrpos($cleanOptCode, '/') + 1);
 
-                        // 2C
-                        case '7042DC':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2C', '7042/C']); // Paper 1 D | Paper 2 C[cite: 7]
-                            break;
-                        case '7042FC':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2C', '7042/C']); // Paper 1 F | Paper 2 C[cite: 7]
-                            break;
-                        case '7042GC':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2C', '7042/C']); // Paper 1 G | Paper 2 C[cite: 7]
-                            break;
-                        case '7042JC':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2C', '7042/C']); // Paper 1 J | Paper 2 C[cite: 7]
-                            break;
+        if ($component === 'C') {
+            $query->where('subjectCode', '7042/C');
+            return $query;
+        }
 
-                        // 2D
-                        case '7042AD':
-                            $query->whereIn('subjectCode', ['7042/1A', '7042/2D', '7042/C']); // Paper 1 A | Paper 2 D[cite: 7]
-                            break;
-                        case '7042BD':
-                            $query->whereIn('subjectCode', ['7042/1B', '7042/2D', '7042/C']); // Paper 1 B | Paper 2 D[cite: 7]
-                            break;
-                        case '7042ED':
-                            $query->whereIn('subjectCode', ['7042/1E', '7042/2D', '7042/C']); // Paper 1 E | Paper 2 D[cite: 7]
-                            break;
-                        case '7042HD':
-                            $query->whereIn('subjectCode', ['7042/1H', '7042/2D', '7042/C']); // Paper 1 H | Paper 2 D[cite: 7]
-                            break;
-                        case '7042KD':
-                            $query->whereIn('subjectCode', ['7042/1K', '7042/2D', '7042/C']); // Paper 1 K | Paper 2 D[cite: 7]
-                            break;
-                        case '7042LD':
-                            $query->whereIn('subjectCode', ['7042/1L', '7042/2D', '7042/C']); // Paper 1 L | Paper 2 D[cite: 7]
-                            break;
+        if (str_starts_with($component, '1')) {
+            $query->whereIn('subjectCode', [
+                '7042/' . $component,
+                '7042/2A', '7042/2B', '7042/2C', '7042/2D', '7042/2E', '7042/2F', '7042/2G', '7042/2H', '7042/2J', '7042/2K', '7042/2L', '7042/2M', '7042/2N', '7042/2O', '7042/2P', '7042/2Q', '7042/2R', '7042/2S', '7042/2T',
+                '7042/C',
+            ]);
+            return $query;
+        }
 
-                        // 2E
-                        case '7042AE':
-                            $query->whereIn('subjectCode', ['7042/1A', '7042/2E', '7042/C']); // Paper 1 A | Paper 2 E[cite: 7]
-                            break;
-                        case '7042BE':
-                            $query->whereIn('subjectCode', ['7042/1B', '7042/2E', '7042/C']); // Paper 1 B | Paper 2 E[cite: 7]
-                            break;
-                        case '7042EE':
-                            $query->whereIn('subjectCode', ['7042/1E', '7042/2E', '7042/C']); // Paper 1 E | Paper 2 E[cite: 7]
-                            break;
-                        case '7042HE':
-                            $query->whereIn('subjectCode', ['7042/1H', '7042/2E', '7042/C']); // Paper 1 H | Paper 2 E[cite: 7]
-                            break;
-                        case '7042KE':
-                            $query->whereIn('subjectCode', ['7042/1K', '7042/2E', '7042/C']); // Paper 1 K | Paper 2 E[cite: 7]
-                            break;
-                        case '7042LE':
-                            $query->whereIn('subjectCode', ['7042/1L', '7042/2E', '7042/C']); // Paper 1 L | Paper 2 E[cite: 7]
-                            break;
+        if (str_starts_with($component, '2')) {
+            $query->whereIn('subjectCode', [
+                '7042/1A', '7042/1B', '7042/1C', '7042/1D', '7042/1E', '7042/1F', '7042/1G', '7042/1H', '7042/1J', '7042/1K', '7042/1L',
+                '7042/' . $component,
+                '7042/C',
+            ]);
+            return $query;
+        }
+    }
 
-                        // 2F
-                        case '7042CF':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2F', '7042/C']); // Paper 1 C | Paper 2 F[cite: 7]
-                            break;
-                        case '7042FF':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2F', '7042/C']); // Paper 1 F | Paper 2 F[cite: 7]
-                            break;
-                        case '7042GF':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2F', '7042/C']); // Paper 1 G | Paper 2 F[cite: 7]
-                            break;
-                        case '7042JF':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2F', '7042/C']); // Paper 1 J | Paper 2 F[cite: 7]
-                            break;
+    switch ($cleanOptCode) {
+        // 2A
+        case '7042AA':
+            $query->whereIn('subjectCode', ['7042/1A', '7042/2A', '7042/C']); // Paper 1 A | Paper 2 A
+            break;
+        case '7042BA':
+            $query->whereIn('subjectCode', ['7042/1B', '7042/2A', '7042/C']); // Paper 1 B | Paper 2 A
+            break;
+        case '7042EA':
+            $query->whereIn('subjectCode', ['7042/1E', '7042/2A', '7042/C']); // Paper 1 E | Paper 2 A
+            break;
+        case '7042HA':
+            $query->whereIn('subjectCode', ['7042/1H', '7042/2A', '7042/C']); // Paper 1 H | Paper 2 A
+            break;
+        case '7042KA':
+            $query->whereIn('subjectCode', ['7042/1K', '7042/2A', '7042/C']); // Paper 1 K | Paper 2 A
+            break;
+        case '7042LA':
+            $query->whereIn('subjectCode', ['7042/1L', '7042/2A', '7042/C']); // Paper 1 L | Paper 2 A
+            break;
 
-                        // 2G
-                        case '7042CG':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2G', '7042/C']); // Paper 1 C | Paper 2 G[cite: 7]
-                            break;
-                        case '7042DG':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2G', '7042/C']); // Paper 1 D | Paper 2 G[cite: 7]
-                            break;
-                        case '7042FG':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2G', '7042/C']); // Paper 1 F | Paper 2 G[cite: 7]
-                            break;
-                        case '7042GG':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2G', '7042/C']); // Paper 1 G | Paper 2 G[cite: 7]
-                            break;
-                        case '7042JG':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2G', '7042/C']); // Paper 1 J | Paper 2 G[cite: 7]
-                            break;
+        // 2B
+        case '7042AB':
+            $query->whereIn('subjectCode', ['7042/1A', '7042/2B', '7042/C']); // Paper 1 A | Paper 2 B
+            break;
+        case '7042BB':
+            $query->whereIn('subjectCode', ['7042/1B', '7042/2B', '7042/C']); // Paper 1 B | Paper 2 B
+            break;
+        case '7042EB':
+            $query->whereIn('subjectCode', ['7042/1E', '7042/2B', '7042/C']); // Paper 1 E | Paper 2 B
+            break;
+        case '7042HB':
+            $query->whereIn('subjectCode', ['7042/1H', '7042/2B', '7042/C']); // Paper 1 H | Paper 2 B
+            break;
+        case '7042KB':
+            $query->whereIn('subjectCode', ['7042/1K', '7042/2B', '7042/C']); // Paper 1 K | Paper 2 B
+            break;
+        case '7042LB':
+            $query->whereIn('subjectCode', ['7042/1L', '7042/2B', '7042/C']); // Paper 1 L | Paper 2 B
+            break;
 
-                        // 2H
-                        case '7042CH':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2H', '7042/C']); // Paper 1 C | Paper 2 H[cite: 7]
-                            break;
-                        case '7042DH':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2H', '7042/C']); // Paper 1 D | Paper 2 H[cite: 7]
-                            break;
-                        case '7042FH':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2H', '7042/C']); // Paper 1 F | Paper 2 H[cite: 7]
-                            break;
-                        case '7042GH':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2H', '7042/C']); // Paper 1 G | Paper 2 H[cite: 7]
-                            break;
-                        case '7042JH':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2H', '7042/C']); // Paper 1 J | Paper 2 H[cite: 7]
-                            break;
+        // 2C
+        case '7042DC':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2C', '7042/C']); // Paper 1 D | Paper 2 C
+            break;
+        case '7042FC':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2C', '7042/C']); // Paper 1 F | Paper 2 C
+            break;
+        case '7042GC':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2C', '7042/C']); // Paper 1 G | Paper 2 C
+            break;
+        case '7042JC':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2C', '7042/C']); // Paper 1 J | Paper 2 C
+            break;
 
-                        // 2J
-                        case '7042CJ':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2J', '7042/C']); // Paper 1 C | Paper 2 J[cite: 7]
-                            break;
-                        case '7042DJ':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2J', '7042/C']); // Paper 1 D | Paper 2 J[cite: 7]
-                            break;
-                        case '7042FJ':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2J', '7042/C']); // Paper 1 F | Paper 2 J[cite: 7]
-                            break;
-                        case '7042GJ':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2J', '7042/C']); // Paper 1 G | Paper 2 J[cite: 7]
-                            break;
-                        case '7042JJ':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2J', '7042/C']); // Paper 1 J | Paper 2 J[cite: 7]
-                            break;
+        // 2D
+        case '7042AD':
+            $query->whereIn('subjectCode', ['7042/1A', '7042/2D', '7042/C']); // Paper 1 A | Paper 2 D
+            break;
+        case '7042BD':
+            $query->whereIn('subjectCode', ['7042/1B', '7042/2D', '7042/C']); // Paper 1 B | Paper 2 D
+            break;
+        case '7042ED':
+            $query->whereIn('subjectCode', ['7042/1E', '7042/2D', '7042/C']); // Paper 1 E | Paper 2 D
+            break;
+        case '7042HD':
+            $query->whereIn('subjectCode', ['7042/1H', '7042/2D', '7042/C']); // Paper 1 H | Paper 2 D
+            break;
+        case '7042KD':
+            $query->whereIn('subjectCode', ['7042/1K', '7042/2D', '7042/C']); // Paper 1 K | Paper 2 D
+            break;
+        case '7042LD':
+            $query->whereIn('subjectCode', ['7042/1L', '7042/2D', '7042/C']); // Paper 1 L | Paper 2 D
+            break;
 
-                        // 2K
-                        case '7042CK':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2K', '7042/C']); // Paper 1 C | Paper 2 K[cite: 7]
-                            break;
-                        case '7042DK':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2K', '7042/C']); // Paper 1 D | Paper 2 K[cite: 7]
-                            break;
-                        case '7042FK':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2K', '7042/C']); // Paper 1 F | Paper 2 K[cite: 7]
-                            break;
-                        case '7042GK':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2K', '7042/C']); // Paper 1 G | Paper 2 K[cite: 7]
-                            break;
-                        case '7042JK':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2K', '7042/C']); // Paper 1 J | Paper 2 K[cite: 7]
-                            break;
+        // 2E
+        case '7042AE':
+            $query->whereIn('subjectCode', ['7042/1A', '7042/2E', '7042/C']); // Paper 1 A | Paper 2 E
+            break;
+        case '7042BE':
+            $query->whereIn('subjectCode', ['7042/1B', '7042/2E', '7042/C']); // Paper 1 B | Paper 2 E
+            break;
+        case '7042EE':
+            $query->whereIn('subjectCode', ['7042/1E', '7042/2E', '7042/C']); // Paper 1 E | Paper 2 E
+            break;
+        case '7042HE':
+            $query->whereIn('subjectCode', ['7042/1H', '7042/2E', '7042/C']); // Paper 1 H | Paper 2 E
+            break;
+        case '7042KE':
+            $query->whereIn('subjectCode', ['7042/1K', '7042/2E', '7042/C']); // Paper 1 K | Paper 2 E
+            break;
+        case '7042LE':
+            $query->whereIn('subjectCode', ['7042/1L', '7042/2E', '7042/C']); // Paper 1 L | Paper 2 E
+            break;
 
-                        // 2L
-                        case '7042CL':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2L', '7042/C']); // Paper 1 C | Paper 2 L[cite: 7]
-                            break;
-                        case '7042DL':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2L', '7042/C']); // Paper 1 D | Paper 2 L[cite: 7]
-                            break;
-                        case '7042FL':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2L', '7042/C']); // Paper 1 F | Paper 2 L[cite: 7]
-                            break;
-                        case '7042GL':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2L', '7042/C']); // Paper 1 G | Paper 2 L[cite: 7]
-                            break;
-                        case '7042JL':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2L', '7042/C']); // Paper 1 J | Paper 2 L[cite: 7]
-                            break;
+        // 2F
+        case '7042CF':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2F', '7042/C']); // Paper 1 C | Paper 2 F
+            break;
+        case '7042FF':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2F', '7042/C']); // Paper 1 F | Paper 2 F
+            break;
+        case '7042GF':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2F', '7042/C']); // Paper 1 G | Paper 2 F
+            break;
+        case '7042JF':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2F', '7042/C']); // Paper 1 J | Paper 2 F
+            break;
 
-                        // 2M
-                        case '7042AM':
-                            $query->whereIn('subjectCode', ['7042/1A', '7042/2M', '7042/C']); // Paper 1 A | Paper 2 M[cite: 7]
-                            break;
-                        case '7042BM':
-                            $query->whereIn('subjectCode', ['7042/1B', '7042/2M', '7042/C']); // Paper 1 B | Paper 2 M[cite: 7]
-                            break;
-                        case '7042EM':
-                            $query->whereIn('subjectCode', ['7042/1E', '7042/2M', '7042/C']); // Paper 1 E | Paper 2 M[cite: 7]
-                            break;
-                        case '7042HM':
-                            $query->whereIn('subjectCode', ['7042/1H', '7042/2M', '7042/C']); // Paper 1 H | Paper 2 M[cite: 7]
-                            break;
-                        case '7042KM':
-                            $query->whereIn('subjectCode', ['7042/1K', '7042/2M', '7042/C']); // Paper 1 K | Paper 2 M[cite: 7]
-                            break;
-                        case '7042LM':
-                            $query->whereIn('subjectCode', ['7042/1L', '7042/2M', '7042/C']); // Paper 1 L | Paper 2 M[cite: 7]
-                            break;
+        // 2G
+        case '7042CG':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2G', '7042/C']); // Paper 1 C | Paper 2 G
+            break;
+        case '7042DG':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2G', '7042/C']); // Paper 1 D | Paper 2 G
+            break;
+        case '7042FG':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2G', '7042/C']); // Paper 1 F | Paper 2 G
+            break;
+        case '7042GG':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2G', '7042/C']); // Paper 1 G | Paper 2 G
+            break;
+        case '7042JG':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2G', '7042/C']); // Paper 1 J | Paper 2 G
+            break;
 
-                        // 2N
-                        case '7042CN':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2N', '7042/C']); // Paper 1 C | Paper 2 N[cite: 7]
-                            break;
-                        case '7042DN':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2N', '7042/C']); // Paper 1 D | Paper 2 N[cite: 7]
-                            break;
-                        case '7042FN':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2N', '7042/C']); // Paper 1 F | Paper 2 N[cite: 7]
-                            break;
-                        case '7042GN':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2N', '7042/C']); // Paper 1 G | Paper 2 N[cite: 7]
-                            break;
-                        case '7042JN':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2N', '7042/C']); // Paper 1 J | Paper 2 N[cite: 7]
-                            break;
+        // 2H
+        case '7042CH':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2H', '7042/C']); // Paper 1 C | Paper 2 H
+            break;
+        case '7042DH':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2H', '7042/C']); // Paper 1 D | Paper 2 H
+            break;
+        case '7042FH':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2H', '7042/C']); // Paper 1 F | Paper 2 H
+            break;
+        case '7042GH':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2H', '7042/C']); // Paper 1 G | Paper 2 H
+            break;
+        case '7042JH':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2H', '7042/C']); // Paper 1 J | Paper 2 H
+            break;
 
-                        // 2O
-                        case '7042CO':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2O', '7042/C']); // Paper 1 C | Paper 2 O[cite: 7]
-                            break;
-                        case '7042DO':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2O', '7042/C']); // Paper 1 D | Paper 2 O[cite: 7]
-                            break;
-                        case '7042FO':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2O', '7042/C']); // Paper 1 F | Paper 2 O[cite: 7]
-                            break;
-                        case '7042GO':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2O', '7042/C']); // Paper 1 G | Paper 2 O[cite: 7]
-                            break;
-                        case '7042JO':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2O', '7042/C']); // Paper 1 J | Paper 2 O[cite: 7]
-                            break;
+        // 2J
+        case '7042CJ':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2J', '7042/C']); // Paper 1 C | Paper 2 J
+            break;
+        case '7042DJ':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2J', '7042/C']); // Paper 1 D | Paper 2 J
+            break;
+        case '7042FJ':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2J', '7042/C']); // Paper 1 F | Paper 2 J
+            break;
+        case '7042GJ':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2J', '7042/C']); // Paper 1 G | Paper 2 J
+            break;
+        case '7042JJ':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2J', '7042/C']); // Paper 1 J | Paper 2 J
+            break;
 
-                        // 2P
-                        case '7042CP':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2P', '7042/C']); // Paper 1 C | Paper 2 P[cite: 7]
-                            break;
-                        case '7042DP':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2P', '7042/C']); // Paper 1 D | Paper 2 P[cite: 7]
-                            break;
-                        case '7042FP':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2P', '7042/C']); // Paper 1 F | Paper 2 P[cite: 7]
-                            break;
-                        case '7042GP':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2P', '7042/C']); // Paper 1 G | Paper 2 P[cite: 7]
-                            break;
-                        case '7042JP':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2P', '7042/C']); // Paper 1 J | Paper 2 P[cite: 7]
-                            break;
+        // 2K
+        case '7042CK':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2K', '7042/C']); // Paper 1 C | Paper 2 K
+            break;
+        case '7042DK':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2K', '7042/C']); // Paper 1 D | Paper 2 K
+            break;
+        case '7042FK':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2K', '7042/C']); // Paper 1 F | Paper 2 K
+            break;
+        case '7042GK':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2K', '7042/C']); // Paper 1 G | Paper 2 K
+            break;
+        case '7042JK':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2K', '7042/C']); // Paper 1 J | Paper 2 K
+            break;
 
-                        // 2Q
-                        case '7042CQ':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2Q', '7042/C']); // Paper 1 C | Paper 2 Q[cite: 7]
-                            break;
-                        case '7042DQ':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2Q', '7042/C']); // Paper 1 D | Paper 2 Q[cite: 7]
-                            break;
-                        case '7042FQ':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2Q', '7042/C']); // Paper 1 F | Paper 2 Q[cite: 7]
-                            break;
-                        case '7042GQ':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2Q', '7042/C']); // Paper 1 G | Paper 2 Q[cite: 7]
-                            break;
-                        case '7042JQ':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2Q', '7042/C']); // Paper 1 J | Paper 2 Q[cite: 7]
-                            break;
+        // 2L
+        case '7042CL':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2L', '7042/C']); // Paper 1 C | Paper 2 L
+            break;
+        case '7042DL':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2L', '7042/C']); // Paper 1 D | Paper 2 L
+            break;
+        case '7042FL':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2L', '7042/C']); // Paper 1 F | Paper 2 L
+            break;
+        case '7042GL':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2L', '7042/C']); // Paper 1 G | Paper 2 L
+            break;
+        case '7042JL':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2L', '7042/C']); // Paper 1 J | Paper 2 L
+            break;
 
-                        // 2R
-                        case '7042CR':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2R', '7042/C']); // Paper 1 C | Paper 2 R[cite: 7]
-                            break;
-                        case '7042DR':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2R', '7042/C']); // Paper 1 D | Paper 2 R[cite: 7]
-                            break;
-                        case '7042FR':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2R', '7042/C']); // Paper 1 F | Paper 2 R[cite: 7]
-                            break;
-                        case '7042GR':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2R', '7042/C']); // Paper 1 G | Paper 2 R[cite: 7]
-                            break;
-                        case '7042JR':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2R', '7042/C']); // Paper 1 J | Paper 2 R[cite: 7]
-                            break;
+        // 2M
+        case '7042AM':
+            $query->whereIn('subjectCode', ['7042/1A', '7042/2M', '7042/C']); // Paper 1 A | Paper 2 M
+            break;
+        case '7042BM':
+            $query->whereIn('subjectCode', ['7042/1B', '7042/2M', '7042/C']); // Paper 1 B | Paper 2 M
+            break;
+        case '7042EM':
+            $query->whereIn('subjectCode', ['7042/1E', '7042/2M', '7042/C']); // Paper 1 E | Paper 2 M
+            break;
+        case '7042HM':
+            $query->whereIn('subjectCode', ['7042/1H', '7042/2M', '7042/C']); // Paper 1 H | Paper 2 M
+            break;
+        case '7042KM':
+            $query->whereIn('subjectCode', ['7042/1K', '7042/2M', '7042/C']); // Paper 1 K | Paper 2 M
+            break;
+        case '7042LM':
+            $query->whereIn('subjectCode', ['7042/1L', '7042/2M', '7042/C']); // Paper 1 L | Paper 2 M
+            break;
 
-                        // 2S
-                        case '7042AS':
-                            $query->whereIn('subjectCode', ['7042/1A', '7042/2S', '7042/C']); // Paper 1 A | Paper 2 S[cite: 7]
-                            break;
-                        case '7042BS':
-                            $query->whereIn('subjectCode', ['7042/1B', '7042/2S', '7042/C']); // Paper 1 B | Paper 2 S[cite: 7]
-                            break;
-                        case '7042ES':
-                            $query->whereIn('subjectCode', ['7042/1E', '7042/2S', '7042/C']); // Paper 1 E | Paper 2 S[cite: 7]
-                            break;
-                        case '7042HS':
-                            $query->whereIn('subjectCode', ['7042/1H', '7042/2S', '7042/C']); // Paper 1 H | Paper 2 S[cite: 7]
-                            break;
-                        case '7042KS':
-                            $query->whereIn('subjectCode', ['7042/1K', '7042/2S', '7042/C']); // Paper 1 K | Paper 2 S[cite: 7]
-                            break;
-                        case '7042LS':
-                            $query->whereIn('subjectCode', ['7042/1L', '7042/2S', '7042/C']); // Paper 1 L | Paper 2 S[cite: 7]
-                            break;
+        // 2N
+        case '7042CN':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2N', '7042/C']); // Paper 1 C | Paper 2 N
+            break;
+        case '7042DN':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2N', '7042/C']); // Paper 1 D | Paper 2 N
+            break;
+        case '7042FN':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2N', '7042/C']); // Paper 1 F | Paper 2 N
+            break;
+        case '7042GN':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2N', '7042/C']); // Paper 1 G | Paper 2 N
+            break;
+        case '7042JN':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2N', '7042/C']); // Paper 1 J | Paper 2 N
+            break;
 
-                        // 2T
-                        case '7042CT':
-                            $query->whereIn('subjectCode', ['7042/1C', '7042/2T', '7042/C']); // Paper 1 C | Paper 2 T[cite: 7]
-                            break;
-                        case '7042DT':
-                            $query->whereIn('subjectCode', ['7042/1D', '7042/2T', '7042/C']); // Paper 1 D | Paper 2 T[cite: 7]
-                            break;
-                        case '7042FT':
-                            $query->whereIn('subjectCode', ['7042/1F', '7042/2T', '7042/C']); // Paper 1 F | Paper 2 T[cite: 7]
-                            break;
-                        case '7042GT':
-                            $query->whereIn('subjectCode', ['7042/1G', '7042/2T', '7042/C']); // Paper 1 G | Paper 2 T[cite: 7]
-                            break;
-                        case '7042JT':
-                            $query->whereIn('subjectCode', ['7042/1J', '7042/2T', '7042/C']); // Paper 1 J | Paper 2 T[cite: 7]
-                            break;
-                    }
+        // 2O
+        case '7042CO':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2O', '7042/C']); // Paper 1 C | Paper 2 O
+            break;
+        case '7042DO':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2O', '7042/C']); // Paper 1 D | Paper 2 O
+            break;
+        case '7042FO':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2O', '7042/C']); // Paper 1 F | Paper 2 O
+            break;
+        case '7042GO':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2O', '7042/C']); // Paper 1 G | Paper 2 O
+            break;
+        case '7042JO':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2O', '7042/C']); // Paper 1 J | Paper 2 O
+            break;
 
-                    return $query;
-                }
+        // 2P
+        case '7042CP':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2P', '7042/C']); // Paper 1 C | Paper 2 P
+            break;
+        case '7042DP':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2P', '7042/C']); // Paper 1 D | Paper 2 P
+            break;
+        case '7042FP':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2P', '7042/C']); // Paper 1 F | Paper 2 P
+            break;
+        case '7042GP':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2P', '7042/C']); // Paper 1 G | Paper 2 P
+            break;
+        case '7042JP':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2P', '7042/C']); // Paper 1 J | Paper 2 P
+            break;
+
+        // 2Q
+        case '7042CQ':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2Q', '7042/C']); // Paper 1 C | Paper 2 Q
+            break;
+        case '7042DQ':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2Q', '7042/C']); // Paper 1 D | Paper 2 Q
+            break;
+        case '7042FQ':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2Q', '7042/C']); // Paper 1 F | Paper 2 Q
+            break;
+        case '7042GQ':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2Q', '7042/C']); // Paper 1 G | Paper 2 Q
+            break;
+        case '7042JQ':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2Q', '7042/C']); // Paper 1 J | Paper 2 Q
+            break;
+
+        // 2R
+        case '7042CR':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2R', '7042/C']); // Paper 1 C | Paper 2 R
+            break;
+        case '7042DR':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2R', '7042/C']); // Paper 1 D | Paper 2 R
+            break;
+        case '7042FR':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2R', '7042/C']); // Paper 1 F | Paper 2 R
+            break;
+        case '7042GR':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2R', '7042/C']); // Paper 1 G | Paper 2 R
+            break;
+        case '7042JR':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2R', '7042/C']); // Paper 1 J | Paper 2 R
+            break;
+
+        // 2S
+        case '7042AS':
+            $query->whereIn('subjectCode', ['7042/1A', '7042/2S', '7042/C']); // Paper 1 A | Paper 2 S
+            break;
+        case '7042BS':
+            $query->whereIn('subjectCode', ['7042/1B', '7042/2S', '7042/C']); // Paper 1 B | Paper 2 S
+            break;
+        case '7042ES':
+            $query->whereIn('subjectCode', ['7042/1E', '7042/2S', '7042/C']); // Paper 1 E | Paper 2 S
+            break;
+        case '7042HS':
+            $query->whereIn('subjectCode', ['7042/1H', '7042/2S', '7042/C']); // Paper 1 H | Paper 2 S
+            break;
+        case '7042KS':
+            $query->whereIn('subjectCode', ['7042/1K', '7042/2S', '7042/C']); // Paper 1 K | Paper 2 S
+            break;
+        case '7042LS':
+            $query->whereIn('subjectCode', ['7042/1L', '7042/2S', '7042/C']); // Paper 1 L | Paper 2 S
+            break;
+
+        // 2T
+        case '7042CT':
+            $query->whereIn('subjectCode', ['7042/1C', '7042/2T', '7042/C']); // Paper 1 C | Paper 2 T
+            break;
+        case '7042DT':
+            $query->whereIn('subjectCode', ['7042/1D', '7042/2T', '7042/C']); // Paper 1 D | Paper 2 T
+            break;
+        case '7042FT':
+            $query->whereIn('subjectCode', ['7042/1F', '7042/2T', '7042/C']); // Paper 1 F | Paper 2 T
+            break;
+        case '7042GT':
+            $query->whereIn('subjectCode', ['7042/1G', '7042/2T', '7042/C']); // Paper 1 G | Paper 2 T
+            break;
+        case '7042JT':
+            $query->whereIn('subjectCode', ['7042/1J', '7042/2T', '7042/C']); // Paper 1 J | Paper 2 T
+            break;
+    }
+
+    return $query;
+}
 
             if (trim(explode('/', $subjectCode)[0]) === '7162' && !empty($optCode)) {
                     // dd($optCode);
@@ -745,324 +780,439 @@ class AQA_AS_and_A_Level
         //         dd('');
         //     }
 
-        if ($subjectCode === '7061' && !empty($optCode)) {
-    // dd($optCode);
-            switch ($optCode) {
-                case '7061A':
-                    $query->whereIn('subjectCode', ['7061/1', '7061/2A']); // Buddhism[cite: 5]
-                    break;
+    //     if ($subjectCode === '7061' && !empty($optCode)) {
+    // // dd($optCode);
+    //         switch ($optCode) {
+    //             case '7061A':
+    //                 $query->whereIn('subjectCode', ['7061/1', '7061/2A']); // Buddhism[cite: 5]
+    //                 break;
 
-                case '7061B':
-                    $query->whereIn('subjectCode', ['7061/1', '7061/2B']); // Christianity[cite: 5]
-                    break;
+    //             case '7061B':
+    //                 $query->whereIn('subjectCode', ['7061/1', '7061/2B']); // Christianity[cite: 5]
+    //                 break;
 
-                case '7061C':
-                    $query->whereIn('subjectCode', ['7061/1', '7061/2C']); // Hinduism[cite: 5]
-                    break;
+    //             case '7061C':
+    //                 $query->whereIn('subjectCode', ['7061/1', '7061/2C']); // Hinduism[cite: 5]
+    //                 break;
 
-                case '7061D':
-                    $query->whereIn('subjectCode', ['7061/1', '7061/2D']); // Islam[cite: 5]
-                    break;
+    //             case '7061D':
+    //                 $query->whereIn('subjectCode', ['7061/1', '7061/2D']); // Islam[cite: 5]
+    //                 break;
 
-                case '7061E':
-                    $query->whereIn('subjectCode', ['7061/1', '7061/2E']); // Judaism[cite: 5]
-                    break;
-            }
+    //             case '7061E':
+    //                 $query->whereIn('subjectCode', ['7061/1', '7061/2E']); // Judaism[cite: 5]
+    //                 break;
+    //         }
 
+    //         return $query;
+    //     }
+
+
+    if (in_array($subjectCode, [
+    '7061',
+    '7061/1',
+    '7061/2A',
+    '7061/2B',
+    '7061/2C',
+    '7061/2D',
+    '7061/2E',
+], true) && !empty($optCode)) {
+    $cleanOptCode = strtoupper(trim($optCode));
+
+    // If $optCode arrives as a component code like "7061/2D", map it to its option code
+    if (str_contains($cleanOptCode, '/')) {
+        $component = substr($cleanOptCode, strrpos($cleanOptCode, '/') + 1);
+        $componentToOption = [
+            '2A' => '7061A',
+            '2B' => '7061B',
+            '2C' => '7061C',
+            '2D' => '7061D',
+            '2E' => '7061E',
+        ];
+
+        if ($component === '1') {
+            $query->whereIn('subjectCode', ['7061/1', '7061/2A', '7061/2B', '7061/2C', '7061/2D', '7061/2E']);
             return $query;
         }
-        if ($subjectCode === '7366' && !empty($optCode)) {
-            // dd($optCode);
-            switch ($optCode) {
-                case '7366DS':
-                    $query->whereIn('subjectCode', ['7366/1', '7366/2D', '7366/2S']); // Discrete + Statistics
-                    break;
 
-                case '7366SM':
-                    $query->whereIn('subjectCode', ['7366/1', '7366/2S', '7366/2M']); // Statistics + Mechanics[cite: 3]
-                    break;
+        $cleanOptCode = $componentToOption[$component] ?? $cleanOptCode;
+    }
 
-                case '7366MD':
-                    $query->whereIn('subjectCode', ['7366/1', '7366/2M', '7366/2D']); // Mechanics + Discrete[cite: 3]
-                    break;
-            }
-             return $query;
+    switch ($cleanOptCode) {
+        case '7061A':
+            $query->whereIn('subjectCode', ['7061/1', '7061/2A']); // Buddhism
+            break;
+
+        case '7061B':
+            $query->whereIn('subjectCode', ['7061/1', '7061/2B']); // Christianity
+            break;
+
+        case '7061C':
+            $query->whereIn('subjectCode', ['7061/1', '7061/2C']); // Hinduism
+            break;
+
+        case '7061D':
+            $query->whereIn('subjectCode', ['7061/1', '7061/2D']); // Islam
+            break;
+
+        case '7061E':
+            $query->whereIn('subjectCode', ['7061/1', '7061/2E']); // Judaism
+            break;
+    }
+
+    return $query;
+}
+        if (in_array($subjectCode, [
+    '7366',
+    '7366/1',
+    '7366/2D',
+    '7366/2S',
+    '7366/2M',
+], true) && !empty($optCode)) {
+    $cleanOptCode = strtoupper(trim($optCode));
+
+    // If $optCode arrives as a component code like "7366/2D", map it to its option code
+    if (str_contains($cleanOptCode, '/')) {
+        $component = substr($cleanOptCode, strrpos($cleanOptCode, '/') + 1);
+        $componentToOption = [
+            '2D' => '7366DS',
+            '2S' => '7366DS',
+            '2M' => '7366SM',
+        ];
+
+        if ($component === '1') {
+            $query->whereIn('subjectCode', ['7366/1', '7366/2D', '7366/2S', '7366/2M']);
+            return $query;
         }
 
-        if ($subjectCode === '7041' && !empty($optCode)) {
+        $cleanOptCode = $componentToOption[$component] ?? $cleanOptCode;
+    }
 
-                switch ($optCode) {
-                    // 2A
-                    case '7041AA':
-                        $query->whereIn('subjectCode', ['7041/1A', '7041/2A']); // Paper 1 A | Paper 2 A
-                        break;
-                    case '7041HA':
-                        $query->whereIn('subjectCode', ['7041/1H', '7041/2A']); // Paper 1 H | Paper 2 A[cite: 4]
-                        break;
-                    case '7041KA':
-                        $query->whereIn('subjectCode', ['7041/1K', '7041/2A']); // Paper 1 K | Paper 2 A[cite: 4]
-                        break;
-                    case '7041LA':
-                        $query->whereIn('subjectCode', ['7041/1L', '7041/2A']); // Paper 1 L | Paper 2 A[cite: 4]
-                        break;
+    switch ($cleanOptCode) {
+        case '7366DS':
+            $query->whereIn('subjectCode', ['7366/1', '7366/2D', '7366/2S']); // Discrete + Statistics
+            break;
 
-                    // 2B
-                    case '7041AB':
-                        $query->whereIn('subjectCode', ['7041/1A', '7041/2B']); // Paper 1 A | Paper 2 B[cite: 4]
-                        break;
-                    case '7041HB':
-                        $query->whereIn('subjectCode', ['7041/1H', '7041/2B']); // Paper 1 H | Paper 2 B[cite: 4]
-                        break;
-                    case '7041KB':
-                        $query->whereIn('subjectCode', ['7041/1K', '7041/2B']); // Paper 1 K | Paper 2 B[cite: 4]
-                        break;
-                    case '7041LB':
-                        $query->whereIn('subjectCode', ['7041/1L', '7041/2B']); // Paper 1 L | Paper 2 B[cite: 4]
-                        break;
+        case '7366SM':
+            $query->whereIn('subjectCode', ['7366/1', '7366/2S', '7366/2M']); // Statistics + Mechanics
+            break;
 
-                    // 2D
-                    case '7041AD':
-                        $query->whereIn('subjectCode', ['7041/1A', '7041/2D']); // Paper 1 A | Paper 2 D[cite: 4]
-                        break;
-                    case '7041HD':
-                        $query->whereIn('subjectCode', ['7041/1H', '7041/2D']); // Paper 1 H | Paper 2 D[cite: 4]
-                        break;
-                    case '7041KD':
-                        $query->whereIn('subjectCode', ['7041/1K', '7041/2D']); // Paper 1 K | Paper 2 D[cite: 4]
-                        break;
-                    case '7041LD':
-                        $query->whereIn('subjectCode', ['7041/1L', '7041/2D']); // Paper 1 L | Paper 2 D[cite: 4]
-                        break;
+        case '7366MD':
+            $query->whereIn('subjectCode', ['7366/1', '7366/2M', '7366/2D']); // Mechanics + Discrete
+            break;
+    }
 
-                    // 2E
-                    case '7041AE':
-                        $query->whereIn('subjectCode', ['7041/1A', '7041/2E']); // Paper 1 A | Paper 2 E[cite: 4]
-                        break;
-                    case '7041HE':
-                        $query->whereIn('subjectCode', ['7041/1H', '7041/2E']); // Paper 1 H | Paper 2 E[cite: 4]
-                        break;
-                    case '7041KE':
-                        $query->whereIn('subjectCode', ['7041/1K', '7041/2E']); // Paper 1 K | Paper 2 E[cite: 4]
-                        break;
-                    case '7041LE':
-                        $query->whereIn('subjectCode', ['7041/1L', '7041/2E']); // Paper 1 L | Paper 2 E[cite: 4]
-                        break;
+    return $query;
+}
+                       
+       if (in_array($subjectCode, [
+    '7041',
+    '7041/1A', '7041/1C', '7041/1D', '7041/1F', '7041/1G', '7041/1H', '7041/1J', '7041/1K', '7041/1L',
+    '7041/2A', '7041/2B', '7041/2D', '7041/2E', '7041/2G', '7041/2J', '7041/2L', '7041/2M', '7041/2N', '7041/2O', '7041/2P', '7041/2Q', '7041/2R', '7041/2S',
+], true) && !empty($optCode)) {
+    $cleanOptCode = strtoupper(trim($optCode));
 
-                    // 2G
-                    case '7041CG':
-                        $query->whereIn('subjectCode', ['7041/1C', '7041/2G']); // Paper 1 C | Paper 2 G[cite: 4]
-                        break;
-                    case '7041DG':
-                        $query->whereIn('subjectCode', ['7041/1D', '7041/2G']); // Paper 1 D | Paper 2 G[cite: 4]
-                        break;
-                    case '7041FG':
-                        $query->whereIn('subjectCode', ['7041/1F', '7041/2G']); // Paper 1 F | Paper 2 G[cite: 4]
-                        break;
-                    case '7041GG':
-                        $query->whereIn('subjectCode', ['7041/1G', '7041/2G']); // Paper 1 G | Paper 2 G[cite: 4]
-                        break;
-                    case '7041JG':
-                        $query->whereIn('subjectCode', ['7041/1J', '7041/2G']); // Paper 1 J | Paper 2 G[cite: 4]
-                        break;
+    switch ($cleanOptCode) {
+        // 2A
+        case '7041AA':
+            $query->whereIn('subjectCode', ['7041/1A', '7041/2A']);
+            break;
+        case '7041HA':
+            $query->whereIn('subjectCode', ['7041/1H', '7041/2A']);
+            break;
+        case '7041KA':
+            $query->whereIn('subjectCode', ['7041/1K', '7041/2A']);
+            break;
+        case '7041LA':
+            $query->whereIn('subjectCode', ['7041/1L', '7041/2A']);
+            break;
 
-                    // 2J
-                    case '7041CJ':
-                        $query->whereIn('subjectCode', ['7041/1C', '7041/2J']); // Paper 1 C | Paper 2 J[cite: 4]
-                        break;
-                    case '7041DJ':
-                        $query->whereIn('subjectCode', ['7041/1D', '7041/2J']); // Paper 1 D | Paper 2 J[cite: 4]
-                        break;
-                    case '7041FJ':
-                        $query->whereIn('subjectCode', ['7041/1F', '7041/2J']); // Paper 1 F | Paper 2 J[cite: 4]
-                        break;
-                    case '7041GJ':
-                        $query->whereIn('subjectCode', ['7041/1G', '7041/2J']); // Paper 1 G | Paper 2 J[cite: 4]
-                        break;
-                    case '7041JJ':
-                        $query->whereIn('subjectCode', ['7041/1J', '7041/2J']); // Paper 1 J | Paper 2 J[cite: 4]
-                        break;
+        // 2B
+        case '7041AB':
+            $query->whereIn('subjectCode', ['7041/1A', '7041/2B']);
+            break;
+        case '7041HB':
+            $query->whereIn('subjectCode', ['7041/1H', '7041/2B']);
+            break;
+        case '7041KB':
+            $query->whereIn('subjectCode', ['7041/1K', '7041/2B']);
+            break;
+        case '7041LB':
+            $query->whereIn('subjectCode', ['7041/1L', '7041/2B']);
+            break;
 
-                    // 2L
-                    case '7041CL':
-                        $query->whereIn('subjectCode', ['7041/1C', '7041/2L']); // Paper 1 C | Paper 2 L[cite: 4]
-                        break;
-                    case '7041DL':
-                        $query->whereIn('subjectCode', ['7041/1D', '7041/2L']); // Paper 1 D | Paper 2 L[cite: 4]
-                        break;
-                    case '7041FL':
-                        $query->whereIn('subjectCode', ['7041/1F', '7041/2L']); // Paper 1 F | Paper 2 L[cite: 4]
-                        break;
-                    case '7041GL':
-                        $query->whereIn('subjectCode', ['7041/1G', '7041/2L']); // Paper 1 G | Paper 2 L[cite: 4]
-                        break;
-                    case '7041JL':
-                        $query->whereIn('subjectCode', ['7041/1J', '7041/2L']); // Paper 1 J | Paper 2 L[cite: 4]
-                        break;
+        // 2D
+        case '7041AD':
+            $query->whereIn('subjectCode', ['7041/1A', '7041/2D']);
+            break;
+        case '7041HD':
+            $query->whereIn('subjectCode', ['7041/1H', '7041/2D']);
+            break;
+        case '7041KD':
+            $query->whereIn('subjectCode', ['7041/1K', '7041/2D']);
+            break;
+        case '7041LD':
+            $query->whereIn('subjectCode', ['7041/1L', '7041/2D']);
+            break;
 
-                    // 2M
-                    case '7041AM':
-                        $query->whereIn('subjectCode', ['7041/1A', '7041/2M']); // Paper 1 A | Paper 2 M[cite: 4]
-                        break;
-                    case '7041HM':
-                        $query->whereIn('subjectCode', ['7041/1H', '7041/2M']); // Paper 1 H | Paper 2 M[cite: 4]
-                        break;
-                    case '7041KM':
-                        $query->whereIn('subjectCode', ['7041/1K', '7041/2M']); // Paper 1 K | Paper 2 M[cite: 4]
-                        break;
-                    case '7041LM':
-                        $query->whereIn('subjectCode', ['7041/1L', '7041/2M']); // Paper 1 L | Paper 2 M[cite: 4]
-                        break;
+        // 2E
+        case '7041AE':
+            $query->whereIn('subjectCode', ['7041/1A', '7041/2E']);
+            break;
+        case '7041HE':
+            $query->whereIn('subjectCode', ['7041/1H', '7041/2E']);
+            break;
+        case '7041KE':
+            $query->whereIn('subjectCode', ['7041/1K', '7041/2E']);
+            break;
+        case '7041LE':
+            $query->whereIn('subjectCode', ['7041/1L', '7041/2E']);
+            break;
 
-                    // 2N
-                    case '7041CN':
-                        $query->whereIn('subjectCode', ['7041/1C', '7041/2N']); // Paper 1 C | Paper 2 N[cite: 4]
-                        break;
-                    case '7041DN':
-                        $query->whereIn('subjectCode', ['7041/1D', '7041/2N']); // Paper 1 D | Paper 2 N[cite: 4]
-                        break;
-                    case '7041FN':
-                        $query->whereIn('subjectCode', ['7041/1F', '7041/2N']); // Paper 1 F | Paper 2 N[cite: 4]
-                        break;
-                    case '7041GN':
-                        $query->whereIn('subjectCode', ['7041/1G', '7041/2N']); // Paper 1 G | Paper 2 N[cite: 4]
-                        break;
-                    case '7041JN':
-                        $query->whereIn('subjectCode', ['7041/1J', '7041/2N']); // Paper 1 J | Paper 2 N[cite: 4]
-                        break;
+        // 2G
+        case '7041CG':
+            $query->whereIn('subjectCode', ['7041/1C', '7041/2G']);
+            break;
+        case '7041DG':
+            $query->whereIn('subjectCode', ['7041/1D', '7041/2G']);
+            break;
+        case '7041FG':
+            $query->whereIn('subjectCode', ['7041/1F', '7041/2G']);
+            break;
+        case '7041GG':
+            $query->whereIn('subjectCode', ['7041/1G', '7041/2G']);
+            break;
+        case '7041JG':
+            $query->whereIn('subjectCode', ['7041/1J', '7041/2G']);
+            break;
 
-                    // 2O
-                    case '7041CO':
-                        $query->whereIn('subjectCode', ['7041/1C', '7041/2O']); // Paper 1 C | Paper 2 O[cite: 4]
-                        break;
-                    case '7041DO':
-                        $query->whereIn('subjectCode', ['7041/1D', '7041/2O']); // Paper 1 D | Paper 2 O[cite: 4]
-                        break;
-                    case '7041FO':
-                        $query->whereIn('subjectCode', ['7041/1F', '7041/2O']); // Paper 1 F | Paper 2 O[cite: 4]
-                        break;
-                    case '7041GO':
-                        $query->whereIn('subjectCode', ['7041/1G', '7041/2O']); // Paper 1 G | Paper 2 O[cite: 4]
-                        break;
-                    case '7041JO':
-                        $query->whereIn('subjectCode', ['7041/1J', '7041/2O']); // Paper 1 J | Paper 2 O[cite: 4]
-                        break;
+        // 2J
+        case '7041CJ':
+            $query->whereIn('subjectCode', ['7041/1C', '7041/2J']);
+            break;
+        case '7041DJ':
+            $query->whereIn('subjectCode', ['7041/1D', '7041/2J']);
+            break;
+        case '7041FJ':
+            $query->whereIn('subjectCode', ['7041/1F', '7041/2J']);
+            break;
+        case '7041GJ':
+            $query->whereIn('subjectCode', ['7041/1G', '7041/2J']);
+            break;
+        case '7041JJ':
+            $query->whereIn('subjectCode', ['7041/1J', '7041/2J']);
+            break;
 
-                    // 2P
-                    case '7041CP':
-                        $query->whereIn('subjectCode', ['7041/1C', '7041/2P']); // Paper 1 C | Paper 2 P[cite: 4]
-                        break;
-                    case '7041DP':
-                        $query->whereIn('subjectCode', ['7041/1D', '7041/2P']); // Paper 1 D | Paper 2 P[cite: 4]
-                        break;
-                    case '7041FP':
-                        $query->whereIn('subjectCode', ['7041/1F', '7041/2P']); // Paper 1 F | Paper 2 P[cite: 4]
-                        break;
-                    case '7041GP':
-                        $query->whereIn('subjectCode', ['7041/1G', '7041/2P']); // Paper 1 G | Paper 2 P[cite: 4]
-                        break;
-                    case '7041JP':
-                        $query->whereIn('subjectCode', ['7041/1J', '7041/2P']); // Paper 1 J | Paper 2 P[cite: 4]
-                        break;
+        // 2L
+        case '7041CL':
+            $query->whereIn('subjectCode', ['7041/1C', '7041/2L']);
+            break;
+        case '7041DL':
+            $query->whereIn('subjectCode', ['7041/1D', '7041/2L']);
+            break;
+        case '7041FL':
+            $query->whereIn('subjectCode', ['7041/1F', '7041/2L']);
+            break;
+        case '7041GL':
+            $query->whereIn('subjectCode', ['7041/1G', '7041/2L']);
+            break;
+        case '7041JL':
+            $query->whereIn('subjectCode', ['7041/1J', '7041/2L']);
+            break;
 
-                    // 2Q
-                    case '7041CQ':
-                        $query->whereIn('subjectCode', ['7041/1C', '7041/2Q']); // Paper 1 C | Paper 2 Q[cite: 4]
-                        break;
-                    case '7041DQ':
-                        $query->whereIn('subjectCode', ['7041/1D', '7041/2Q']); // Paper 1 D | Paper 2 Q[cite: 4]
-                        break;
-                    case '7041FQ':
-                        $query->whereIn('subjectCode', ['7041/1F', '7041/2Q']); // Paper 1 F | Paper 2 Q[cite: 4]
-                        break;
-                    case '7041GQ':
-                        $query->whereIn('subjectCode', ['7041/1G', '7041/2Q']); // Paper 1 G | Paper 2 Q[cite: 4]
-                        break;
-                    case '7041JQ':
-                        $query->whereIn('subjectCode', ['7041/1J', '7041/2Q']); // Paper 1 J | Paper 2 Q[cite: 4]
-                        break;
+        // 2M
+        case '7041AM':
+            $query->whereIn('subjectCode', ['7041/1A', '7041/2M']);
+            break;
+        case '7041HM':
+            $query->whereIn('subjectCode', ['7041/1H', '7041/2M']);
+            break;
+        case '7041KM':
+            $query->whereIn('subjectCode', ['7041/1K', '7041/2M']);
+            break;
+        case '7041LM':
+            $query->whereIn('subjectCode', ['7041/1L', '7041/2M']);
+            break;
 
-                    // 2R
-                    case '7041CR':
-                        $query->whereIn('subjectCode', ['7041/1C', '7041/2R']); // Paper 1 C | Paper 2 R[cite: 4]
-                        break;
-                    case '7041DR':
-                        $query->whereIn('subjectCode', ['7041/1D', '7041/2R']); // Paper 1 D | Paper 2 R[cite: 4]
-                        break;
-                    case '7041FR':
-                        $query->whereIn('subjectCode', ['7041/1F', '7041/2R']); // Paper 1 F | Paper 2 R[cite: 4]
-                        break;
-                    case '7041GR':
-                        $query->whereIn('subjectCode', ['7041/1G', '7041/2R']); // Paper 1 G | Paper 2 R[cite: 4]
-                        break;
-                    case '7041JR':
-                        $query->whereIn('subjectCode', ['7041/1J', '7041/2R']); // Paper 1 J | Paper 2 R[cite: 4]
-                        break;
+        // 2N
+        case '7041CN':
+            $query->whereIn('subjectCode', ['7041/1C', '7041/2N']);
+            break;
+        case '7041DN':
+            $query->whereIn('subjectCode', ['7041/1D', '7041/2N']);
+            break;
+        case '7041FN':
+            $query->whereIn('subjectCode', ['7041/1F', '7041/2N']);
+            break;
+        case '7041GN':
+            $query->whereIn('subjectCode', ['7041/1G', '7041/2N']);
+            break;
+        case '7041JN':
+            $query->whereIn('subjectCode', ['7041/1J', '7041/2N']);
+            break;
 
-                    // 2S
-                    case '7041AS':
-                        $query->whereIn('subjectCode', ['7041/1A', '7041/2S']); // Paper 1 A | Paper 2 S[cite: 4]
-                        break;
-                    case '7041HS':
-                        $query->whereIn('subjectCode', ['7041/1H', '7041/2S']); // Paper 1 H | Paper 2 S[cite: 4]
-                        break;
-                    case '7041KS':
-                        $query->whereIn('subjectCode', ['7041/1K', '7041/2S']); // Paper 1 K | Paper 2 S[cite: 4]
-                        break;
-                    case '7041LS':
-                        $query->whereIn('subjectCode', ['7041/1L', '7041/2S']); // Paper 1 L | Paper 2 S[cite: 4]
-                        break;
-                }
+        // 2O
+        case '7041CO':
+            $query->whereIn('subjectCode', ['7041/1C', '7041/2O']);
+            break;
+        case '7041DO':
+            $query->whereIn('subjectCode', ['7041/1D', '7041/2O']);
+            break;
+        case '7041FO':
+            $query->whereIn('subjectCode', ['7041/1F', '7041/2O']);
+            break;
+        case '7041GO':
+            $query->whereIn('subjectCode', ['7041/1G', '7041/2O']);
+            break;
+        case '7041JO':
+            $query->whereIn('subjectCode', ['7041/1J', '7041/2O']);
+            break;
 
-                return $query;
-            }
+        // 2P
+        case '7041CP':
+            $query->whereIn('subjectCode', ['7041/1C', '7041/2P']);
+            break;
+        case '7041DP':
+            $query->whereIn('subjectCode', ['7041/1D', '7041/2P']);
+            break;
+        case '7041FP':
+            $query->whereIn('subjectCode', ['7041/1F', '7041/2P']);
+            break;
+        case '7041GP':
+            $query->whereIn('subjectCode', ['7041/1G', '7041/2P']);
+            break;
+        case '7041JP':
+            $query->whereIn('subjectCode', ['7041/1J', '7041/2P']);
+            break;
 
-        if ($subjectCode === '7516' && !empty($optCode)) {
-            // dd($optCode);
-            switch ($optCode) 
-            {
-                case '7516/1A':
-                    $query->whereIn('subjectCode', ['7516/1A', '7516/2']);
-                    break;
+        // 2Q
+        case '7041CQ':
+            $query->whereIn('subjectCode', ['7041/1C', '7041/2Q']);
+            break;
+        case '7041DQ':
+            $query->whereIn('subjectCode', ['7041/1D', '7041/2Q']);
+            break;
+        case '7041FQ':
+            $query->whereIn('subjectCode', ['7041/1F', '7041/2Q']);
+            break;
+        case '7041GQ':
+            $query->whereIn('subjectCode', ['7041/1G', '7041/2Q']);
+            break;
+        case '7041JQ':
+            $query->whereIn('subjectCode', ['7041/1J', '7041/2Q']);
+            break;
 
-                case '7516/1B':
-                    $query->whereIn('subjectCode', ['7516/1B', '7516/2']); 
-                    break;
+        // 2R
+        case '7041CR':
+            $query->whereIn('subjectCode', ['7041/1C', '7041/2R']);
+            break;
+        case '7041DR':
+            $query->whereIn('subjectCode', ['7041/1D', '7041/2R']);
+            break;
+        case '7041FR':
+            $query->whereIn('subjectCode', ['7041/1F', '7041/2R']);
+            break;
+        case '7041GR':
+            $query->whereIn('subjectCode', ['7041/1G', '7041/2R']);
+            break;
+        case '7041JR':
+            $query->whereIn('subjectCode', ['7041/1J', '7041/2R']);
+            break;
 
-                case '7516/1D':
-                    $query->whereIn('subjectCode', ['7516/1D', '7516/2']); 
-                    break;
+        // 2S
+        case '7041AS':
+            $query->whereIn('subjectCode', ['7041/1A', '7041/2S']);
+            break;
+        case '7041HS':
+            $query->whereIn('subjectCode', ['7041/1H', '7041/2S']);
+            break;
+        case '7041KS':
+            $query->whereIn('subjectCode', ['7041/1K', '7041/2S']);
+            break;
+        case '7041LS':
+            $query->whereIn('subjectCode', ['7041/1L', '7041/2S']);
+            break;
+    }
 
-                case '7516/1E':
-                    $query->whereIn('subjectCode', ['7516/1E', '7516/2']); 
-                    break;
-            }
-                 return $query;
+    return $query;
+}
 
-        }
+      if (in_array($subjectCode, [
+    '7516',
+    '7516/1A', '7516/1B', '7516/1D', '7516/1E',
+    '7516/2',
+], true) && !empty($optCode)) {
+  $optCode = preg_replace('/\/[0-9]/', '', $optCode);
+// "7516/1D" -> "751D"
+// "7516/1D" -> "75161D"
+
+    $cleanOptCode = strtoupper(trim($optCode));
+// dd($cleanOptCode);
+    switch ($cleanOptCode) {
+        case '7516A':
+            $query->whereIn('subjectCode', ['7516/1A', '7516/2']); // Paper 1 C# | Paper 2
+            break;
+
+        case '7516B':
+            $query->whereIn('subjectCode', ['7516/1B', '7516/2']); // Paper 1 Java | Paper 2
+            break;
+
+        case '7516D':
+            $query->whereIn('subjectCode', ['7516/1D', '7516/2']); // Paper 1 Python | Paper 2
+            break;
+
+        case '7516E':
+            $query->whereIn('subjectCode', ['7516/1E', '7516/2']); // Paper 1 VB.Net | Paper 2
+            break;
+    }
+
+    return $query;
+}
 
                 
            
-        if ($subjectCode === '7716' && !empty($optCode)) {
-           
-            switch ($optCode) {
-                case '7716AA':
-                    $query->whereIn('subjectCode', ['7716/1A', '7716/2A']);
-                    break;
+      if (in_array($subjectCode, [
+    '7716',
+    '7716/1A',
+    '7716/1B',
+    '7716/2A',
+    '7716/2B',
+], true) && !empty($optCode)) {
+    $cleanOptCode = strtoupper(trim($optCode));
 
-                case '7716AB':
-                    $query->whereIn('subjectCode', ['7716/1A', '7716/2B']);
-                    break;
+    // If $optCode arrives as a component code like "7716/1A", map it to its option code
+    if (str_contains($cleanOptCode, '/')) {
+        $component = substr($cleanOptCode, strrpos($cleanOptCode, '/') + 1);
+        $componentToOption = [
+            '1A' => '7716AA',
+            '1B' => '7716BA',
+            '2A' => '7716AA',
+            '2B' => '7716AB',
+        ];
 
-                case '7716BA':
-                    $query->whereIn('subjectCode', ['7716/1B', '7716/2A']);
-                    break;
+        $cleanOptCode = $componentToOption[$component] ?? $cleanOptCode;
+    }
 
-                case '7716BB':
-                    $query->whereIn('subjectCode', ['7716/1B', '7716/2B']);
-                    break;
-            }
-            return $query;
-        }
+    switch ($cleanOptCode) {
+        case '7716AA':
+            $query->whereIn('subjectCode', ['7716/1A', '7716/2A']);
+            break;
+
+        case '7716AB':
+            $query->whereIn('subjectCode', ['7716/1A', '7716/2B']);
+            break;
+
+        case '7716BA':
+            $query->whereIn('subjectCode', ['7716/1B', '7716/2A']);
+            break;
+
+        case '7716BB':
+            $query->whereIn('subjectCode', ['7716/1B', '7716/2B']);
+            break;
+    }
+
+    return $query;
+}
        
       switch ($subjectCode) {
            

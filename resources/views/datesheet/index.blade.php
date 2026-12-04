@@ -136,9 +136,6 @@
                                         {{ implode(' ', $chunk) }}<br>
                                     @endforeach
                                     @if ($isHistoryPaper2Row && !empty($historyPaper2Selection))
-                                        <span style="font-size:0.85em; color:#1976D2; font-weight:600;">
-                                            ({{ explode(':', $historyPaper2Selection)[0] }})
-                                        </span>
                                     @endif
                                 </td>
 

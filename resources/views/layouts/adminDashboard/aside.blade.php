@@ -319,6 +319,7 @@
         @endif --}}
 
         <!-- Admin Operations Section -->
+        @if(isset($pagePermissions['admin_operations']) && $pagePermissions['admin_operations'] === 'on')
         <div class="menu-title">Admin Operations</div>
         <a href="#" class="menu-item {{ request()->is('admin/*') ? 'active' : '' }}">
             <div class="menu-icon"><i class="fas fa-cogs" style="color: #F87A14;"></i></div>
@@ -330,7 +331,12 @@
                 <div class="submenu-icon"><i class="fas fa-book-open" style="color: #1976D2;"></i></div>
                 <i style="font-size: 12px;">Offered Subjects</i>
             </a>
+            <a href="{{ url('admin/addon-fees') }}" class="submenu-item {{ request()->is('admin/addon-fees') ? 'active' : '' }}">
+                <div class="submenu-icon"><i class="fas fa-tag" style="color: #F87A14;"></i></div>
+                <i style="font-size: 12px;">Mock Exam Fees</i>
+            </a>
         </div>
+        @endif
 
     </div>
 </aside>

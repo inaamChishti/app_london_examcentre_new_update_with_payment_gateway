@@ -16,648 +16,298 @@ class PearsonGCSE
      */
     public static function apply(Builder $query, string $subjectCode, ?string $optCode = null): Builder
     {
-        // dd($subjectCode, $optCode);
-        if (in_array($subjectCode, [
-                '1RB0',
-                '1RB0 1A-1G',
-                '1RB0 2A-2G',
-                '1RB0 3A-3G',
-                '1RB0 1A', '1RB0 1B', '1RB0 1C', '1RB0 1D', '1RB0 1E', '1RB0 1F', '1RB0 1G',
-                '1RB0 2A', '1RB0 2B', '1RB0 2C', '1RB0 2D', '1RB0 2E', '1RB0 2F', '1RB0 2G',
-                '1RB0 3A', '1RB0 3B', '1RB0 3C', '1RB0 3D', '1RB0 3E', '1RB0 3F', '1RB0 3G',
-            ], true) && !empty($optCode)) {
-                $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
-
-                switch ($cleanOptCode) {
-                    case 'ZZ':
-                        $query->whereIn('subjectCode', ['1RB0 1A', '1RB0 2C']);
-                        break;
-
-                    case 'ZY':
-                        $query->whereIn('subjectCode', ['1RB0 1A', '1RB0 2D']);
-                        break;
-
-                    case 'ZW':
-                        $query->whereIn('subjectCode', ['1RB0 1A', '1RB0 2E']);
-                        break;
-
-                    case 'ZV':
-                        $query->whereIn('subjectCode', ['1RB0 1A', '1RB0 2F']);
-                        break;
-
-                    case 'ZU':
-                        $query->whereIn('subjectCode', ['1RB0 1A', '1RB0 2G']);
-                        break;
-
-                    case 'ZT':
-                        $query->whereIn('subjectCode', ['1RB0 1A', '1RB0 3C']);
-                        break;
-
-                    case 'ZS':
-                        $query->whereIn('subjectCode', ['1RB0 1A', '1RB0 3D']);
-                        break;
-
-                    case 'ZR':
-                        $query->whereIn('subjectCode', ['1RB0 1A', '1RB0 3E']);
-                        break;
-
-                    case 'ZQ':
-                        $query->whereIn('subjectCode', ['1RB0 1A', '1RB0 3F']);
-                        break;
-
-                    case 'ZP':
-                        $query->whereIn('subjectCode', ['1RB0 1A', '1RB0 3G']);
-                        break;
-
-                    case 'ZN':
-                        $query->whereIn('subjectCode', ['1RB0 1B', '1RB0 2C']);
-                        break;
-
-                    case 'ZM':
-                        $query->whereIn('subjectCode', ['1RB0 1B', '1RB0 2D']);
-                        break;
-
-                    case 'ZL':
-                        $query->whereIn('subjectCode', ['1RB0 1B', '1RB0 2E']);
-                        break;
-
-                    case 'ZK':
-                        $query->whereIn('subjectCode', ['1RB0 1B', '1RB0 2F']);
-                        break;
-
-                    case 'ZJ':
-                        $query->whereIn('subjectCode', ['1RB0 1B', '1RB0 2G']);
-                        break;
-
-                    case 'ZH':
-                        $query->whereIn('subjectCode', ['1RB0 1B', '1RB0 3C']);
-                        break;
-
-                    case 'ZG':
-                        $query->whereIn('subjectCode', ['1RB0 1B', '1RB0 3D']);
-                        break;
-
-                    case 'ZF':
-                        $query->whereIn('subjectCode', ['1RB0 1B', '1RB0 3E']);
-                        break;
-
-                    case 'ZE':
-                        $query->whereIn('subjectCode', ['1RB0 1B', '1RB0 3F']);
-                        break;
-
-                    case 'ZD':
-                        $query->whereIn('subjectCode', ['1RB0 1B', '1RB0 3G']);
-                        break;
-
-                    case 'ZC':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 2A']);
-                        break;
-
-                    case 'ZB':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 2B']);
-                        break;
-
-                    case 'ZA':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 2D']);
-                        break;
+        //  dd($subjectCode, $optCode);
+     
+
 
-                    case 'YZ':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 2E']);
-                        break;
 
-                    case 'YY':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 2F']);
-                        break;
+            if (in_array($subjectCode, [
+    '1RA0',
+    '1RA0 1A-1C',
+    '1RA0 2A-2G',
+    '1RA0 3A-3C',
+    '1RA0 4A-4B',
+], true) && !empty($optCode)) {
+    $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
+
+    switch ($cleanOptCode) {
+        case 'ZZ':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'ZY':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'ZW':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'ZV':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'ZU':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'ZT':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'ZS':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'ZR':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'ZQ':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
 
-                    case 'YW':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 2G']);
-                        break;
+        case 'ZP':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
 
-                    case 'YV':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 3A']);
-                        break;
+        case 'ZN':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
 
-                    case 'YU':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 3B']);
-                        break;
+        case 'ZM':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
 
-                    case 'YT':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 3D']);
-                        break;
-
-                    case 'YS':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 3E']);
-                        break;
-
-                    case 'YR':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 3F']);
-                        break;
-
-                    case 'YQ':
-                        $query->whereIn('subjectCode', ['1RB0 1C', '1RB0 3G']);
-                        break;
-
-                    case 'YP':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 2A']);
-                        break;
-
-                    case 'YN':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 2B']);
-                        break;
-
-                    case 'YM':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 2C']);
-                        break;
-
-                    case 'YL':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 2E']);
-                        break;
-
-                    case 'YK':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 2F']);
-                        break;
-
-                    case 'YJ':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 2G']);
-                        break;
-
-                    case 'YH':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 3A']);
-                        break;
-
-                    case 'YG':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 3B']);
-                        break;
-
-                    case 'YF':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 3C']);
-                        break;
-
-                    case 'YE':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 3E']);
-                        break;
-
-                    case 'YD':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 3F']);
-                        break;
-
-                    case 'YC':
-                        $query->whereIn('subjectCode', ['1RB0 1D', '1RB0 3G']);
-                        break;
-
-                    case 'YB':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 2A']);
-                        break;
-
-                    case 'YA':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 2B']);
-                        break;
-
-                    case 'WZ':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 2C']);
-                        break;
-
-                    case 'WY':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 2D']);
-                        break;
-
-                    case 'WW':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 2F']);
-                        break;
-
-                    case 'WV':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 2G']);
-                        break;
-
-                    case 'WU':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 3A']);
-                        break;
-
-                    case 'WT':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 3B']);
-                        break;
-
-                    case 'WS':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 3C']);
-                        break;
-
-                    case 'WR':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 3D']);
-                        break;
-
-                    case 'WQ':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 3F']);
-                        break;
-
-                    case 'WP':
-                        $query->whereIn('subjectCode', ['1RB0 1E', '1RB0 3G']);
-                        break;
-
-                    case 'WN':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 2A']);
-                        break;
-
-                    case 'WM':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 2B']);
-                        break;
-
-                    case 'WL':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 2C']);
-                        break;
-
-                    case 'WK':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 2D']);
-                        break;
-
-                    case 'WJ':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 2E']);
-                        break;
-
-                    case 'WH':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 2G']);
-                        break;
-
-                    case 'WG':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 3A']);
-                        break;
-
-                    case 'WF':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 3B']);
-                        break;
-
-                    case 'WE':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 3C']);
-                        break;
-
-                    case 'WD':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 3D']);
-                        break;
-
-                    case 'WC':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 3E']);
-                        break;
-
-                    case 'WB':
-                        $query->whereIn('subjectCode', ['1RB0 1F', '1RB0 3G']);
-                        break;
-
-                    case 'WA':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 2A']);
-                        break;
-
-                    case 'VZ':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 2B']);
-                        break;
-
-                    case 'VY':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 2C']);
-                        break;
-
-                    case 'VW':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 2D']);
-                        break;
-
-                    case 'VV':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 2E']);
-                        break;
-
-                    case 'VU':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 2F']);
-                        break;
-
-                    case 'VT':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 3A']);
-                        break;
-
-                    case 'VS':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 3B']);
-                        break;
-
-                    case 'VR':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 3C']);
-                        break;
-
-                    case 'VQ':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 3D']);
-                        break;
-
-                    case 'VP':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 3E']);
-                        break;
-
-                    case 'VN':
-                        $query->whereIn('subjectCode', ['1RB0 1G', '1RB0 3F']);
-                        break;
-
-                    case 'VM':
-                        $query->whereIn('subjectCode', ['1RB0 2A', '1RB0 3C']);
-                        break;
-
-                    case 'VL':
-                        $query->whereIn('subjectCode', ['1RB0 2A', '1RB0 3D']);
-                        break;
-
-                    case 'VK':
-                        $query->whereIn('subjectCode', ['1RB0 2A', '1RB0 3E']);
-                        break;
-
-                    case 'VJ':
-                        $query->whereIn('subjectCode', ['1RB0 2A', '1RB0 3F']);
-                        break;
-
-                    case 'VH':
-                        $query->whereIn('subjectCode', ['1RB0 2A', '1RB0 3G']);
-                        break;
-
-                    case 'VG':
-                        $query->whereIn('subjectCode', ['1RB0 2B', '1RB0 3C']);
-                        break;
-
-                    case 'VF':
-                        $query->whereIn('subjectCode', ['1RB0 2B', '1RB0 3D']);
-                        break;
-
-                    case 'VE':
-                        $query->whereIn('subjectCode', ['1RB0 2B', '1RB0 3E']);
-                        break;
-
-                    case 'VD':
-                        $query->whereIn('subjectCode', ['1RB0 2B', '1RB0 3F']);
-                        break;
-
-                    case 'VC':
-                        $query->whereIn('subjectCode', ['1RB0 2B', '1RB0 3G']);
-                        break;
-
-                    case 'VB':
-                        $query->whereIn('subjectCode', ['1RB0 2C', '1RB0 3A']);
-                        break;
-
-                    case 'VA':
-                        $query->whereIn('subjectCode', ['1RB0 2C', '1RB0 3B']);
-                        break;
-
-                    case 'TZ':
-                        $query->whereIn('subjectCode', ['1RB0 2C', '1RB0 3D']);
-                        break;
-
-                    case 'TY':
-                        $query->whereIn('subjectCode', ['1RB0 2C', '1RB0 3E']);
-                        break;
-
-                    case 'TW':
-                        $query->whereIn('subjectCode', ['1RB0 2C', '1RB0 3F']);
-                        break;
-
-                    case 'TV':
-                        $query->whereIn('subjectCode', ['1RB0 2C', '1RB0 3G']);
-                        break;
-
-                    case 'TU':
-                        $query->whereIn('subjectCode', ['1RB0 2D', '1RB0 3A']);
-                        break;
-
-                    case 'TT':
-                        $query->whereIn('subjectCode', ['1RB0 2D', '1RB0 3B']);
-                        break;
-
-                    case 'TS':
-                        $query->whereIn('subjectCode', ['1RB0 2D', '1RB0 3C']);
-                        break;
-
-                    case 'TR':
-                        $query->whereIn('subjectCode', ['1RB0 2D', '1RB0 3E']);
-                        break;
-
-                    case 'TQ':
-                        $query->whereIn('subjectCode', ['1RB0 2D', '1RB0 3F']);
-                        break;
-
-                    case 'TP':
-                        $query->whereIn('subjectCode', ['1RB0 2D', '1RB0 3G']);
-                        break;
-
-                    case 'TN':
-                        $query->whereIn('subjectCode', ['1RB0 2E', '1RB0 3A']);
-                        break;
-
-                    case 'TM':
-                        $query->whereIn('subjectCode', ['1RB0 2E', '1RB0 3B']);
-                        break;
-
-                    case 'TL':
-                        $query->whereIn('subjectCode', ['1RB0 2E', '1RB0 3C']);
-                        break;
-
-                    case 'TK':
-                        $query->whereIn('subjectCode', ['1RB0 2E', '1RB0 3D']);
-                        break;
-
-                    case 'TJ':
-                        $query->whereIn('subjectCode', ['1RB0 2E', '1RB0 3F']);
-                        break;
-
-                    case 'TH':
-                        $query->whereIn('subjectCode', ['1RB0 2E', '1RB0 3G']);
-                        break;
-
-                    case 'TG':
-                        $query->whereIn('subjectCode', ['1RB0 2F', '1RB0 3A']);
-                        break;
-
-                    case 'TF':
-                        $query->whereIn('subjectCode', ['1RB0 2F', '1RB0 3B']);
-                        break;
-
-                    case 'TE':
-                        $query->whereIn('subjectCode', ['1RB0 2F', '1RB0 3C']);
-                        break;
-
-                    case 'TD':
-                        $query->whereIn('subjectCode', ['1RB0 2F', '1RB0 3D']);
-                        break;
-
-                    case 'TC':
-                        $query->whereIn('subjectCode', ['1RB0 2F', '1RB0 3E']);
-                        break;
-
-                    case 'TB':
-                        $query->whereIn('subjectCode', ['1RB0 2F', '1RB0 3G']);
-                        break;
-
-                    case 'TA':
-                        $query->whereIn('subjectCode', ['1RB0 2G', '1RB0 3A']);
-                        break;
-
-                    case 'SZ':
-                        $query->whereIn('subjectCode', ['1RB0 2G', '1RB0 3B']);
-                        break;
-
-                    case 'SY':
-                        $query->whereIn('subjectCode', ['1RB0 2G', '1RB0 3C']);
-                        break;
-
-                    case 'SW':
-                        $query->whereIn('subjectCode', ['1RB0 2G', '1RB0 3D']);
-                        break;
-
-                    case 'SV':
-                        $query->whereIn('subjectCode', ['1RB0 2G', '1RB0 3E']);
-                        break;
-
-                    case 'SU':
-                        $query->whereIn('subjectCode', ['1RB0 2G', '1RB0 3F']);
-                        break;
-                }
-
-                return $query;
-            }
-        if (in_array($subjectCode, [
-                '1RA0',
-                '1RA0 1A-1C',
-                '1RA0 2A-2G',
-                '1RA0 3A-3C',
-                '1RA0 4A-4B',
-                '1RA0 1A', '1RA0 1B', '1RA0 1C',
-                '1RA0 2A', '1RA0 2B', '1RA0 2C', '1RA0 2D', '1RA0 2E', '1RA0 2F', '1RA0 2G',
-                '1RA0 3A', '1RA0 3B', '1RA0 3C',
-                '1RA0 4A', '1RA0 4B',
-            ], true) && !empty($optCode)) {
-                $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
-
-                switch ($cleanOptCode) {
-                    case 'ZZ':
-                        $query->whereIn('subjectCode', ['1RA0 1A', '1RA0 2C', '1RA0 3A']);
-                        break;
-
-                    case 'ZY':
-                        $query->whereIn('subjectCode', ['1RA0 1A', '1RA0 2C', '1RA0 4A']);
-                        break;
-
-                    case 'ZW':
-                        $query->whereIn('subjectCode', ['1RA0 1A', '1RA0 2D', '1RA0 3A']);
-                        break;
-
-                    case 'ZV':
-                        $query->whereIn('subjectCode', ['1RA0 1A', '1RA0 2D', '1RA0 4A']);
-                        break;
-
-                    case 'ZU':
-                        $query->whereIn('subjectCode', ['1RA0 1A', '1RA0 2E', '1RA0 3A']);
-                        break;
-
-                    case 'ZT':
-                        $query->whereIn('subjectCode', ['1RA0 1A', '1RA0 2E', '1RA0 4A']);
-                        break;
-
-                    case 'ZS':
-                        $query->whereIn('subjectCode', ['1RA0 1A', '1RA0 2F', '1RA0 3A']);
-                        break;
-
-                    case 'ZR':
-                        $query->whereIn('subjectCode', ['1RA0 1A', '1RA0 2F', '1RA0 4A']);
-                        break;
-
-                    case 'ZQ':
-                        $query->whereIn('subjectCode', ['1RA0 1A', '1RA0 2G', '1RA0 3A']);
-                        break;
-
-                    case 'ZP':
-                        $query->whereIn('subjectCode', ['1RA0 1A', '1RA0 2G', '1RA0 4A']);
-                        break;
-
-                    case 'ZN':
-                        $query->whereIn('subjectCode', ['1RA0 1B', '1RA0 2C', '1RA0 3B']);
-                        break;
-
-                    case 'ZM':
-                        $query->whereIn('subjectCode', ['1RA0 1B', '1RA0 2C', '1RA0 4A']);
-                        break;
-
-                    case 'ZL':
-                        $query->whereIn('subjectCode', ['1RA0 1B', '1RA0 2D', '1RA0 3B']);
-                        break;
-
-                    case 'ZK':
-                        $query->whereIn('subjectCode', ['1RA0 1B', '1RA0 2D', '1RA0 4A']);
-                        break;
-
-                    case 'ZJ':
-                        $query->whereIn('subjectCode', ['1RA0 1B', '1RA0 2E', '1RA0 3B']);
-                        break;
-
-                    case 'ZH':
-                        $query->whereIn('subjectCode', ['1RA0 1B', '1RA0 2E', '1RA0 4A']);
-                        break;
-
-                    case 'ZG':
-                        $query->whereIn('subjectCode', ['1RA0 1B', '1RA0 2F', '1RA0 3B']);
-                        break;
-
-                    case 'ZF':
-                        $query->whereIn('subjectCode', ['1RA0 1B', '1RA0 2F', '1RA0 4A']);
-                        break;
-
-                    case 'ZE':
-                        $query->whereIn('subjectCode', ['1RA0 1B', '1RA0 2G', '1RA0 3B']);
-                        break;
-
-                    case 'ZD':
-                        $query->whereIn('subjectCode', ['1RA0 1B', '1RA0 2G', '1RA0 4A']);
-                        break;
-
-                    case 'ZC':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2A', '1RA0 3C']);
-                        break;
-
-                    case 'ZB':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2A', '1RA0 4B']);
-                        break;
-
-                    case 'ZA':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2B', '1RA0 3C']);
-                        break;
-
-                    case 'YZ':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2B', '1RA0 4B']);
-                        break;
-
-                    case 'YY':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2D', '1RA0 3C']);
-                        break;
-
-                    case 'YW':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2D', '1RA0 4B']);
-                        break;
-
-                    case 'YV':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2E', '1RA0 3C']);
-                        break;
-
-                    case 'YU':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2E', '1RA0 4B']);
-                        break;
-
-                    case 'YT':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2F', '1RA0 3C']);
-                        break;
-
-                    case 'YS':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2F', '1RA0 4B']);
-                        break;
-
-                    case 'YR':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2G', '1RA0 3C']);
-                        break;
-
-                    case 'YQ':
-                        $query->whereIn('subjectCode', ['1RA0 1C', '1RA0 2G', '1RA0 4B']);
-                        break;
-                }
-
-                return $query;
-            }
-                    
+        case 'ZL':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'ZK':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'ZJ':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'ZH':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'ZG':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'ZF':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'ZE':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'ZD':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'ZC':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'ZB':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'ZA':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'YZ':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'YY':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'YW':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'YV':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'YU':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'YT':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'YS':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+
+        case 'YR':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 3A-3C']);
+            break;
+
+        case 'YQ':
+            $query->whereIn('subjectCode', ['1RA0 1A-1C', '1RA0 2A-2G', '1RA0 4A-4B']);
+            break;
+    }
+
+    return $query;
+}
+                   
+
+
+
+
+if (in_array($subjectCode, [
+    '1RB0',
+    '1RB0 1A-1G',
+    '1RB0 2A-2G',
+    '1RB0 3A-3G',
+], true) && !empty($optCode)) {
+    $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
+
+    switch ($cleanOptCode) {
+        case 'ZZ':
+        case 'ZY':
+        case 'ZW':
+        case 'ZV':
+        case 'ZU':
+        case 'ZN':
+        case 'ZM':
+        case 'ZL':
+        case 'ZK':
+        case 'ZJ':
+        case 'ZC':
+        case 'ZB':
+        case 'ZA':
+        case 'YZ':
+        case 'YY':
+        case 'YW':
+        case 'YP':
+        case 'YN':
+        case 'YM':
+        case 'YL':
+        case 'YK':
+        case 'YJ':
+        case 'YB':
+        case 'YA':
+        case 'WZ':
+        case 'WY':
+        case 'WW':
+        case 'WV':
+        case 'WN':
+        case 'WM':
+        case 'WL':
+        case 'WK':
+        case 'WJ':
+        case 'WH':
+        case 'WA':
+        case 'VZ':
+        case 'VY':
+        case 'VW':
+        case 'VV':
+        case 'VU':
+            $query->whereIn('subjectCode', ['1RB0 1A-1G', '1RB0 2A-2G']);
+            break;
+
+        case 'ZT':
+        case 'ZS':
+        case 'ZR':
+        case 'ZQ':
+        case 'ZP':
+        case 'ZH':
+        case 'ZG':
+        case 'ZF':
+        case 'ZE':
+        case 'ZD':
+        case 'YV':
+        case 'YU':
+        case 'YT':
+        case 'YS':
+        case 'YR':
+        case 'YQ':
+        case 'YH':
+        case 'YG':
+        case 'YF':
+        case 'YE':
+        case 'YD':
+        case 'YC':
+        case 'WU':
+        case 'WT':
+        case 'WS':
+        case 'WR':
+        case 'WQ':
+        case 'WP':
+        case 'WG':
+        case 'WF':
+        case 'WE':
+        case 'WD':
+        case 'WC':
+        case 'WB':
+        case 'VT':
+        case 'VS':
+        case 'VR':
+        case 'VQ':
+        case 'VP':
+        case 'VN':
+            $query->whereIn('subjectCode', ['1RB0 1A-1G', '1RB0 3A-3G']);
+            break;
+
+        case 'VM':
+        case 'VL':
+        case 'VK':
+        case 'VJ':
+        case 'VH':
+        case 'VG':
+        case 'VF':
+        case 'VE':
+        case 'VD':
+        case 'VC':
+        case 'VB':
+        case 'VA':
+        case 'TZ':
+        case 'TY':
+        case 'TW':
+        case 'TV':
+        case 'TU':
+        case 'TT':
+        case 'TS':
+        case 'TR':
+        case 'TQ':
+        case 'TP':
+        case 'TN':
+        case 'TM':
+        case 'TL':
+        case 'TK':
+        case 'TJ':
+        case 'TH':
+        case 'TG':
+        case 'TF':
+        case 'TE':
+        case 'TD':
+        case 'TC':
+        case 'TB':
+        case 'TA':
+        case 'SZ':
+        case 'SY':
+        case 'SW':
+        case 'SV':
+        case 'SU':
+            $query->whereIn('subjectCode', ['1RB0 2A-2G', '1RB0 3A-3G']);
+            break;
+    }
+
+    return $query;
+}
 
 
 
@@ -1028,25 +678,53 @@ class PearsonGCSE
         }
 
         if (in_array($subjectCode, [
-                '1CN0',
-                '1CN0 1F', '1CN0 1H',
-                '1CN0 3F', '1CN0 3H',
-                '1CN0 4F', '1CN0 4H',
-            ], true) && !empty($optCode)) {
-                $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
+    '1CN0',
+    '1CN0 1F', '1CN0 1H',
+    '1CN0 3F', '1CN0 3H',
+    '1CN0 4F', '1CN0 4H',
+], true) && !empty($optCode)) {
 
-                switch ($cleanOptCode) {
-                    case 'F':
-                        $query->whereIn('subjectCode', ['1CN0 1F', '1CN0 3F', '1CN0 4F']);
-                        break;
+    $cleanOptCode = strtoupper(trim(
+        str_contains($optCode, '/')
+            ? substr($optCode, strrpos($optCode, '/') + 1)
+            : $optCode
+    ));
 
-                    case 'H':
-                        $query->whereIn('subjectCode', ['1CN0 1H', '1CN0 3H', '1CN0 4H']);
-                        break;
-                }
+    switch ($cleanOptCode) {
+        // Foundation Cantonese
+        case 'FC':
+            $query->whereIn('subjectCode', ['1CN0 1F', '1CN0 3F', '1CN0 4F']);
+            break;
 
-                return $query;
-            }
+        // Foundation Mandarin
+        case 'FM':
+            $query->whereIn('subjectCode', ['1CN0 1F', '1CN0 3F', '1CN0 4F']);
+            break;
+
+        // Foundation Mandarin (transferred speaking from previous series)
+        case 'FV':
+            $query->whereIn('subjectCode', ['1CN0 1F', '1CN0 3F', '1CN0 4F']);
+            break;
+
+        // Higher Cantonese
+        case 'HC':
+            $query->whereIn('subjectCode', ['1CN0 1H', '1CN0 3H', '1CN0 4H']);
+            break;
+
+        // Higher Mandarin
+        case 'HM':
+            $query->whereIn('subjectCode', ['1CN0 1H', '1CN0 3H', '1CN0 4H']);
+            break;
+
+        // Higher Mandarin (transferred speaking from previous series)
+        case 'HV':
+            $query->whereIn('subjectCode', ['1CN0 1H', '1CN0 3H', '1CN0 4H']);
+            break;
+    }
+
+    return $query;
+}
+
 
         if (in_array($subjectCode, [
                 '1CH0',

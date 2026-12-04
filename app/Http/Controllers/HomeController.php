@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\{CandidateInvoice, EmailLog, OfferedSubject, Result, Layout, Session, User, Subjects, StudentRequest, StudentDetail, Payment, AccessPermission, CandidateAndUciNumber, SeatingArrangement, MigratedStudentRecord, Referral};
+use App\Models\{CandidateInvoice, EmailLog, OfferedSubject, Result, Layout, Session, User, Subjects, StudentRequest, StudentDetail, Payment, AccessPermission, CandidateAndUciNumber, SeatingArrangement, MigratedStudentRecord, Referral, AddonFee};
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -2013,7 +2013,19 @@ class HomeController extends Controller
 
             // Apply subject code and tier filtering
             $query->where(function ($query) use ($baseCode, $tier, $examBoard, $courseType, $subjectCode, $optCode) {
+                    if ($examBoard === "AQA" && in_array($courseType, ["A-Level", "AS-level", "A Level", "AS Level"], true)) {
+                                    
+                            if ($courseType == "A-Level" || $courseType == "A Level") {
+                                    
+                                    $query = AQA_AS_and_A_Level::applyALevel($query, $subjectCode, $optCode ?? null);
+                                }
+                                    
+                                if ($courseType == "AS-level" || $courseType == "AS Level") {
+                                           
+                                    $query = AQA_AS_and_A_Level::applyASLevel($query, $subjectCode, $optCode ?? null);
+                                }
 
+                            }             
                 if ($tier) {
                     // dd('');
                     // dd($examBoard,$courseType,$subjectCode,$baseCode);
@@ -2033,22 +2045,9 @@ class HomeController extends Controller
                         if ($baseCode == '3320' && $tier == 'F') {
                             $query->whereIn('subjectCode', ['3320U10-1', '3320U20-1']);
                         }
-                    } else {
-                       
-                            // else
-                            //     {
-                                    
-                            //          $query->whereRaw("REGEXP_REPLACE(subjectCode, '/.*|-.*| .*', '') = ?", [$baseCode])
-                            //         ->where('subjectCode', 'LIKE', '%' . $tier);
-                            //     }
-                            
-                       
-                        // dd($baseCode,$tier, $examBoard, $courseType);
-
-                 
-                    }
+                    } 
                 } else {
-                    
+                                                
                    
                     if ($examBoard === 'WJEC/EDUQAS' && $courseType === 'GCSE' && strlen($subjectCode) > 4) {
                         
@@ -2087,14 +2086,14 @@ class HomeController extends Controller
                                 // do nothing here - switch case below will apply the correct whereIn
                             } else {
 
-                            //  dd($examBoard,$courseType,$baseCode);
-                           if ($examBoard === "AQA" && in_array($courseType, ["A-Level", "AS-level", "A Level", "AS Level"], true)) {
 
+                           if ($examBoard === "AQA" && in_array($courseType, ["A-Level", "AS-level", "A Level", "AS Level"], true)) {
+                                    
                             if ($courseType == "A-Level" || $courseType == "A Level") {
                                     
                                     $query = AQA_AS_and_A_Level::applyALevel($query, $subjectCode, $optCode ?? null);
                                 }
-
+                                    
                                 if ($courseType == "AS-level" || $courseType == "AS Level") {
                                            
                                     $query = AQA_AS_and_A_Level::applyASLevel($query, $subjectCode, $optCode ?? null);
@@ -2319,8 +2318,73 @@ class HomeController extends Controller
             // dd($exams);
 
             // Format the exams data for the dropdown
-            $examsList = $exams->map(function ($exam) {
-                return sprintf('%s ./. %s', $exam->subjectName, $exam->subjectCode);
+            $historyPaper2Param = $request->input('historyPaper2', '');
+            $optCodeParam       = $request->input('optionCode', '');
+
+            // ── Pearson A Level History (9HI0) static lookup maps ────────────
+            // Paper 1: route letter → title
+            $hi0Paper1Map = [
+                'A' => '1A: The Crusades, c1095–1204',
+                'B' => '1B: England, 1509–1603: authority, nation and religion',
+                'C' => '1C: Britain, 1625–1701: conflict, revolution and settlement',
+                'D' => '1D: Britain, c1785–c1870: democracy, protest and reform',
+                'E' => '1E: Russia, 1917–91: from Lenin to Yeltsin',
+                'F' => '1F: In search of the American Dream: the USA, c1917–96',
+                'G' => '1G: Germany and West Germany, 1918–89',
+                'H' => '1H: Britain transformed, 1918–97',
+            ];
+            // Paper 3: digit → title (for digits 4–9 the .1 variant is used)
+            $hi0Paper3Map = [
+                '0' => '30: Lancastrians, Yorkists and Henry VII, 1399–1509',
+                '1' => '31: Rebellion and disorder under the Tudors, 1485–1603',
+                '2' => '32: The Golden Age of Spain, 1474–1598',
+                '3' => '33: The witch craze in Britain, Europe and north America, c1580–c1750',
+                '4' => '34.1: Industrialisation and social change in Britain, 1759–1928',
+                '5' => '35.1: Britain: losing and gaining an empire, 1763–1914',
+                '6' => '36.1: Protest, agitation and parliamentary reform in Britain, c1780–1928',
+                '7' => '37.1: The changing nature of warfare, 1859–1991',
+                '8' => '38.1: The making of modern Russia, 1855–1991',
+                '9' => '39.1: Civil rights and race relations in the USA, 1850–2009',
+            ];
+
+            // Extract route letter (e.g. "9HI0/A1" → "A") and digit (→ "1")
+            $cleanOpt    = strtoupper(trim(str_contains($optCodeParam, '/') ? substr($optCodeParam, strrpos($optCodeParam, '/') + 1) : $optCodeParam));
+            $routeLetter = strlen($cleanOpt) >= 1 ? $cleanOpt[0] : '';
+            $routeDigit  = strlen($cleanOpt) >= 2 ? $cleanOpt[1] : '';
+
+            $examsList = $exams->map(function ($exam) use ($historyPaper2Param, $examBoard, $courseType, $hi0Paper1Map, $hi0Paper3Map, $routeLetter, $routeDigit) {
+                $name = $exam->subjectName;
+
+                // Pearson A Level History only — safe guard: all 3 conditions must match
+                if ($examBoard === 'Pearson' && $courseType === 'A Level') {
+
+                    if ($exam->subjectCode === '9HI0 1A-1H' && !empty($routeLetter) && isset($hi0Paper1Map[$routeLetter])) {
+                        $name = 'History Paper 1: ' . $hi0Paper1Map[$routeLetter];
+                    }
+
+                    if ($exam->subjectCode === '9HI0 2A-2H' && !empty($historyPaper2Param)) {
+                        $name = 'History Paper 2: ' . $historyPaper2Param;
+                    }
+
+                    if ($exam->subjectCode === '9HI0 30-39' && !empty($routeDigit) && isset($hi0Paper3Map[$routeDigit])) {
+                        $name = 'History Paper 3: ' . $hi0Paper3Map[$routeDigit];
+                    }
+                }
+
+                // ── Pearson AS Level History (8HI0) ──────────────────────────
+                // Option code format: "8HI0/A" → routeLetter = "A", no digit/Paper 3
+                if ($examBoard === 'Pearson' && $courseType === 'AS Level') {
+
+                    if ($exam->subjectCode === '8HI0 1A-1H' && !empty($routeLetter) && isset($hi0Paper1Map[$routeLetter])) {
+                        $name = 'History Paper 1: ' . $hi0Paper1Map[$routeLetter];
+                    }
+
+                    if ($exam->subjectCode === '8HI0 2A-2H' && !empty($historyPaper2Param)) {
+                        $name = 'History Paper 2: ' . $historyPaper2Param;
+                    }
+                }
+
+                return sprintf('%s ./. %s', $name, $exam->subjectCode);
             })->toArray();
 
             return response()->json([
@@ -2467,8 +2531,20 @@ class HomeController extends Controller
             return redirect()->back()->with('error', 'Student not found');
         }
 
+        // Load history_paper2 from the linked StudentRequest once
+        $linkedHistory2 = null;
+        if ($restDetails && $restDetails->student_request_id) {
+            $linkedReq = \App\Models\StudentRequest::find($restDetails->student_request_id);
+            if ($linkedReq && !empty($linkedReq->history_paper2)) {
+                $hp2Arr = is_array($linkedReq->history_paper2)
+                    ? $linkedReq->history_paper2
+                    : json_decode($linkedReq->history_paper2, true);
+                $linkedHistory2 = collect((array)$hp2Arr)->first(fn($v) => !empty($v));
+            }
+        }
+
         // Group by unit instead of exam_board and course_type
-        $groupedExams = $examDetails->groupBy('unit')->map(function ($unitExams) {
+        $groupedExams = $examDetails->groupBy('unit')->map(function ($unitExams) use ($linkedHistory2) {
             $firstExam = $unitExams->first();
 
             // Collect all exams for this unit
@@ -2483,6 +2559,7 @@ class HomeController extends Controller
                 'subject_name' => $firstExam->subject_name,
                 'subject_code' => $firstExam->subject_code,
                 'option_code' => $firstExam->option_code,
+                'history_paper2' => $linkedHistory2,
                 'tire' => $firstExam->tire ?? 'N/A',
                 'nea' => $firstExam->nea ?? 'N/A',
                 'exams' => $examList,
@@ -6645,5 +6722,37 @@ EOD;
         $subject->delete();
 
         return response()->json(['success' => true]);
+    }
+
+    // ── Add-on Fees Management ────────────────────────────────────────────────
+
+    /**
+     * Show the mock exam add-on fees configuration page.
+     */
+    public function viewAddonFees()
+    {
+        $fees = AddonFee::where('addon_type', 'mock_exam')
+            ->orderByRaw("FIELD(qualification_group, 'GCSE', 'IGCSE', 'AS', 'A-Level')")
+            ->get();
+
+        return view('admin.addonFees', compact('fees'));
+    }
+
+    /**
+     * Update a single add-on fee row (AJAX PATCH).
+     */
+    public function updateAddonFee(Request $request, $id)
+    {
+        $data = $request->validate([
+            'fee'       => 'required|numeric|min:0|max:9999.99',
+            'is_active' => 'required|in:0,1',
+        ]);
+
+        $fee = AddonFee::findOrFail($id);
+        $fee->fee       = (float) $data['fee'];
+        $fee->is_active = (bool) $data['is_active'];
+        $fee->save();
+
+        return response()->json(['success' => true, 'fee' => $fee->fee, 'is_active' => $fee->is_active]);
     }
 }

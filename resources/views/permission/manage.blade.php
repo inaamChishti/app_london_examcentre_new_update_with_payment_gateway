@@ -80,6 +80,9 @@
 
             // Settings Section > Help
             // 'help', // Settings > Help
+
+            // Admin Operations Section
+            'admin_operations', // Admin Operations > Offered Subjects, Mock Exam Fees
         ] as $name)
                                     <div class="col">
                                         <div class="card h-100">

@@ -103,6 +103,57 @@ class StripeCheckoutController extends Controller
             ];
         }
 
+        // ── Mock exam add-on line items ────────────────────────────────────────
+        // mock_exam_addons is a JSON array stored on the StudentRequest.
+        // Each entry is either null (not selected) or:
+        //   { subject_index, addon_type, qualification_group, subject_name, subject_code, exam_board, fee }
+        // Fee was resolved server-side in PublicController — we do NOT trust the browser value.
+        // We re-verify against the live addon_fees table here as a second gate.
+        $mockAddons = (array) ($student->mock_exam_addons ?? []);
+
+        if (!empty($mockAddons)) {
+            // Fresh fee map from DB — guards against price changes between form-load and checkout
+            $liveMockFees = \App\Models\AddonFee::mockExamFeeMap();
+
+            foreach ($mockAddons as $addon) {
+                if (empty($addon) || !is_array($addon)) {
+                    continue; // null = not selected for this subject
+                }
+
+                $group = $addon['qualification_group'] ?? null;
+                if (!$group) {
+                    continue;
+                }
+
+                $liveFee = $liveMockFees[$group] ?? null;
+
+                // If the fee is not configured or is zero, block checkout rather
+                // than silently charging £0 or skipping a charge.
+                if ($liveFee === null || (float) $liveFee <= 0) {
+                    return response()->json([
+                        'message' => 'The mock exam fee for one of your subjects has not been configured. '
+                            . 'Please contact the Exams Team.',
+                    ], 422);
+                }
+
+                $addonPence  = (int) round((float) $liveFee * 100);
+                $totalPence += $addonPence;
+
+                $subjectLabel = trim(($addon['exam_board'] ?? '') . ' — ' . ($addon['qualification_group'] ?? '') . ' — ' . ($addon['subject_name'] ?? ''));
+                $lineItems[] = [
+                    'price_data' => [
+                        'currency'     => strtolower(config('services.stripe.currency', 'gbp')),
+                        'product_data' => [
+                            'name' => 'Mock Exam: ' . $subjectLabel,
+                        ],
+                        'unit_amount'  => $addonPence,
+                    ],
+                    'quantity' => 1,
+                ];
+            }
+        }
+        // ─────────────────────────────────────────────────────────────────────
+
         if ($totalPence < 1) {
             return response()->json(['message' => 'The checkout total is invalid.'], 422);
         }
