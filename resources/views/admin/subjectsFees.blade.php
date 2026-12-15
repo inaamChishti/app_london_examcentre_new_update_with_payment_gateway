@@ -55,7 +55,7 @@
 
     /* ── Subjects table ───────────────────────────────────── */
     .os-table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
-    .os-table { width:100% !important; min-width:850px; font-size:.9rem !important; border-collapse:collapse !important; table-layout:auto !important; border:0 !important; color:#444; background:#fff; }
+    .os-table { width:100% !important; min-width:1120px; font-size:.9rem !important; border-collapse:collapse !important; table-layout:auto !important; border:0 !important; color:#444; background:#fff; }
     .os-table thead { background:#F87A14 !important; color:#fff !important; }
     .os-table thead tr, .os-table thead th { background:#F87A14 !important; color:#fff !important; }
     .os-table thead th { padding:10px 15px !important; font-size:.9rem !important; font-weight:600 !important; text-align:left !important; text-transform:none !important; letter-spacing:normal !important; border:0 !important; border-bottom:4px solid #1976D2 !important; white-space:nowrap; }
@@ -137,9 +137,96 @@
     .os-table .cb-col { display: none !important; }
     #bulkBar { display: none !important; }
 
+    /* ── Compact responsive Subjects & Fees table ───────── */
+    #subjectsTable {
+        width:100% !important;
+        min-width:0 !important;
+        table-layout:fixed !important;
+        font-size:11px !important;
+    }
+    #subjectsTable th,
+    #subjectsTable td {
+        padding:6px 5px !important;
+        font-size:11px !important;
+        line-height:1.25 !important;
+        white-space:normal !important;
+        overflow-wrap:anywhere;
+        word-break:normal;
+    }
+    #subjectsTable th:nth-child(1),
+    #subjectsTable td:nth-child(1) { display:none !important; }
+    #subjectsTable th:nth-child(2),
+    #subjectsTable td:nth-child(2) { width:7%; }
+    #subjectsTable th:nth-child(3),
+    #subjectsTable td:nth-child(3) { width:9%; }
+    #subjectsTable th:nth-child(4),
+    #subjectsTable td:nth-child(4) { width:7%; }
+    #subjectsTable th:nth-child(5),
+    #subjectsTable td:nth-child(5) { width:14%; }
+    #subjectsTable th:nth-child(6),
+    #subjectsTable td:nth-child(6) { width:16%; }
+    #subjectsTable th:nth-child(7),
+    #subjectsTable td:nth-child(7) { width:9%; }
+    #subjectsTable th:nth-child(8),
+    #subjectsTable td:nth-child(8) { width:7%; }
+    #subjectsTable th:nth-child(9),
+    #subjectsTable td:nth-child(9) { width:10%; }
+    #subjectsTable th:nth-child(10),
+    #subjectsTable td:nth-child(10) { width:14%; }
+    #subjectsTable th:nth-child(11),
+    #subjectsTable td:nth-child(11) { width:7%; }
+    #subjectsTable .amount-input {
+        width:48px !important;
+        min-width:0 !important;
+        max-width:100% !important;
+        padding:4px 3px !important;
+        font-size:10px !important;
+    }
+    #subjectsTable td:nth-child(6) > div,
+    #subjectsTable td:nth-child(10) > div {
+        gap:3px !important;
+        flex-wrap:wrap;
+    }
+    #subjectsTable .save-amount-btn {
+        min-width:25px !important;
+        min-height:25px !important;
+        padding:4px !important;
+        gap:0 !important;
+        font-size:10px !important;
+    }
+    #subjectsTable .save-amount-btn span { display:none; }
+    #subjectsTable .flag-select,
+    #subjectsTable .flag-select[data-field="has_tier"],
+    #subjectsTable .flag-select[data-field="nea_type"] {
+        width:100% !important;
+        min-width:0 !important;
+        max-width:100% !important;
+        padding:5px 15px 5px 4px !important;
+        font-size:10px !important;
+        background-position:right 4px center !important;
+    }
+    #subjectsTable .btn-edit,
+    #subjectsTable .btn-del {
+        min-width:24px !important;
+        min-height:24px !important;
+        padding:4px !important;
+        font-size:10px !important;
+    }
+    #subjectsTable td:nth-child(11) > div { gap:3px !important; }
+
+    #subjectsTableWrap { width:100%; overflow-x:hidden !important; }
+    .container-fluid { padding-left:10px !important; padding-right:10px !important; }
     @media (max-width:768px) {
-        .os-table { min-width:820px; }
-        .os-table thead th, .os-table tbody td { padding:9px 11px !important; }
+        #subjectsTable th,
+        #subjectsTable td { padding:4px 3px !important; font-size:9px !important; }
+        #subjectsTable .amount-input { width:40px !important; font-size:9px !important; }
+        #subjectsTable .flag-select { font-size:9px !important; }
+        #subjectsTable .save-amount-btn,
+        #subjectsTable .btn-edit,
+        #subjectsTable .btn-del { min-width:21px !important; min-height:21px !important; }
+        .sf-hero { padding:10px 12px; }
+        .sf-hero h3 { font-size:15px; }
+        .sf-hero p { font-size:10px; }
     }
 </style>
 
@@ -254,7 +341,7 @@
         </div>
 
         {{-- ── Subjects Table ──────────────────────────────── --}}
-        <div class="os-table-wrap">
+        <div class="os-table-wrap" id="subjectsTableWrap">
             <table id="subjectsTable" class="os-table">
                 <thead>
                     <tr>
@@ -269,6 +356,7 @@
                         <th>Session</th>
                         <th style="white-space:nowrap; text-align:center; width:104px;">Tier</th>
                         <th style="white-space:nowrap; text-align:center; width:150px;">NEA Type</th>
+                        <th style="white-space:nowrap;">NEA Fee (£)</th>
                         <th style="text-align:center; width:100px;">Actions</th>
                     </tr>
                 </thead>
@@ -334,6 +422,16 @@
                                 <option value="Speaking" {{ $nt === 'Speaking' ? 'selected' : '' }}>Speaking</option>
                             </select>
                         </td>
+                        <td style="padding:6px 13px;">
+                            <div style="display:flex; align-items:center; gap:5px;">
+                                <span style="color:#555; font-size:12px;">£</span>
+                                <input type="number" min="0" step="0.01" class="nea-fee-input amount-input"
+                                    data-id="{{ $sub->id }}"
+                                    value="{{ $sub->nea_fee !== null ? number_format((float)$sub->nea_fee,2,'.','') : '' }}"
+                                    placeholder="0.00" title="Fee charged only when Frobel's NEA support is selected" />
+                                <button type="button" class="save-nea-fee-btn save-amount-btn" data-id="{{ $sub->id }}" title="Save NEA fee"><i class="fas fa-save"></i><span>Save</span></button>
+                            </div>
+                        </td>
                         <td style="padding:8px 13px; text-align:center;">
                             <div style="display:flex; gap:5px; justify-content:center;">
                                 <button type="button" class="btn-edit" onclick="openEditModal({{ $sub->id }})" title="Edit">
@@ -347,7 +445,7 @@
                     </tr>
                     @empty
                     <tr id="emptyRow">
-                        <td colspan="10" style="padding:30px; text-align:center; color:#888;">
+                        <td colspan="11" style="padding:30px; text-align:center; color:#888;">
                             <i class="fas fa-inbox fa-2x" style="display:block; margin-bottom:8px; color:#ccc;"></i>
                             No subjects found for the selected filters.
                         </td>
@@ -638,6 +736,7 @@ rowData[{{ $sub->id }}] = {
     amount:        {{ $sub->amount !== null ? $sub->amount : 'null' }},
     has_tier:      {{ $sub->has_tier ? 'true' : 'false' }},
     nea_type:      @json($sub->nea_type ?? 'N/A'),
+    nea_fee:       {{ $sub->nea_fee !== null ? (float) $sub->nea_fee : 'null' }},
 };
 @endforeach
 
@@ -843,6 +942,7 @@ function buildRow(s, isEven) {
         session: s.session || '', amount: s.amount,
         has_tier: s.has_tier ? true : false,
         nea_type: s.nea_type || 'N/A',
+        nea_fee: s.nea_fee ?? null,
     };
 
     const tr = document.createElement('tr');
@@ -882,6 +982,13 @@ function buildRow(s, isEven) {
                 <option value="Speaking" ${s.nea_type === 'Speaking' ? 'selected' : ''}>Speaking</option>
             </select>
         </td>
+        <td style="padding:6px 13px;">
+            <div style="display:flex;align-items:center;gap:5px;">
+                <span style="color:#555;font-size:12px;">&#163;</span>
+                <input type="number" min="0" step="0.01" class="nea-fee-input amount-input" data-id="${s.id}" value="${s.nea_fee !== null && s.nea_fee !== undefined ? parseFloat(s.nea_fee).toFixed(2) : ''}" placeholder="0.00" title="Fee charged only when Frobel's NEA support is selected" />
+                <button type="button" class="save-nea-fee-btn save-amount-btn" data-id="${s.id}" title="Save NEA fee"><i class="fas fa-save"></i><span>Save</span></button>
+            </div>
+        </td>
         <td style="padding:8px 13px;text-align:center;">
             <div style="display:flex;gap:5px;justify-content:center;">
                 <button type="button" class="btn-edit" onclick="openEditModal(${s.id})" title="Edit"><i class="fas fa-pen"></i></button>
@@ -889,9 +996,13 @@ function buildRow(s, isEven) {
             </div>
         </td>`;
 
-    tr.querySelector('.save-amount-btn').addEventListener('click', () => saveAmount(s.id));
-    tr.querySelector('.amount-input').addEventListener('keydown', e => {
+    tr.querySelector('.save-amount-btn:not(.save-nea-fee-btn)').addEventListener('click', () => saveAmount(s.id));
+    tr.querySelector('.amount-input:not(.nea-fee-input)').addEventListener('keydown', e => {
         if (e.key === 'Enter') { e.preventDefault(); saveAmount(s.id); }
+    });
+    tr.querySelector('.save-nea-fee-btn').addEventListener('click', () => saveNeaFee(s.id));
+    tr.querySelector('.nea-fee-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); saveNeaFee(s.id); }
     });
     return tr;
 }
@@ -924,7 +1035,7 @@ function removeRow(id) {
     if (document.querySelectorAll('#subjectsBody tr').length === 0) {
         const empty = document.createElement('tr');
         empty.id = 'emptyRow';
-        empty.innerHTML = `<td colspan="10" style="padding:30px;text-align:center;color:#888;">
+        empty.innerHTML = `<td colspan="11" style="padding:30px;text-align:center;color:#888;">
             <i class="fas fa-inbox fa-2x" style="display:block;margin-bottom:8px;color:#ccc;"></i>No subjects found.</td>`;
         document.getElementById('subjectsBody').appendChild(empty);
     }
@@ -967,12 +1078,49 @@ function saveAmount(id) {
     });
 }
 
-document.querySelectorAll('.save-amount-btn').forEach(btn => {
+document.querySelectorAll('.save-amount-btn:not(.save-nea-fee-btn)').forEach(btn => {
     btn.addEventListener('click', () => saveAmount(btn.dataset.id));
 });
-document.querySelectorAll('.amount-input').forEach(input => {
+document.querySelectorAll('.amount-input:not(.nea-fee-input)').forEach(input => {
     input.addEventListener('keydown', e => {
         if (e.key === 'Enter') { e.preventDefault(); saveAmount(input.dataset.id); }
+    });
+});
+
+function saveNeaFee(id) {
+    const input = document.querySelector(`.nea-fee-input[data-id="${id}"]`);
+    const btn = document.querySelector(`.save-nea-fee-btn[data-id="${id}"]`);
+    const fee = input.value.trim();
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Saving...</span>';
+
+    fetch(`${baseUrl}/${id}/nea-fee`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+        body: JSON.stringify({ nea_fee: fee === '' ? null : fee }),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) throw new Error('Unable to save NEA fee.');
+        input.value = data.nea_fee !== null ? parseFloat(data.nea_fee).toFixed(2) : '';
+        if (rowData[id]) rowData[id].nea_fee = data.nea_fee !== null ? Number(data.nea_fee) : null;
+        input.style.borderColor = '#28a745';
+        setTimeout(() => input.style.borderColor = '#ced4da', 1500);
+        showToast('NEA fee saved.');
+    })
+    .catch(error => showToast(error.message || 'Network error.', 'error'))
+    .finally(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i><span>Save</span>';
+    });
+}
+
+document.querySelectorAll('.save-nea-fee-btn').forEach(btn => {
+    btn.addEventListener('click', () => saveNeaFee(btn.dataset.id));
+});
+document.querySelectorAll('.nea-fee-input').forEach(input => {
+    input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); saveNeaFee(input.dataset.id); }
     });
 });
 

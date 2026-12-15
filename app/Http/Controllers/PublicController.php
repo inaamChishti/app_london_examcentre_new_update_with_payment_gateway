@@ -64,7 +64,7 @@ class PublicController extends Controller
         $activeSession = Session::where('session_name', 'Summer 2027')->first();
 
         // Fetch subjects data for Summer 2027
-        $subjectsData = OfferedSubject::select('examboard as examBoard', 'qualification as courseType', 'description as subjectName', 'code as subjectCode', 'session', 'amount', 'has_tier', 'nea_type')
+        $subjectsData = OfferedSubject::select('examboard as examBoard', 'qualification as courseType', 'description as subjectName', 'code as subjectCode', 'session', 'amount', 'has_tier', 'nea_type', 'nea_fee')
             ->whereIn('session', ['Summer 2027'])
             ->orderBy('examboard')
             ->orderBy('qualification')
@@ -120,6 +120,7 @@ class PublicController extends Controller
                                     'amount'   => $item->amount,
                                     'has_tier' => $hasTier,
                                     'nea_type' => $item->nea_type ?? 'N/A',
+                                    'nea_fee'  => $item->nea_fee !== null ? (float) $item->nea_fee : null,
                                 ]];
                             });
                         });
@@ -169,6 +170,7 @@ class PublicController extends Controller
         $count          = count($codes);
         $totalPence     = 0;
         $subjectLines   = []; // for the invoice email
+        $chargedNeaSubjects = [];
 
         for ($i = 0; $i < $count; $i++) {
             $offering = OfferedSubject::where('session', $student->exam_session)
@@ -181,6 +183,16 @@ class PublicController extends Controller
                 ? (float) $offering->amount : 0.0;
             $totalPence += (int) round($price * 100);
             $subjectLines[] = ($boards[$i] ?? '') . ' — ' . ($qualifications[$i] ?? '') . ' — ' . ($subjects[$i] ?? '') . ' (' . ($codes[$i] ?? '') . ')';
+
+            if (($student->nea[$i] ?? 'N/A') === "Frobel's NEA") {
+                $neaSubjectKey = implode('|', [$boards[$i] ?? '', $qualifications[$i] ?? '', $codes[$i] ?? '', $subjects[$i] ?? '']);
+                if (!isset($chargedNeaSubjects[$neaSubjectKey])) {
+                    $chargedNeaSubjects[$neaSubjectKey] = true;
+                    $neaFee = (float) ($offering->nea_fee ?? 0);
+                    $totalPence += (int) round($neaFee * 100);
+                    $subjectLines[] = "Frobel's NEA support — " . ($subjects[$i] ?? '') . ' — £' . number_format($neaFee, 2);
+                }
+            }
         }
 
         // Add-ons
@@ -492,6 +504,15 @@ class PublicController extends Controller
                     $validator->errors()->add(
                         "subjectCode.{$index}",
                         'One of your selected exams is not available for this session or does not have an approved price.'
+                    );
+                } elseif (($offering->nea_type ?? 'N/A') !== 'N/A' && ($neas[$index] ?? 'N/A') === 'N/A') {
+                    $validator->errors()->add("nea.{$index}", 'Please choose Carry Forward or Frobel\'s NEA support for this subject.');
+                } elseif (($neas[$index] ?? 'N/A') !== 'N/A' && ($offering->nea_type ?? 'N/A') === 'N/A') {
+                    $validator->errors()->add("nea.{$index}", 'NEA support is not available for the selected subject.');
+                } elseif (($neas[$index] ?? 'N/A') === "Frobel's NEA" && (!is_numeric($offering->nea_fee) || (float) $offering->nea_fee <= 0)) {
+                    $validator->errors()->add(
+                        "nea.{$index}",
+                        "The Frobel's NEA support fee has not been configured for {$subjects[$index]}. Please contact the Exams Team."
                     );
                 }
             }
@@ -904,6 +925,35 @@ class PublicController extends Controller
                 return (isset($fee) && $fee !== null && $fee !== '') ? '£' . number_format((float) $fee, 2) : 'Price to be confirmed';
             };
             $addonRows = '';
+            $listedNeaSubjects = [];
+            foreach ($neas as $neaIndex => $neaChoice) {
+                if ($neaChoice !== "Frobel's NEA") {
+                    continue;
+                }
+                $neaSubjectKey = implode('|', [
+                    $examBoards[$neaIndex] ?? '',
+                    $courseTypes[$neaIndex] ?? '',
+                    $subjectCodes[$neaIndex] ?? '',
+                    $subjectNames[$neaIndex] ?? '',
+                ]);
+                if (isset($listedNeaSubjects[$neaSubjectKey])) {
+                    continue;
+                }
+                $listedNeaSubjects[$neaSubjectKey] = true;
+
+                $neaOffering = OfferedSubject::where('session', $studentRequest->exam_session)
+                    ->where('examboard', $examBoards[$neaIndex] ?? null)
+                    ->where('qualification', $courseTypes[$neaIndex] ?? null)
+                    ->where('code', $subjectCodes[$neaIndex] ?? null)
+                    ->where('description', $subjectNames[$neaIndex] ?? null)
+                    ->first();
+                $neaFee = $neaOffering && is_numeric($neaOffering->nea_fee) ? (float) $neaOffering->nea_fee : null;
+                $addonRows .= '<tr><td>Frobel\'s NEA Support</td>'
+                    . '<td>' . htmlspecialchars($subjectNames[$neaIndex] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($subjectCodes[$neaIndex] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($examBoards[$neaIndex] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($formatFee($neaFee)) . '</td></tr>';
+            }
             foreach ($mockAddons as $a) {
                 if (!is_array($a)) { continue; }
                 $addonRows .= '<tr><td>Mock Exam</td>'
@@ -1055,6 +1105,7 @@ class PublicController extends Controller
         $codes          = (array) $student->subject_code;
         $count          = count($codes);
         $totalPence     = 0;
+        $chargedNeaSubjects = [];
 
         for ($i = 0; $i < $count; $i++) {
             $offering = OfferedSubject::where('session', $student->exam_session)
@@ -1066,6 +1117,14 @@ class PublicController extends Controller
             $price = ($offering && is_numeric($offering->amount) && (float) $offering->amount > 0)
                 ? (float) $offering->amount : 0.0;
             $totalPence += (int) round($price * 100);
+
+            if (($student->nea[$i] ?? 'N/A') === "Frobel's NEA" && $offering && is_numeric($offering->nea_fee) && (float) $offering->nea_fee > 0) {
+                $neaSubjectKey = implode('|', [$boards[$i] ?? '', $qualifications[$i] ?? '', $codes[$i] ?? '', $subjects[$i] ?? '']);
+                if (!isset($chargedNeaSubjects[$neaSubjectKey])) {
+                    $chargedNeaSubjects[$neaSubjectKey] = true;
+                    $totalPence += (int) round((float) $offering->nea_fee * 100);
+                }
+            }
         }
 
         foreach ((array) ($student->mock_exam_addons ?? []) as $addon) {

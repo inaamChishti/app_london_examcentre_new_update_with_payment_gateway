@@ -1466,7 +1466,7 @@ $(document).ready(function() {
         const board         = boardSelect.value;
         const subject       = subjectSelect.value;
         const details = sessionData.subjectsByQualificationAndBoard?.[qualification]?.[board]?.[subject];
-        return details ? { qualification, board, subject, code: details.code, amount: details.amount } : null;
+        return details ? { qualification, board, subject, code: details.code, amount: details.amount, nea_fee: details.nea_fee ?? null } : null;
     }
 
     function money(value) {
@@ -1494,9 +1494,10 @@ $(document).ready(function() {
         const basePrice   = item.amount !== null && item.amount !== '' ? Number(item.amount) : null;
         const displayPrice = basePrice === null || !Number.isFinite(basePrice) ? 'Price TBC' : money(basePrice);
         price.textContent  = displayPrice;
-        addPrice.textContent = displayPrice + (nea === "Frobel's NEA" ? ' + NEA fee TBC' : '');
+        const neaFee = item.nea_fee !== null && Number(item.nea_fee) > 0 ? Number(item.nea_fee) : null;
+        addPrice.textContent = displayPrice + (nea === "Frobel's NEA" ? (neaFee !== null ? ' + ' + money(neaFee) + ' NEA fee' : ' + NEA fee TBC') : '');
         document.getElementById('lecOptionInfo').textContent = nea === "Frobel's NEA"
-            ? "Frobel's NEA support selected. The additional NEA fee must be confirmed by the Exams Office before payment."
+            ? (neaFee !== null ? "Frobel's NEA support selected. NEA fee: " + money(neaFee) : "Frobel's NEA support selected. The NEA fee has not been configured yet.")
             : "Carry forward is only available where a candidate has an eligible, previously approved NEA. Frobel's NEA support and any additional fee are subject to centre confirmation.";
     }
 
@@ -1560,7 +1561,19 @@ $(document).ready(function() {
         }
         basket.forEach((item, index) => {
             const priceText = item.amount === null ? 'Price TBC' : money(item.amount);
-            const extraText = item.nea === "Frobel's NEA" ? ' + NEA fee TBC' : '';
+            const neaFeeValue = item.nea_fee !== null && Number(item.nea_fee) > 0 ? Number(item.nea_fee) : null;
+            const isFirstNeaSubject = basket.findIndex(candidate =>
+                candidate.nea === "Frobel's NEA" &&
+                candidate.board === item.board &&
+                candidate.qualification === item.qualification &&
+                candidate.code === item.code &&
+                candidate.subject === item.subject
+            ) === index;
+            const extraText = item.nea === "Frobel's NEA"
+                ? (isFirstNeaSubject
+                    ? (neaFeeValue !== null ? ' + ' + money(neaFeeValue) + ' NEA fee (once per subject)' : ' + NEA fee TBC')
+                    : ' (NEA fee counted once)')
+                : '';
             const mockFee   = mockExamFeeFor(item.qualification);
             const mockChecked  = item.mockExam === true;
             const mockFeeLabel = mockFee !== null ? money(mockFee) : 'Price TBC';
@@ -1634,12 +1647,20 @@ $(document).ready(function() {
     function rebuildBasketTotal() {
         const count = basket.length;
         const hasUnknownBase    = basket.some(item => item.amount === null);
-        const hasUnknownNea     = basket.some(item => item.nea === "Frobel's NEA");
+        const hasUnknownNea     = basket.some(item => item.nea === "Frobel's NEA" && (item.nea_fee === null || Number(item.nea_fee) <= 0));
         const hasMockTBC        = basket.some(item => item.mockExam && mockExamFeeFor(item.qualification) === null);
         const hasPracticalTBC   = basket.some(item => item.practicalChoice === 'frobel_nea' && practicalFeeFor(item.qualification, item.board, item.subject) === null);
         const hasPredictedTBC   = basket.some(item => item.predictedGrades && predictedGradesFeeFor(item.qualification) === null);
+        const chargedNeaSubjects = new Set();
         const knownTotal = basket.reduce((sum, item) => {
             let t = item.amount === null ? 0 : item.amount;
+            if (item.nea === "Frobel's NEA" && item.nea_fee !== null && Number(item.nea_fee) > 0) {
+                const neaSubjectKey = [item.board, item.qualification, item.code, item.subject].join('|');
+                if (!chargedNeaSubjects.has(neaSubjectKey)) {
+                    chargedNeaSubjects.add(neaSubjectKey);
+                    t += Number(item.nea_fee);
+                }
+            }
             if (item.mockExam)       { const f = mockExamFeeFor(item.qualification); if (f !== null) t += f; }
             if (item.practicalChoice === 'frobel_nea') { const f = practicalFeeFor(item.qualification, item.board, item.subject); if (f !== null) t += f; }
             if (item.predictedGrades){ const f = predictedGradesFeeFor(item.qualification); if (f !== null) t += f; }

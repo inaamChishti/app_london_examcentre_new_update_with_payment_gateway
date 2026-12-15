@@ -50,6 +50,7 @@ class StripeCheckoutController extends Controller
         $lineItems = [];
         $totalPence = 0;
         $seen = [];
+        $chargedNeaSubjects = [];
 
         for ($i = 0; $i < $count; $i++) {
             $key = implode('|', [
@@ -84,10 +85,6 @@ class StripeCheckoutController extends Controller
                 return response()->json(['message' => 'A selected exam is unavailable or does not have an approved price. Please contact the Exams Team.'], 422);
             }
 
-            if (($neas[$i] ?? 'N/A') === "Frobel's NEA") {
-                return response()->json(['message' => 'This basket includes an NEA item requiring a separately agreed fee. The Exams Team will contact you before payment.'], 422);
-            }
-
             $pence = (int) round(((float) $offering->amount) * 100);
             $totalPence += $pence;
             $lineItems[] = [
@@ -100,6 +97,40 @@ class StripeCheckoutController extends Controller
                 ],
                 'quantity' => 1,
             ];
+
+            if (($offering->nea_type ?? 'N/A') !== 'N/A' && ($neas[$i] ?? 'N/A') === 'N/A') {
+                return response()->json(['message' => 'Please choose an NEA option for ' . $subjects[$i] . '.'], 422);
+            }
+
+            if (($neas[$i] ?? 'N/A') !== 'N/A' && ($offering->nea_type ?? 'N/A') === 'N/A') {
+                return response()->json(['message' => 'NEA support is not available for ' . $subjects[$i] . '.'], 422);
+            }
+
+            if (($neas[$i] ?? 'N/A') === "Frobel's NEA") {
+                if (!is_numeric($offering->nea_fee) || (float) $offering->nea_fee <= 0) {
+                    return response()->json([
+                        'registration_reference' => $student->registration_reference,
+                        'message' => "The Frobel's NEA support fee for {$subjects[$i]} has not been configured. Please contact the Exams Team.",
+                    ], 422);
+                }
+
+                $neaSubjectKey = implode('|', [$boards[$i], $qualifications[$i], $codes[$i], $subjects[$i]]);
+                if (!isset($chargedNeaSubjects[$neaSubjectKey])) {
+                    $chargedNeaSubjects[$neaSubjectKey] = true;
+                    $neaPence = (int) round((float) $offering->nea_fee * 100);
+                    $totalPence += $neaPence;
+                    $lineItems[] = [
+                        'price_data' => [
+                            'currency' => strtolower(config('services.stripe.currency', 'gbp')),
+                            'product_data' => [
+                                'name' => "Frobel's NEA Support — " . $boards[$i] . ' — ' . $subjects[$i],
+                            ],
+                            'unit_amount' => $neaPence,
+                        ],
+                        'quantity' => 1,
+                    ];
+                }
+            }
         }
 
         // ── Mock exam add-on line items ────────────────────────────────────────

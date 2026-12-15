@@ -17,9 +17,11 @@ class OfferedSubject extends Model
         'amount',
         'has_tier',
         'nea_type',
+        'nea_fee',
     ];
 
     protected $casts = [
         'has_tier' => 'boolean',
+        'nea_fee' => 'decimal:2',
     ];
 }

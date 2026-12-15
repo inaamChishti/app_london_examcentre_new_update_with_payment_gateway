@@ -6892,6 +6892,25 @@ EOD;
     }
 
     /**
+     * Save the subject-specific Frobel NEA support fee from the Subjects & Fees table.
+     */
+    public function updateOfferedSubjectNeaFee(Request $request, $id)
+    {
+        $data = $request->validate([
+            'nea_fee' => 'nullable|numeric|min:0|max:9999.99',
+        ]);
+
+        $subject = OfferedSubject::findOrFail($id);
+        $subject->nea_fee = ($data['nea_fee'] ?? null) === '' ? null : ($data['nea_fee'] ?? null);
+        $subject->save();
+
+        return response()->json([
+            'success' => true,
+            'nea_fee' => $subject->nea_fee,
+        ]);
+    }
+
+    /**
      * Inline update of the Tier flag and/or NEA type straight from the table row.
      * Only the provided field(s) are changed so the row can be edited without a modal.
      */
