@@ -2,137 +2,231 @@
 
 @section('content')
     <div class="container-fluid" style="padding: 20px;">
-        <div style="display: flex; flex-wrap: wrap; margin-right: -10px; margin-left: -10px;">
-            <div style="flex: 0 0 100%; max-width: 100%; padding-right: 10px; padding-left: 10px;">
-                <div
-                    style="position: relative; display: flex; flex-direction: column; min-width: 0; word-wrap: break-word; background-color: #fff; background-clip: border-box; border: none; border-radius: 10px; box-shadow: 0 0.2rem 2rem 0 rgba(58, 59, 69, 0.2); margin-bottom: 20px; transition: transform 0.3s ease, box-shadow 0.3s ease;">
-                    <div
-                        style="padding: 15px 20px; background-color: #F87A14; border-bottom: 4px solid #1976D2; display: flex; justify-content: space-between; align-items: center; border-top-left-radius: 10px; border-top-right-radius: 10px;">
-                        <h6 style="margin: 0; font-weight: 700; font-size: 1.2rem; color: #fff;">
-                            <i class="fas fa-user-graduate" style="margin-right: 8px; color: #fff;"></i> Student Requests
-                        </h6>
-                        <button id="exportBtn" class="btn btn-success"
-                            style="background-color: #28a745; border: none; padding: 0.5rem 1rem; border-radius: 0.25rem; color: white;">
-                            <i class="fas fa-file-export" style="margin-right: 5px;"></i> Export to Excel
-                        </button>
-                    </div>
 
-                    <div style="flex: 1 1 auto; padding: 15px;">
-                        <div style="overflow-x: auto;">
-                            <table id="studentRequestTable"
-                                style="width: 100%; font-size: 0.9rem; border-collapse: collapse;">
-                                <thead style="background-color:#F87A14; color: #fff;">
-                                    <tr>
-                                        <th
-                                            style="padding: 10px 15px; font-size: 0.9rem; font-weight: 600; text-align: left;">
-                                            Name</th>
-                                        <th
-                                            style="padding: 10px 15px; font-size: 0.9rem; font-weight: 600; text-align: left;">
-                                            Date of Birth</th>
-                                        <th
-                                            style="padding: 10px 15px; font-size: 0.9rem; font-weight: 600; text-align: left;">
-                                            Session</th>
-                                        <th
-                                            style="padding: 10px 15px; font-size: 0.9rem; font-weight: 600; text-align: left;">
-                                            Status</th>
-                                        <th
-                                            style="padding: 10px 15px; font-size: 0.9rem; font-weight: 600; text-align: left;">
-                                            Initiated At</th>
-                                        <th
-                                            style="padding: 10px 15px; font-size: 0.9rem; font-weight: 600; text-align: left;">
-                                            Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                  @foreach ($students as $request)
-    @if ($request->is_approved == 0)
-        @php
-            // Process exam_board
-            $examBoards = is_string($request->exam_board) ? (json_decode($request->exam_board, true) ?: [$request->exam_board]) : (is_array($request->exam_board) ? $request->exam_board : [$request->exam_board]);
-            $examBoards = array_filter($examBoards);
+        {{-- Flash messages (approve / delete redirects) --}}
+        @if (session('success'))
+        <script>document.addEventListener('DOMContentLoaded', function () {
+            Swal.fire({ icon: 'success', title: 'Done', text: '{{ addslashes(session('success')) }}', confirmButtonColor: '#F87A14' });
+        });</script>
+        @endif
+        @if (session('error'))
+        <script>document.addEventListener('DOMContentLoaded', function () {
+            Swal.fire({ icon: 'error', title: 'Error', text: '{{ addslashes(session('error')) }}', confirmButtonColor: '#F87A14' });
+        });</script>
+        @endif
 
-            // Process course_type
-            $courseTypes = is_string($request->course_type) ? (json_decode($request->course_type, true) ?: [$request->course_type]) : (is_array($request->course_type) ? $request->course_type : [$request->course_type]);
-            $courseTypes = array_filter($courseTypes);
-
-            // Process subject_name
-            $subjectNames = is_string($request->subject_name) ? (json_decode($request->subject_name, true) ?: [$request->subject_name]) : (is_array($request->subject_name) ? $request->subject_name : [$request->subject_name]);
-            $subjectNames = array_filter($subjectNames);
-
-            // Combine exam_board, course_type, and subject_name into formatted subjects
-            $formattedSubjects = [];
-            $maxLength = max(count($examBoards), count($courseTypes), count($subjectNames));
-            for ($i = 0; $i < $maxLength; $i++) {
-                $board = $examBoards[$i] ?? 'Unknown Board';
-                $courseType = $courseTypes[$i] ?? 'Unknown Course Type';
-                $subject = $subjectNames[$i] ?? 'Unknown Subject';
-                $formattedSubjects[] = "$board-$courseType-$subject";
-            }
-
-            // Check if the request has an invoice
-            $hasInvoice = in_array($request->id, $invoicedRequestIds);
-        @endphp
-        <tr id="request-row-{{ $request->id }}"
-            style="transition: background-color 0.3s ease; {{ $hasInvoice ? 'background-color: #d4edda !important;' : '' }}">
-            <td style="padding: 10px 15px; vertical-align: middle; font-size: 0.85rem; border-bottom: 1px solid #dee2e6;">
-                {{ $request->first_name }} {{ $request->surname }}
-            </td>
-            <td style="padding: 10px 15px; vertical-align: middle; font-size: 0.85rem; border-bottom: 1px solid #dee2e6;">
-                {{ \Carbon\Carbon::parse($request->dob)->format('d M Y') }}
-            </td>
-            <td style="padding: 10px 15px; vertical-align: middle; font-size: 0.85rem; border-bottom: 1px solid #dee2e6;">
-                {{ ucfirst($request->exam_session) }}
-            </td>
-            <td style="padding: 10px 15px; vertical-align: middle; font-size: 0.85rem; border-bottom: 1px solid #dee2e6;">
-                <span style="padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; background-color: #fff3cd; color: #856404;">
-                    Pending
-                </span>
-            </td>
-            <td style="padding: 10px 15px; vertical-align: middle; font-size: 0.85rem; border-bottom: 1px solid #dee2e6;">
-                {{ \Carbon\Carbon::parse($request->created_at)->format('d/m/Y') }}
-                <small class="text-muted">({{ \Carbon\Carbon::parse($request->created_at)->diffForHumans() }})</small>
-            </td>
-            <td style="padding: 10px 15px; vertical-align: middle; font-size: 0.85rem; border-bottom: 1px solid #dee2e6;">
-                <div style="display: flex; gap: 6px;">
-                    <a href="{{ url('view-request-studentReq/' . $request->id) }}"
-                        title="View"
-                        style="background-color: #24b572; border: none; padding: 0.3rem 0.6rem; border-radius: 0.25rem; color: white; transition: transform 0.2s ease, background-color 0.2s ease;">
-                        <i class="fas fa-eye" style="font-size: 0.8rem;"></i>
-                    </a>
-                    <a href="{{ url('edit-request/' . $request->id) }}" title="Edit"
-                        style="background-color: #F87A14; border: none; padding: 0.3rem 0.6rem; border-radius: 0.25rem; color: white; transition: transform 0.2s ease, background-color 0.2s ease;">
-                        <i class="fas fa-edit" style="font-size: 0.8rem;"></i>
-                    </a>
-                    <button onclick="confirmDelete('{{ $request->id }}')"
-                        title="Delete"
-                        style="background-color: #dc3545; border: none; padding: 0.3rem 0.6rem; border-radius: 0.25rem; color: white; transition: transform 0.2s ease, background-color 0.2s ease;">
-                        <i class="fas fa-trash" style="font-size: 0.8rem;"></i>
-                    </button>
-                    <button
-                        onclick='openEmailModal({{ $request->id }}, @json($request->email))'
-                        title="Send Custom Email"
-                        style="background-color: #007bff; border: none; padding: 0.3rem 0.6rem; border-radius: 0.25rem; color: white; transition: transform 0.2s ease, background-color 0.2s ease;">
-                        <i class="fas fa-envelope" style="font-size: 0.8rem;"></i>
-                    </button>
-                    <button
-                        onclick='openRegistrationEmailModal({{ $request->id }}, @json($request->email), @json($request->first_name . " " . $request->surname), @json($formattedSubjects))'
-                        title="Send Registration Email"
-                        style="background-color: #17a2b8; border: none; padding: 0.3rem 0.6rem; border-radius: 0.25rem; color: white; transition: transform 0.2s ease, background-color 0.2s ease;">
-                        <i class="fas fa-paper-plane" style="font-size: 0.8rem;"></i>
-                    </button>
+        {{-- ── Page heading (prototype: "Candidate approval & exam management") ── --}}
+        <div style="max-width:1500px;margin:0 auto;font-family:'Nunito',sans-serif;color:#263244;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px;">
+                <div>
+                    <h1 style="margin:0;font-size:26px;font-weight:800;color:#263244;">Candidate approval &amp; exam management</h1>
+                    <p style="margin:6px 0 0;font-size:13px;color:#687586;">
+                        {{ $currentSession ?? 'Current session' }} ·
+                        <span id="lecCountLabel">{{ $stats['awaiting'] + $stats['approved'] }} applications</span>
+                    </p>
                 </div>
-            </td>
-        </tr>
-    @endif
-@endforeach
+                <button id="exportBtn" class="btn"
+                    style="background-color:#22c55e;border:none;padding:9px 18px;border-radius:7px;color:#fff;font-weight:700;font-size:13px;">
+                    <i class="fas fa-file-export" style="margin-right:6px;"></i> Export to Excel
+                </button>
+            </div>
 
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+            {{-- ── Stat cards (prototype: Paid / Awaiting approval / Approved) ── --}}
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0 0 22px;">
+                <div class="card" style="border:1px solid #dfe3e8;border-radius:10px;padding:20px;box-shadow:none;margin-bottom:0;">
+                    <span style="font-size:13px;color:#687586;font-weight:600;">Paid applications</span>
+                    <b style="display:block;font-size:30px;margin-top:8px;color:#176437;" id="statPaid">{{ $stats['paid'] }}</b>
+                </div>
+                <div class="card" style="border:1px solid #dfe3e8;border-radius:10px;padding:20px;box-shadow:none;margin-bottom:0;">
+                    <span style="font-size:13px;color:#687586;font-weight:600;">Awaiting approval</span>
+                    <b style="display:block;font-size:30px;margin-top:8px;color:#92520a;" id="statAwaiting">{{ $stats['awaiting'] }}</b>
+                </div>
+                <div class="card" style="border:1px solid #dfe3e8;border-radius:10px;padding:20px;box-shadow:none;margin-bottom:0;">
+                    <span style="font-size:13px;color:#687586;font-weight:600;">Approved</span>
+                    <b style="display:block;font-size:30px;margin-top:8px;color:#176437;" id="statApproved">{{ $stats['approved'] }}</b>
                 </div>
             </div>
+
+            {{-- ── Application queue ── --}}
+            <div class="card" style="border:1px solid #dfe3e8;border-radius:10px;padding:20px;box-shadow:none;margin-bottom:0;">
+                <h2 style="font-size:18px;font-weight:800;margin:0 0 16px;">Application queue</h2>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+                    <input id="lecQueueSearch" type="text" placeholder="Search candidate or reference"
+                        style="flex:1;min-width:220px;padding:10px 12px;border:1px solid #d5d9df;border-radius:6px;font:inherit;font-size:13px;">
+                    <select id="lecQueueStatus" style="padding:10px 12px;border:1px solid #d5d9df;border-radius:6px;font:inherit;font-size:13px;">
+                        <option value="">All statuses</option>
+                        <option value="awaiting">Awaiting approval</option>
+                        <option value="approved">Approved</option>
+                    </select>
+                </div>
+
+                <div style="overflow-x:auto;overflow-y:visible;width:100%;">
+                    <table id="studentRequestTable" style="width:100%;min-width:700px;font-size:13px;border-collapse:collapse;text-align:left;table-layout:auto;">
+                        <thead>
+                            <tr style="color:#687586;font-size:12px;background:#f8f9fa;">
+                                <th style="padding:14px 10px;border-bottom:1px solid #e8ebef;white-space:nowrap;">Reference</th>
+                                <th style="padding:14px 10px;border-bottom:1px solid #e8ebef;white-space:nowrap;">Candidate</th>
+                                <th style="padding:14px 10px;border-bottom:1px solid #e8ebef;white-space:nowrap;">Payment</th>
+                                <th style="padding:14px 10px;border-bottom:1px solid #e8ebef;white-space:nowrap;">Status</th>
+                                <th style="padding:14px 10px;border-bottom:1px solid #e8ebef;white-space:nowrap;min-width:220px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach ($students as $request)
+                            @php
+                                $isApproved = (int) $request->is_approved === 1;
+                                $booking = $request->latestBooking;
+                                $isPaid = $booking && str_starts_with((string) $booking->payment_status, 'paid');
+                                $isOffline = (bool) $request->offline_payment;
+                                $offlineInvoice  = $invoices[$request->id] ?? null;
+                                $isOfflineUnpaid = $isOffline && $offlineInvoice && $offlineInvoice->invoice_status === 'unpaid';
+                                $isOfflinePaid   = $isOffline && ($isPaid || ($offlineInvoice && $offlineInvoice->invoice_status === 'paid'));
+                                $amount = $booking ? ($booking->amount_pence / 100) : ($invoices[$request->id]->total_fee ?? null);
+                                $hasInvoice = in_array($request->id, $invoicedRequestIds);
+                                // Board — subject list for the registration email modal prefill
+                                $boards = (array) ($request->exam_board ?? []);
+                                $subjects = (array) ($request->subject_name ?? []);
+                                $formattedSubjects = [];
+                                foreach ($subjects as $i => $sn) {
+                                    $formattedSubjects[] = trim(($boards[$i] ?? 'Exam Board') . ' - ' . $sn);
+                                }
+                            @endphp
+                            <tr id="request-row-{{ $request->id }}"
+                                data-search="{{ strtolower($request->first_name . ' ' . $request->surname . ' ' . ($request->registration_reference ?? $request->id)) }}"
+                                data-status="{{ $isApproved ? 'approved' : 'awaiting' }}"
+                                style="transition:background-color .3s ease;{{ $hasInvoice ? 'background-color:#e5f5e9 !important;' : '' }}border-bottom:1px solid #e8ebef;">
+                                <td style="padding:12px 10px;vertical-align:middle;font-weight:700;white-space:nowrap;">
+                                    {{ $request->registration_reference ?: ('#REQ-' . $request->id) }}
+                                    @if ($request->result_sheet_pending)
+                                        <span style="display:block;font-size:10px;color:#b95400;font-weight:600;">Result sheet awaited</span>
+                                    @endif
+                                </td>
+                                <td style="padding:12px 10px;vertical-align:middle;">
+                                    <div style="font-weight:700;">{{ $request->first_name }} {{ $request->surname }}</div>
+                                    <div style="font-size:11px;color:#8090a0;">{{ $request->email }}</div>
+                                    <div style="font-size:11px;color:#8090a0;">{{ \Carbon\Carbon::parse($request->created_at)->format('d/m/Y') }}</div>
+                                </td>
+                                <td style="padding:12px 10px;vertical-align:middle;white-space:nowrap;">
+                                    @if ($isOfflinePaid)
+                                        <span style="display:inline-block;border-radius:20px;padding:5px 10px;background:#d1fae5;color:#065f46;font-weight:700;">
+                                            <i class="fas fa-university" style="margin-right:4px;font-size:10px;"></i>Offline · Paid £{{ number_format($amount ?? 0, 2) }}
+                                        </span>
+                                    @elseif ($isOfflineUnpaid)
+                                        <span style="display:inline-block;border-radius:20px;padding:5px 10px;background:#fdecea;color:#b02a37;font-weight:700;">
+                                            <i class="fas fa-university" style="margin-right:4px;font-size:10px;"></i>Offline · UNPAID £{{ number_format($amount ?? 0, 2) }}
+                                        </span>
+                                    @elseif ($isPaid)
+                                        <span style="display:inline-block;border-radius:20px;padding:5px 10px;background:#e5f5e9;color:#176437;font-weight:700;">
+                                            Paid £{{ number_format($amount ?? 0, 2) }}
+                                        </span>
+                                    @elseif ($booking && $booking->payment_status === 'pending')
+                                        <span style="display:inline-block;border-radius:20px;padding:5px 10px;background:#fff0d9;color:#92520a;font-weight:700;">
+                                            Pending £{{ number_format($amount ?? 0, 2) }}
+                                        </span>
+                                    @elseif ($booking)
+                                        <span style="display:inline-block;border-radius:20px;padding:5px 10px;background:#fdecea;color:#b02a37;font-weight:700;">
+                                            {{ ucfirst(str_replace('_', ' ', $booking->payment_status)) }}
+                                        </span>
+                                    @elseif ($hasInvoice)
+                                        <span style="display:inline-block;border-radius:20px;padding:5px 10px;background:#fff0d9;color:#92520a;font-weight:700;">
+                                            Invoice sent £{{ number_format($amount ?? 0, 2) }}
+                                        </span>
+                                    @else
+                                        <span style="display:inline-block;border-radius:20px;padding:5px 10px;background:#fff0d9;color:#92520a;font-weight:700;">Unpaid</span>
+                                    @endif
+                                </td>
+                                <td style="padding:12px 10px;vertical-align:middle;white-space:nowrap;">
+                                    @if ($isApproved)
+                                        <span style="display:inline-block;border-radius:20px;padding:5px 10px;background:#e5f5e9;color:#176437;font-weight:700;">Approved</span>
+                                    @else
+                                        <span style="display:inline-block;border-radius:20px;padding:5px 10px;background:#fff0d9;color:#92520a;font-weight:700;">Awaiting approval</span>
+                                    @endif
+                                </td>
+                                <td style="padding:12px 10px;vertical-align:middle;min-width:220px;">
+                                    <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+                                        <a href="{{ url('view-request-studentReq/' . $request->id) }}" title="View"
+                                            style="background-color:#24b572;border:none;padding:0.3rem 0.6rem;border-radius:0.25rem;color:white;">
+                                            <i class="fas fa-eye" style="font-size:0.8rem;"></i>
+                                        </a>
+                                        @if ($isApproved)
+                                            <a href="{{ url('modify-approved-student/' . $request->id) }}" title="Modify approved student"
+                                                style="background-color:#F87A14;border:none;padding:0.3rem 0.6rem;border-radius:0.25rem;color:white;">
+                                                <i class="fas fa-user-check" style="font-size:0.8rem;"></i>
+                                            </a>
+                                        @else
+                                            <a href="{{ url('edit-request/' . $request->id) }}" title="Edit"
+                                                style="background-color:#F87A14;border:none;padding:0.3rem 0.6rem;border-radius:0.25rem;color:white;">
+                                                <i class="fas fa-edit" style="font-size:0.8rem;"></i>
+                                            </a>
+                                            <button onclick="confirmDelete('{{ $request->id }}')" title="Delete"
+                                                style="background-color:#dc3545;border:none;padding:0.3rem 0.6rem;border-radius:0.25rem;color:white;">
+                                                <i class="fas fa-trash" style="font-size:0.8rem;"></i>
+                                            </button>
+                                            <button onclick='openEmailModal({{ $request->id }}, @json($request->email))' title="Send Custom Email"
+                                                style="background-color:#007bff;border:none;padding:0.3rem 0.6rem;border-radius:0.25rem;color:white;">
+                                                <i class="fas fa-envelope" style="font-size:0.8rem;"></i>
+                                            </button>
+                                            <button onclick='openRegistrationEmailModal({{ $request->id }}, @json($request->email), @json($request->first_name . " " . $request->surname), @json($formattedSubjects))' title="Send Registration Email"
+                                                style="background-color:#17a2b8;border:none;padding:0.3rem 0.6rem;border-radius:0.25rem;color:white;">
+                                                <i class="fas fa-paper-plane" style="font-size:0.8rem;"></i>
+                                            </button>
+                                            @if ($isOfflineUnpaid)
+                                                <button onclick="markAsPaid('{{ $request->id }}', '{{ $request->first_name }} {{ $request->surname }}')"
+                                                    title="Mark offline payment as received"
+                                                    style="background-color:#16a34a;border:none;padding:0.35rem 0.9rem;border-radius:0.3rem;color:white;font-weight:700;font-size:0.75rem;">
+                                                    <i class="fas fa-sterling-sign" style="margin-right:4px;"></i> Mark Paid
+                                                </button>
+                                            @else
+                                                <form method="POST" action="{{ url('approve-proceed/' . $request->id) }}" style="display:inline;">
+                                                    @csrf
+                                                    <button type="submit" title="Approve this application"
+                                                        style="background-color:#F87A14;border:none;padding:0.35rem 0.9rem;border-radius:0.3rem;color:white;font-weight:700;font-size:0.75rem;">
+                                                        <i class="fas fa-check" style="margin-right:4px;"></i> Approve
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                        @if ($students->isEmpty())
+                            <tr><td colspan="5" style="padding:22px;text-align:center;color:#8090a0;">No applications for this session.</td></tr>
+                        @endif
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="font-size:12px;color:#687586;margin-top:14px;" id="lecQueueCount"></div>
+            </div>
         </div>
+
+        {{-- ── Client-side search + status filter (prototype behaviour) ── --}}
+        <script>
+            (function () {
+                var search = document.getElementById('lecQueueSearch');
+                var statusSel = document.getElementById('lecQueueStatus');
+                function applyFilters() {
+                    var q = (search.value || '').toLowerCase().trim();
+                    var st = statusSel.value;
+                    var rows = document.querySelectorAll('#studentRequestTable tbody tr[id^="request-row-"]');
+                    var visible = 0, total = rows.length;
+                    rows.forEach(function (row) {
+                        var matchQ = !q || (row.getAttribute('data-search') || '').indexOf(q) !== -1;
+                        var matchS = !st || row.getAttribute('data-status') === st;
+                        var show = matchQ && matchS;
+                        row.style.display = show ? '' : 'none';
+                        if (show) visible++;
+                    });
+                    document.getElementById('lecQueueCount').textContent = 'Showing ' + visible + ' of ' + total + ' applications';
+                    document.getElementById('lecCountLabel').textContent = total + ' applications';
+                }
+                search.addEventListener('input', applyFilters);
+                statusSel.addEventListener('change', applyFilters);
+                applyFilters();
+            })();
+        </script>
 
         <!-- Custom Email Modal -->
         <div class="modal fade" id="emailModal" tabindex="-1" aria-labelledby="emailModalLabel" aria-hidden="true">
@@ -282,26 +376,29 @@
             // Prepare data for export
             const studentsData = [
                 @foreach ($students as $request)
-                    @if ($request->is_approved == 0)
-                        {
-                            "Full Name": "{{ $request->first_name }} {{ $request->surname }}",
-                            "Contact Number": "{{ $request->contact_number }}",
-                            "Emergency Contact": "{{ $request->emergency_contact }}",
-                            "Exam Board": "{{ is_string($request->exam_board) ? (json_decode($request->exam_board, true) ? implode(', ', json_decode($request->exam_board, true)) : $request->exam_board) : (is_array($request->exam_board) ? implode(', ', $request->exam_board) : $request->exam_board) }}",
-                            "Subject Name": "{{ is_string($request->subject_name) ? (json_decode($request->subject_name, true) ? implode(', ', json_decode($request->subject_name, true)) : $request->subject_name) : (is_array($request->subject_name) ? implode(', ', $request->subject_name) : $request->subject_name) }}",
-                            "Form Filling Date": "{{ $request->form_filling_date ? \Carbon\Carbon::parse($request->form_filling_date)->format('d/m/Y') : '' }}",
-                            "Access Arrangement": "{{ $request->access_arrangement ? 'Yes' : 'No' }}"
-                        }
-                        @if (!$loop->last)
-                            ,
-                        @endif
-                    @endif
+                    {
+                        "Reference": "{{ $request->registration_reference ?: ('#REQ-' . $request->id) }}",
+                        "Full Name": "{{ $request->first_name }} {{ $request->surname }}",
+                        "Email": "{{ $request->email }}",
+                        "Status": "{{ (int) $request->is_approved === 1 ? 'Approved' : 'Awaiting approval' }}",
+                        "Payment": "{{ $request->latestBooking && str_starts_with((string) $request->latestBooking->payment_status, 'paid') ? 'Paid' : 'Unpaid' }}",
+                        "Contact Number": "{{ $request->contact_number }}",
+                        "Emergency Contact": "{{ $request->emergency_contact }}",
+                        "Exam Board": "{{ is_string($request->exam_board) ? (json_decode($request->exam_board, true) ? implode(', ', json_decode($request->exam_board, true)) : $request->exam_board) : (is_array($request->exam_board) ? implode(', ', $request->exam_board) : $request->exam_board) }}",
+                        "Subject Name": "{{ is_string($request->subject_name) ? (json_decode($request->subject_name, true) ? implode(', ', json_decode($request->subject_name, true)) : $request->subject_name) : (is_array($request->subject_name) ? implode(', ', $request->subject_name) : $request->subject_name) }}",
+                        "Form Filling Date": "{{ $request->form_filling_date ? \Carbon\Carbon::parse($request->form_filling_date)->format('d/m/Y') : '' }}",
+                        "Access Arrangement": "{{ $request->access_arrangement ? 'Yes' : 'No' }}"
+                    }@if (!$loop->last),@endif
                 @endforeach
             ];
 
             // Define headers separately
             const headers = {
+                "Reference": "Reference",
                 "Full Name": "Full Name",
+                "Email": "Email",
+                "Status": "Status",
+                "Payment": "Payment",
                 "Contact Number": "Contact Number",
                 "Emergency Contact": "Emergency Contact",
                 "Exam Board": "Exam Board",
@@ -322,8 +419,53 @@
             XLSX.writeFile(wb, "student_requests.xlsx");
         });
 
-        function confirmDelete(requestId) {
+        function markAsPaid(requestId, candidateName) {
             Swal.fire({
+                title: 'Mark payment as received?',
+                html: '<div style="text-align:left;font-size:14px;">Candidate: <strong>' + candidateName + '</strong><br><br>This will:<br>• Mark the invoice as <strong style="color:#065f46;">PAID</strong><br>• Send a payment confirmation email to the candidate<br>• Update the booking status</div>',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#16a34a',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: '<i class="fas fa-check"></i> Yes, mark as paid',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const url = '/student-requests/' + requestId + '/mark-paid';
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({})
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            Toast.fire({ icon: 'success', title: data.message || 'Marked as paid' });
+                            // Update the badge in the row without full reload
+                            const row = document.getElementById('request-row-' + requestId);
+                            if (row) {
+                                const paymentCell = row.querySelector('td:nth-child(3)');
+                                if (paymentCell) {
+                                    paymentCell.innerHTML = '<span style="display:inline-block;border-radius:20px;padding:5px 10px;background:#d1fae5;color:#065f46;font-weight:700;"><i class=\'fas fa-university\' style=\'margin-right:4px;font-size:10px;\'></i>Offline · Paid</span>';
+                                }
+                                // Hide the Mark Paid button
+                                const markPaidBtn = row.querySelector('button[onclick^="markAsPaid"]');
+                                if (markPaidBtn) markPaidBtn.remove();
+                            }
+                        } else {
+                            Toast.fire({ icon: 'error', title: data.message || 'Failed to mark as paid' });
+                        }
+                    })
+                    .catch(() => Toast.fire({ icon: 'error', title: 'Network error. Please try again.' }));
+                }
+            });
+        }
+
+        function confirmDelete(requestId) {            Swal.fire({
                 title: 'Are you sure?',
                 text: "You won't be able to revert this!",
                 icon: 'warning',

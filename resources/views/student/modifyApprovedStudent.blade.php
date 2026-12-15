@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('content')
 <style>
@@ -169,6 +169,17 @@
                         </div>
                         <input type="text" class="form-control" id="uciNumber" name="uci_number" value="{{ $restDetails->uci_number }}" style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">
                     </div>
+                    <div class="col-md-6" style="margin-bottom: 25px;">
+                        <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                            <i class="fas fa-history" style="color: #9b59b6; margin-right: 10px; font-size: 1.2rem;"></i>
+                            <label style="font-weight: 600; color: #2c3e50;">Previously Taken UK Exams?</label>
+                        </div>
+                        <select class="form-control" name="previously_taken_uk_exams" style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">
+                            <option value="no" {{ old('previously_taken_uk_exams', $restDetails->previously_taken_uk_exams ?? 'no') == 'no' ? 'selected' : '' }}>No</option>
+                            <option value="yes" {{ old('previously_taken_uk_exams', $restDetails->previously_taken_uk_exams ?? 'no') == 'yes' ? 'selected' : '' }}>Yes</option>
+                            <option value="unsure" {{ old('previously_taken_uk_exams', $restDetails->previously_taken_uk_exams ?? 'no') == 'unsure' ? 'selected' : '' }}>Not sure</option>
+                        </select>
+                    </div>
                 </div>
 
                 <!-- Contact Information -->
@@ -223,8 +234,14 @@
                 <div style="margin-bottom: 25px;">
                     <div style="display: flex; align-items: center; margin-bottom: 8px;">
                         <i class="fas fa-notes-medical" style="color: #e67e22; margin-right: 10px; font-size: 1.2rem;"></i>
-                        <label style="font-weight: 600; color: #2c3e50;">Medical Condition (if any)</label>
+                        <label style="font-weight: 600; color: #2c3e50;">Medical Condition (Yes/No)</label>
                     </div>
+                    <select class="form-select" name="medical_condition_select" style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff; margin-bottom: 10px;">
+                        <option value="">-- Select --</option>
+                        <option value="yes" {{ ($restDetails->medical_condition_select ?? '') == 'yes' ? 'selected' : '' }}>Yes</option>
+                        <option value="no"  {{ ($restDetails->medical_condition_select ?? '') == 'no'  ? 'selected' : '' }}>No</option>
+                    </select>
+                    <label style="font-weight: 600; color: #2c3e50; margin-bottom: 8px; display:block;">Medical Condition Details</label>
                     <textarea class="form-control" id="medicalCondition" name="medical_condition" style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">{{ $restDetails->medical_condition }}</textarea>
                 </div>
 
@@ -244,6 +261,20 @@
                             <label style="font-weight: 600; color: #2c3e50;">Please Specify Access Arrangement</label>
                         </div>
                         <textarea class="form-control" id="explanation" name="access_arrangement_explanation" style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">{{ $restDetails->access_arrangement_explanation }}</textarea>
+                        @php
+                            $aaTypesMod = $restDetails->access_arrangement_types ?? [];
+                            $aaTypesMod = is_array($aaTypesMod) ? $aaTypesMod : (json_decode($aaTypesMod, true) ?? []);
+                            $aaTypeOptionsMod = ['25% extra time','Reader','Scribe','Word processor','Prompter','Rest breaks','Modified paper','Practical assistant','Other'];
+                        @endphp
+                        <label style="font-weight: 600; color: #2c3e50; margin: 10px 0 5px; display:block;">Access Arrangement Types</label>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                            @foreach($aaTypeOptionsMod as $opt)
+                                <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.85rem;">
+                                    <input type="checkbox" name="access_arrangement_types[]" value="{{ $opt }}"
+                                        {{ in_array($opt, $aaTypesMod) ? 'checked' : '' }}> {{ $opt }}
+                                </label>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
 
@@ -308,6 +339,33 @@
                         <option value="No" {{ old('need_mock_exams', $restDetails->need_mock_exams ?? '') == 'No' ? 'selected' : '' }}>No</option>
                     </select>
                 </div>
+
+                <!-- Declarations -->
+                <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:18px; margin-bottom: 25px;">
+                    <div>
+                        <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                            <i class="fas fa-check-circle" style="color: #27ae60; margin-right: 10px; font-size: 1.2rem;"></i>
+                            <label style="font-weight: 600; color: #2c3e50;">Details Confirmed</label>
+                        </div>
+                        <select class="form-select" name="details_confirmed"
+                            style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">
+                            <option value="0" {{ old('details_confirmed', $restDetails->details_confirmed ?? 0) == '0' ? 'selected' : '' }}>No</option>
+                            <option value="1" {{ old('details_confirmed', $restDetails->details_confirmed ?? 0) == '1' ? 'selected' : '' }}>Yes</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                            <i class="fas fa-file-signature" style="color: #e67e22; margin-right: 10px; font-size: 1.2rem;"></i>
+                            <label style="font-weight: 600; color: #2c3e50;">Terms Accepted</label>
+                        </div>
+                        <select class="form-select" name="terms_accepted"
+                            style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">
+                            <option value="0" {{ old('terms_accepted', $restDetails->terms_accepted ?? 0) == '0' ? 'selected' : '' }}>No</option>
+                            <option value="1" {{ old('terms_accepted', $restDetails->terms_accepted ?? 0) == '1' ? 'selected' : '' }}>Yes</option>
+                        </select>
+                    </div>
+                </div>
+
                 <!-- Exam Details -->
                 <div style="margin-bottom: 25px;">
                     <div style="display: flex; align-items: center; margin-bottom: 8px;">
@@ -418,7 +476,16 @@
                         <label style="font-weight: 600; color: #2c3e50;">Supporting Documents</label>
                     </div>
                     <input type="file" class="form-control" id="supportingDocuments" name="supporting_documents" multiple accept=".pdf, .jpg, .jpeg, .png" style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">
-                    <small>Current: <a href="{{ asset($restDetails->supporting_documents_path) }}" target="_blank">{{ $restDetails->supporting_documents_path ? 'View Supporting Docs' : 'No Docs Uploaded' }}</a></small>
+                    @php
+                        $supportDocsModify = is_array($restDetails->supporting_documents_path)
+                            ? $restDetails->supporting_documents_path
+                            : (json_decode($restDetails->supporting_documents_path ?? '', true) ?? ($restDetails->supporting_documents_path ? [$restDetails->supporting_documents_path] : []));
+                    @endphp
+                    @forelse($supportDocsModify as $i => $docPath)
+                        @if($docPath)<small>Doc {{ $i+1 }}: <a href="{{ asset($docPath) }}" target="_blank">View</a></small><br>@endif
+                    @empty
+                        <small style="color:#888;">No Supporting Docs Uploaded</small>
+                    @endforelse
                 </div>
                 <div style="margin-bottom: 25px;">
                     <div style="display: flex; align-items: center; margin-bottom: 8px;">
@@ -492,16 +559,16 @@
         <label style="font-weight: 600; color: #2c3e50;">Supporting Documents</label>
     </div>
     <input type="file" class="form-control" id="supportingDocuments" name="supporting_documents" multiple accept=".pdf, .jpg, .jpeg, .png" style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">
-    <small>Current:
-        @if ($restDetails->supporting_documents_path)
-            @php
-                $encoded = base64_encode($restDetails->supporting_documents_path);
-            @endphp
-            <a href="{{ route('file.view', ['encoded' => $encoded]) }}" target="_blank">View Supporting Docs</a>
-        @else
-            No Docs Uploaded
-        @endif
-    </small>
+    @php
+        $supportDocsModify2 = is_array($restDetails->supporting_documents_path)
+            ? $restDetails->supporting_documents_path
+            : (json_decode($restDetails->supporting_documents_path ?? '', true) ?? ($restDetails->supporting_documents_path ? [$restDetails->supporting_documents_path] : []));
+    @endphp
+    @forelse($supportDocsModify2 as $i => $docPath)
+        @if($docPath)<small>Doc {{ $i+1 }}: <a href="{{ route('file.view', ['encoded' => base64_encode($docPath)]) }}" target="_blank">View</a></small><br>@endif
+    @empty
+        <small style="color:#888;">No Supporting Docs Uploaded</small>
+    @endforelse
 </div>
 <div style="margin-bottom: 25px;">
     <div style="display: flex; align-items: center; margin-bottom: 8px;">

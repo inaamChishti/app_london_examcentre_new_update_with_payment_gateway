@@ -466,13 +466,13 @@
                                         </td>
                                         <td>
                                             <select class="form-select nea" name="nea[]">
-                                                <option value="N/A" {{ $neas[$index] === 'N/A' ? 'selected' : '' }}>N/A
+                                                <option value="N/A" {{ ($mappedNeas[$index] ?? 'N/A') === 'N/A' ? 'selected' : '' }}>N/A
                                                 </option>
                                                 <option value="course work"
-                                                    {{ $neas[$index] === 'course work' ? 'selected' : '' }}>Course Work
+                                                    {{ ($mappedNeas[$index] ?? '') === 'course work' ? 'selected' : '' }}>Course Work
                                                 </option>
                                                 <option value="language"
-                                                    {{ $neas[$index] === 'language' ? 'selected' : '' }}>Speaking Exam
+                                                    {{ ($mappedNeas[$index] ?? '') === 'language' ? 'selected' : '' }}>Speaking Exam
                                                 </option>
                                             </select>
                                         </td>
@@ -526,8 +526,14 @@
                         <input type="file" class="form-control" id="supportingDocuments" name="supporting_documents"
                             multiple accept=".pdf, .jpg, .jpeg, .png"
                             style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">
-                        <small>Current: <a href="{{ asset($request->supporting_documents_path) }}" target="_blank">View
-                                Supporting Docs</a></small>
+                        @php
+                            $supportDocs1 = is_array($request->supporting_documents_path)
+                                ? $request->supporting_documents_path
+                                : (json_decode($request->supporting_documents_path ?? '', true) ?? ($request->supporting_documents_path ? [$request->supporting_documents_path] : []));
+                        @endphp
+                        @foreach($supportDocs1 as $i => $docPath)
+                            @if($docPath)<small>Doc {{ $i+1 }}: <a href="{{ asset($docPath) }}" target="_blank">View</a></small><br>@endif
+                        @endforeach
                     </div>
                     <div style="margin-bottom: 25px;">
                         <div style="display: flex; align-items: center; margin-bottom: 8px;">
@@ -600,9 +606,15 @@
                             style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">
                         @if (isset($request->supporting_documents_path) && !empty($request->supporting_documents_path))
                             @php
-                                $encoded = base64_encode($request->supporting_documents_path);
+                                $supportDocs = is_array($request->supporting_documents_path)
+                                    ? $request->supporting_documents_path
+                                    : (json_decode($request->supporting_documents_path, true) ?? [$request->supporting_documents_path]);
                             @endphp
-                            <small>Current: <a href="{{ route('file.view', ['encoded' => $encoded]) }}"
+                            @foreach($supportDocs as $i => $docPath)
+                                @if($docPath)
+                                <small>Supporting Doc {{ $i + 1 }}: <a href="{{ route('file.view', ['encoded' => base64_encode($docPath)]) }}" target="_blank">View</a></small><br>
+                                @endif
+                            @endforeach
                                     target="_blank">View Supporting Docs</a></small>
                         @endif
                     </div>
@@ -684,7 +696,7 @@
                     @endphp
 
                     <!-- Add before closing </form> -->
-                    @if ($currentSession !== 'Autumn 2025')
+                    @if ($currentSession !== 'Autumn 2025' && $isOfflinePayment)
                         <div class="row" style="margin-top: 25px;">
                             <div class="col-md-6">
                                 <div style="display: flex; align-items: center; margin-bottom: 8px;">
@@ -714,6 +726,52 @@
                                             target="_blank">View Receipt</a></small>
                                 @endif
                             </div>
+                        </div>
+                    @endif
+
+                    {{-- Result Sheet — Practical Carry-Forward --}}
+                    @php
+                        $cfAddons = collect((array) ($request->practical_endorsement_addons ?? []))
+                            ->filter(fn($a) => is_array($a) && (($a['nea_choice'] ?? '') === 'carry_forward'));
+                        $sheetPaths = (array) ($request->result_sheet_paths ?? []);
+                    @endphp
+                    @if ($cfAddons->isNotEmpty())
+                        <div class="col-12 mt-3"
+                             style="margin-bottom: 25px; padding: 14px; border: 1px solid #b0e0e6; border-radius: 6px; background: #f4fbff;">
+                            <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                                <i class="fas fa-file-export" style="color: #2980b9; margin-right: 10px; font-size: 1.2rem;"></i>
+                                <label style="font-weight: 600; color: #2c3e50;">Practical Carry-Forward — Result Sheet</label>
+                                @if ($request->result_sheet_pending)
+                                    <span style="margin-left: 10px; background: #e67e22; color: #fff; font-size: 11px; padding: 3px 9px; border-radius: 10px; font-weight: 600;">Result sheet awaited (candidate will email)</span>
+                                @else
+                                    <span style="margin-left: 10px; background: #27ae60; color: #fff; font-size: 11px; padding: 3px 9px; border-radius: 10px; font-weight: 600;">Received</span>
+                                @endif
+                            </div>
+                            @if (!empty($sheetPaths))
+                                <div style="margin-bottom: 8px;">
+                                    @foreach ($sheetPaths as $i => $path)
+                                        <small>Sheet {{ $i + 1 }}: <a href="{{ route('file.view', ['encoded' => base64_encode($path)]) }}" target="_blank">View</a></small><br>
+                                    @endforeach
+                                </div>
+                            @endif
+                            @if ($request->result_sheet_pending)
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label style="font-weight: 600; font-size: 13px;">Upload received result sheet</label>
+                                        <input type="file" class="form-control" name="result_sheet_staff_upload[]" multiple
+                                               accept=".pdf,.jpg,.jpeg,.png"
+                                               style="width: 100%; padding: 10px; border: 1px solid #b0e0e6; border-radius: 4px; background: #fff;">
+                                    </div>
+                                    <div class="col-md-6" style="display: flex; align-items: center;">
+                                        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+                                            <input type="checkbox" name="result_sheet_received" value="1"
+                                                   style="width: 16px; height: 16px; accent-color: #2980b9;">
+                                            <span><strong>Result sheet received</strong> (in person / by email — no upload needed)</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <small style="color: #e67e22;">Approval is blocked until the sheet is uploaded or marked received.</small>
+                            @endif
                         </div>
                     @endif
 
@@ -1022,8 +1080,8 @@
                 if (amountReceived) amountReceived.style.borderColor = '';
                 if (receiptUpload) receiptUpload.style.borderColor = '';
 
-                // Validate only if session is not Autumn 2025
-                @if ($currentSession !== 'Autumn 2025')
+                // Validate only if session is not Autumn 2025 AND offline payment
+                @if ($currentSession !== 'Autumn 2025' && $isOfflinePayment)
                     if (!amountReceived?.value) {
                         amountReceived.style.borderColor = 'red';
                         missingFields.push('Amount Received');

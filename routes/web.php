@@ -57,6 +57,7 @@ Route::get('/help', [App\Http\Controllers\HomeController::class, 'help'])->name(
 Route::get('/view-request/{id}', [App\Http\Controllers\HomeController::class, 'viewRequest'])->name('viewRequest');
 Route::get('/view-request-studentReq/{id}', [App\Http\Controllers\HomeController::class, 'viewRequestStu'])->name('viewRequest');
 Route::post('student-requests/send-exam-registration-email', [App\Http\Controllers\HomeController::class, 'sendExamRegistrationEmail'])->name('student-requests.send-exam-registration-email');
+Route::post('/student-requests/{id}/mark-paid', [App\Http\Controllers\HomeController::class, 'markOfflinePaymentAsPaid'])->name('student-requests.mark-paid');
 
 
 Route::get('/migrate-student/{student_id}', [App\Http\Controllers\HomeController::class, 'migrateStudent'])->name('migrateStudent');
@@ -194,6 +195,42 @@ Route::delete('/referrals/{id}',  [App\Http\Controllers\ReferralController::clas
 
 // ── Referral Report ─────────────────────────────────────────────────────────
 Route::get('/referral-report',    [App\Http\Controllers\ReferralController::class, 'report'])->name('referrals.report');
+
+// One-off cleanup of the subjects table (Art AQA A-Level, Geography, Film Studies, Music)
+Route::get('/clean-subjects',     [App\Http\Controllers\ReferralController::class, 'cleanSubjects'])->name('subjects.clean');
+
+// One-off: fix AQA A-Level and AS-Level amounts in offered_subjects
+Route::get('/fix-aqa-amounts',      [App\Http\Controllers\ReferralController::class, 'fixAqaAmounts'])->name('subjects.fix-aqa-amounts');
+
+// One-off: fix AQA GCSE amounts in offered_subjects
+Route::get('/fix-aqa-gcse-amounts', [App\Http\Controllers\ReferralController::class, 'fixAqaGcseAmounts'])->name('subjects.fix-aqa-gcse-amounts');
+
+// One-off: fix Cambridge OCR GCE amounts in offered_subjects
+Route::get('/fix-ocr-gce-amounts',  [App\Http\Controllers\ReferralController::class, 'fixOcrGceAmounts'])->name('subjects.fix-ocr-gce-amounts');
+
+// One-off: fix Pearson A Level amounts in offered_subjects
+Route::get('/fix-pearson-alevel-amounts', [App\Http\Controllers\ReferralController::class, 'fixPearsonAlevelAmounts'])->name('subjects.fix-pearson-alevel-amounts');
+
+
+
+
+// One-off: run tier/nea_type migrations on live
+Route::get('/run-tier-nea-migrations', [App\Http\Controllers\ReferralController::class, 'runTierNeaMigrations'])->name('migrations.tier-nea');
+
+// One-off: fix WJEC/EDUQAS GCSE amounts in offered_subjects
+Route::get('/fix-wjec-gcse-amounts',      [App\Http\Controllers\ReferralController::class, 'fixWjecGcseAmounts'])->name('subjects.fix-wjec-gcse-amounts');
+
+// One-off: fix Pearson AEA / AS Level / GCSE / International GCSE amounts in offered_subjects
+Route::get('/fix-pearson-rest-amounts',   [App\Http\Controllers\ReferralController::class, 'fixPearsonRestAmounts'])->name('subjects.fix-pearson-rest-amounts');
+
+// One-off: fix CIE GCE O Level amounts in offered_subjects
+Route::get('/fix-cie-olevel-amounts', [App\Http\Controllers\ReferralController::class, 'fixCieOlevelAmounts'])->name('subjects.fix-cie-olevel-amounts');
+
+// One-off: fix Cambridge OCR GCSE (9-1) amounts in offered_subjects
+Route::get('/fix-ocr-gcse-amounts', [App\Http\Controllers\ReferralController::class, 'fixOcrGcseAmounts'])->name('subjects.fix-ocr-gcse-amounts');
+
+// One-off: fix Cambridge OCR L3 Certificate amounts in offered_subjects
+Route::get('/fix-ocr-l3-amounts',   [App\Http\Controllers\ReferralController::class, 'fixOcrL3Amounts'])->name('subjects.fix-ocr-l3-amounts');
 
 // customLogin
 Route::post('/update-session', function (Request $request) {
@@ -427,13 +464,21 @@ Route::post('/tools/merge-columns', function (Illuminate\Http\Request $request) 
 });
 Route::get('/admin/offered-subjects', [App\Http\Controllers\HomeController::class, 'viewOfferedSubjects'])->name('admin.offered-subjects');
 Route::patch('/admin/offered-subjects/{id}/amount', [App\Http\Controllers\HomeController::class, 'updateOfferedSubjectAmount'])->name('admin.offered-subjects.amount');
+Route::patch('/admin/offered-subjects/{id}/flags', [App\Http\Controllers\HomeController::class, 'updateOfferedSubjectFlags'])->name('admin.offered-subjects.flags');
 Route::post('/admin/offered-subjects', [App\Http\Controllers\HomeController::class, 'storeOfferedSubject'])->name('admin.offered-subjects.store');
 Route::post('/admin/offered-subjects/{id}/update', [App\Http\Controllers\HomeController::class, 'updateOfferedSubject'])->name('admin.offered-subjects.update');
 Route::delete('/admin/offered-subjects/{id}', [App\Http\Controllers\HomeController::class, 'destroyOfferedSubject'])->name('admin.offered-subjects.destroy');
 
+// ── Subject & Fees (combined module) ─────────────────────────────────────────
+Route::get('/admin/subjects-fees', [App\Http\Controllers\HomeController::class, 'viewSubjectsFees'])->name('admin.subjects-fees');
+Route::delete('/admin/subjects-fees/bulk-delete', [App\Http\Controllers\HomeController::class, 'bulkDeleteSubjects'])->name('admin.subjects-fees.bulk-delete');
+
 // ── Add-on Fees ──────────────────────────────────────────────────────────────
 Route::get('/admin/addon-fees',          [App\Http\Controllers\HomeController::class, 'viewAddonFees'])->name('admin.addon-fees');
 Route::patch('/admin/addon-fees/{id}',   [App\Http\Controllers\HomeController::class, 'updateAddonFee'])->name('admin.addon-fees.update');
+
+// ── NEA Notifications ────────────────────────────────────────────────────────
+Route::get('/nea-notifications', [App\Http\Controllers\HomeController::class, 'neaNotifications'])->name('nea.notifications');
 
 Route::get('/public-page', [App\Http\Controllers\PublicController::class, 'showPublicPage'])->name('public.page');
 Route::post('/submit-student', [App\Http\Controllers\PublicController::class, 'submitStudent'])->name('submitStudent');
@@ -458,6 +503,9 @@ Route::post('/send-important-message', [App\Http\Controllers\PublicController::c
 Route::get('/keep-alive', function () {
     return response()->json(['status' => 'alive']);
 })->middleware('web');
+
+// ── Run specific pending migrations ─────────────────────────────────────────
+Route::get('/run-pending-migrations', [App\Http\Controllers\SubjectsController::class, 'runPendingMigrations']);
 
 // ── GCSE Crash Course Flyer ─────────────────────────────────────────────────
 Route::get('/marketing/crash-course-flyer', [App\Http\Controllers\PublicController::class, 'showCrashCourseFlyer'])->name('marketing.flyer.show');
@@ -1212,14 +1260,32 @@ Route::get('/add-dummy-candidate', function () {
 
 
 Route::get('/runvv-migration', function () {
-    try {
-        Artisan::call('migrate', [
-            '--path' => 'database/migrations/2026_09_11_114835_add_cc_email_to_student_details_table.php',
-            '--force' => true,
-        ]);
+    $migrations = [
         
-        return 'Migration executed successfully: ' . Artisan::output();
-    } catch (\Exception $e) {
-        return 'Migration failed: ' . $e->getMessage();
+        'database/migrations/2026_12_09_150000_create_stripe_webhook_logs_table.php',
+    ];
+
+    $output = [];
+
+    foreach ($migrations as $path) {
+        try {
+            Artisan::call('migrate', [
+                '--path'  => $path,
+                '--force' => true,
+            ]);
+            $output[] = basename($path) . ': ' . (trim(Artisan::output()) ?: 'done');
+        } catch (\Exception $e) {
+            $output[] = basename($path) . ': FAILED — ' . $e->getMessage();
+        }
     }
+
+    return response(implode("\n", $output), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
 });
+
+// ── Stripe payment diagnostics ───────────────────────────────────────────────
+Route::get('/debug/exam-bookings', [App\Http\Controllers\PaymentDiagnosticsController::class, 'examBookings'])
+    ->middleware('auth')
+    ->name('payments.exam-bookings');
+Route::get('/debug/webhook-logs', [App\Http\Controllers\PaymentDiagnosticsController::class, 'webhookLogs'])
+    ->middleware('auth')
+    ->name('payments.webhook-logs');

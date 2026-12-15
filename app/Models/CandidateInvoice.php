@@ -17,6 +17,9 @@ class CandidateInvoice extends Model
         'subjects',
         'total_fee',
         'payment_deadline',
+        'invoice_status',
+        'paid_at',
+        'marked_paid_by',
     ];
 
     protected $casts = [

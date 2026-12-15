@@ -117,11 +117,13 @@
                                             <td
                                                 style="padding: 10px 15px; vertical-align: middle; font-size: 0.85rem; border-bottom: 1px solid #dee2e6; zoom: 0.7;">
                                                 @php
+                                                    $supportDocsParsed = is_array($student->supporting_documents_path)
+                                                        ? $student->supporting_documents_path
+                                                        : (json_decode($student->supporting_documents_path ?? '', true) ?? ($student->supporting_documents_path ? [$student->supporting_documents_path] : null));
                                                     $documents = [
                                                         'Photo' => $student->photo_path ?? null,
                                                         'ID Document' => $student->id_document_path ?? null,
-                                                        'Supporting Documents' =>
-                                                            $student->supporting_documents_path ?? null,
+                                                        'Supporting Documents' => $supportDocsParsed,
                                                         'Additional Docs' => $student->additional_docs_paths ?? [],
                                                     ];
                                                     $allEmpty = collect($documents)->every(function ($doc) {

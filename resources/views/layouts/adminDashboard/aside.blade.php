@@ -118,7 +118,7 @@
         @endif
 
         <!-- Payments Menu -->
-        @if(isset($pagePermissions['create_payment']) || isset($pagePermissions['view_payments']))
+        @if(collect(['create_payment', 'view_payments', 'exam_bookings', 'webhook_logs'])->contains(fn($key) => ($pagePermissions[$key] ?? null) === 'on'))
             <a href="#" class="menu-item">
                 <div class="menu-icon"><i class="fas fa-pound-sign" style="color: #4CAF50;"></i></div>
                 <div class="menu-text"><i style="font-size: 12px;">Payments</i></div>
@@ -135,6 +135,18 @@
                     <a href="{{ url('view-payments') }}" class="submenu-item {{ request()->is('view-payments') ? 'active' : '' }}">
                         <div class="submenu-icon"><i class="fas fa-receipt" style="color: #2196F3;"></i></div>
                         <i style="font-size: 12px;">View Payments</i>
+                    </a>
+                @endif
+                @if(isset($pagePermissions['exam_bookings']) && $pagePermissions['exam_bookings'] === 'on')
+                    <a href="{{ url('debug/exam-bookings') }}" class="submenu-item {{ request()->is('debug/exam-bookings') ? 'active' : '' }}">
+                        <div class="submenu-icon"><i class="fas fa-credit-card" style="color: #4CAF50;"></i></div>
+                        <i style="font-size: 12px;">Exam Bookings</i>
+                    </a>
+                @endif
+                @if(isset($pagePermissions['webhook_logs']) && $pagePermissions['webhook_logs'] === 'on')
+                    <a href="{{ url('debug/webhook-logs') }}" class="submenu-item {{ request()->is('debug/webhook-logs') ? 'active' : '' }}">
+                        <div class="submenu-icon"><i class="fas fa-plug" style="color: #1976D2;"></i></div>
+                        <i style="font-size: 12px;">Webhook Logs</i>
                     </a>
                 @endif
             </div>
@@ -168,6 +180,14 @@
             <a href="{{ url('referrals') }}" class="menu-item {{ request()->is('referrals') ? 'active' : '' }}">
                 <div class="menu-icon"><i class="fas fa-share-alt" style="color: #E91E63;"></i></div>
                 <div class="menu-text"><i style="font-size: 12px;">Referrals</i></div>
+            </a>
+        @endif
+
+        <!-- Offered Subjects & Fees Menu -->
+        @if(isset($pagePermissions['subject_fees']) && $pagePermissions['subject_fees'] === 'on')
+            <a href="{{ url('admin/subjects-fees') }}" class="menu-item {{ request()->is('admin/subjects-fees') ? 'active' : '' }}">
+                <div class="menu-icon"><i class="fas fa-layer-group" style="color: #1976D2;"></i></div>
+                <div class="menu-text"><i style="font-size: 12px;">Offered Subjects &amp; Fees</i></div>
             </a>
         @endif
 
@@ -327,13 +347,22 @@
             <div class="menu-arrow"><i class="fas fa-angle-right" style="color: #FF69B4;"></i></div>
         </a>
         <div class="submenu">
-            <a href="{{ url('admin/offered-subjects') }}" class="submenu-item {{ request()->is('admin/offered-subjects') ? 'active' : '' }}">
-                <div class="submenu-icon"><i class="fas fa-book-open" style="color: #1976D2;"></i></div>
-                <i style="font-size: 12px;">Offered Subjects</i>
-            </a>
             <a href="{{ url('admin/addon-fees') }}" class="submenu-item {{ request()->is('admin/addon-fees') ? 'active' : '' }}">
                 <div class="submenu-icon"><i class="fas fa-tag" style="color: #F87A14;"></i></div>
                 <i style="font-size: 12px;">Mock Exam Fees</i>
+            </a>
+            @php $neaSidebarCount = \App\Http\Controllers\HomeController::pendingNEACount(); @endphp
+            <a href="{{ url('nea-notifications') }}" class="submenu-item {{ request()->is('nea-notifications') ? 'active' : '' }}"
+               style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="display:flex;align-items:center;">
+                    <div class="submenu-icon"><i class="fas fa-flask" style="color: #1976D2;"></i></div>
+                    <i style="font-size: 12px;">NEA Requests</i>
+                </span>
+                @if($neaSidebarCount > 0)
+                    <span style="background:#ff4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:800;font-style:normal;">
+                        {{ $neaSidebarCount }}
+                    </span>
+                @endif
             </a>
         </div>
         @endif

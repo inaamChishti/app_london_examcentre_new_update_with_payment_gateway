@@ -9,6 +9,9 @@ class StudentRequest extends Model
 {
     use HasFactory;
     protected $fillable = [
+        'registration_reference',
+        'offline_payment',
+        'payment_slip_path',
         'current_domain',
         'surname',
         'first_name',
@@ -18,13 +21,16 @@ class StudentRequest extends Model
         'address_line2',
         'postcode',
         'uci_number',
+        'previously_taken_uk_exams',
         'contact_number',
         'email',
         'emergency_contact',
         'uln',
         'medical_condition',
+        'medical_condition_select',
         'access_arrangement',
         'access_arrangement_explanation',
+        'access_arrangement_types',
         'practical_endorsement',
         'course_work',
         'course_work_uci',
@@ -36,6 +42,7 @@ class StudentRequest extends Model
         'history_paper2',
         'tire',
         'nea',
+        'nea_type',
         'photo_path',
         'id_document_path',
         'supporting_documents_path',
@@ -47,6 +54,13 @@ class StudentRequest extends Model
         'need_predicted_grades',
         'need_mock_exams',
         'mock_exam_addons',
+        'practical_endorsement_addons',
+        'predicted_grades_addons',
+        'result_sheet_paths',
+        'result_sheet_pending',
+        'result_sheet_email_confirmed',
+        'details_confirmed',
+        'terms_accepted',
     ];
 
     protected $casts = [
@@ -58,13 +72,33 @@ class StudentRequest extends Model
         'history_paper2' => 'array',
         'tire' => 'array',
         'nea' => 'array',
+        'nea_type' => 'array',
         'additional_docs_paths' => 'array',
         'access_arrangement' => 'boolean',
-        'mock_exam_addons'   => 'array',
+        'access_arrangement_types' => 'array',
+        'details_confirmed' => 'boolean',
+        'terms_accepted' => 'boolean',
+        'offline_payment' => 'boolean',
+        'mock_exam_addons'              => 'array',
+        'practical_endorsement_addons'  => 'array',
+        'predicted_grades_addons'       => 'array',
+        'result_sheet_paths'            => 'array',
+        'result_sheet_pending'          => 'boolean',
+        'result_sheet_email_confirmed'  => 'boolean',
     ];
 
     public function studentDetail()
     {
         return $this->hasOne(StudentDetail::class, 'student_request_id');
+    }
+
+    public function bookings()
+    {
+        return $this->hasMany(ExamBooking::class, 'student_request_id');
+    }
+
+    public function latestBooking()
+    {
+        return $this->hasOne(ExamBooking::class, 'student_request_id')->latestOfMany();
     }
 }

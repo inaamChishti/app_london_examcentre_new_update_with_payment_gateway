@@ -48,6 +48,8 @@
             // Management Section > Payments
             'create_payment', // Management > Payments > Create Payment
             'view_payments', // Management > Payments > View Payments
+            'exam_bookings', // Management > Payments > Exam Bookings
+            'webhook_logs', // Management > Payments > Webhook Logs
 
             // Management Section > Session
             'add_session', // Management > Session > Add Session
@@ -82,7 +84,10 @@
             // 'help', // Settings > Help
 
             // Admin Operations Section
-            'admin_operations', // Admin Operations > Offered Subjects, Mock Exam Fees
+            'admin_operations', // Admin Operations > Mock Exam Fees, NEA Requests
+
+            // Offered Subjects & Fees (combined module)
+            'subject_fees', // Offered Subjects & Fees > subjects filter/add/remove + prices + mock exam fees
         ] as $name)
                                     <div class="col">
                                         <div class="card h-100">
@@ -90,7 +95,11 @@
                                                 class="card-body d-flex flex-column align-items-center justify-content-center p-3">
                                                 <label for="{{ $name }}" class="form-label text-center mb-2"
                                                     style="color: #00000;">
-                                                    {{ ucwords(str_replace('_', ' ', $name)) }}
+                                                    {{ [
+                                                        'subject_fees' => 'Offered Subjects & Fees',
+                                                        'exam_bookings' => 'Exam Bookings',
+                                                        'webhook_logs' => 'Webhook Logs',
+                                                    ][$name] ?? ucwords(str_replace('_', ' ', $name)) }}
                                                 </label>
                                                 <div class="form-check form-switch">
                                                     <input class="form-check-input" type="checkbox"

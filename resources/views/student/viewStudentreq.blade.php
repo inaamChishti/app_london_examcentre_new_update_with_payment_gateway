@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('content')
     <div class="container-fluid py-4">
@@ -150,6 +150,10 @@
                                                 </h5>
                                             </div>
                                             <div class="card-body">
+                                                <p class="text-muted mb-1" style="font-size:0.8rem;">Medical Condition (Yes/No):</p>
+                                                <p class="{{ !empty($request->medical_condition_select) ? 'text-dark' : 'text-muted' }}">
+                                                    {{ $request->medical_condition_select ? ucfirst($request->medical_condition_select) : 'Not specified' }}
+                                                </p>
                                                 <p
                                                     class="{{ isset($request->medical_condition) && !empty($request->medical_condition) ? 'text-dark' : 'text-muted' }}">
                                                     {{ isset($request->medical_condition) && !empty($request->medical_condition) ? $request->medical_condition : 'No medical conditions reported' }}
@@ -163,6 +167,10 @@
                                                         </h6>
                                                         <p>{{ isset($request->access_arrangement_explanation) ? $request->access_arrangement_explanation : 'No details provided' }}
                                                         </p>
+                                                        @if(!empty($request->access_arrangement_types))
+                                                            <p class="text-muted mb-1" style="font-size:0.8rem;">Types:</p>
+                                                            <p class="text-dark">{{ is_array($request->access_arrangement_types) ? implode(', ', $request->access_arrangement_types) : $request->access_arrangement_types }}</p>
+                                                        @endif
                                                     </div>
                                                 @endif
                                             </div>
@@ -185,6 +193,9 @@
                                                         <p class="mb-0"><strong>UCI Number</strong></p>
                                                         <p class="mb-0 font-monospace">
                                                             {{ isset($request->uci_number) ? $request->uci_number : 'N/A' }}
+                                                        </p>
+                                                        <p class="mb-0 mt-1"><strong>Previously Taken UK Exams:</strong>
+                                                            {{ isset($request->previously_taken_uk_exams) ? ucfirst($request->previously_taken_uk_exams) : 'N/A' }}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -316,9 +327,18 @@
                                             @if (isset($request->supporting_documents_path) && !empty($request->supporting_documents_path))
                                                 <div class="mb-3">
                                                     <h6><i class="fas fa-file-pdf me-2" style="color: #dc3545;"></i>Supporting Documents</h6>
-                                                    <a href="{{ asset($request->supporting_documents_path) }}" target="_blank" class="btn btn-sm btn-outline-info">
-                                                        <i class="fas fa-eye me-1" style="color: #17a2b8;"></i>View
-                                                    </a>
+                                                    @php
+                                                        $supportDocsReq = is_array($request->supporting_documents_path)
+                                                            ? $request->supporting_documents_path
+                                                            : (json_decode($request->supporting_documents_path, true) ?? [$request->supporting_documents_path]);
+                                                    @endphp
+                                                    @foreach($supportDocsReq as $i => $docPath)
+                                                        @if($docPath)
+                                                        <a href="{{ asset($docPath) }}" target="_blank" class="btn btn-sm btn-outline-info me-1 mb-1">
+                                                            <i class="fas fa-eye me-1" style="color: #17a2b8;"></i>Doc {{ $i + 1 }}
+                                                        </a>
+                                                        @endif
+                                                    @endforeach
                                                 </div>
                                             @endif
 
@@ -405,17 +425,19 @@
 
                                                 @if (isset($request->supporting_documents_path) && !empty($request->supporting_documents_path))
                                                     <div class="mb-3">
-                                                        <h6><i class="fas fa-file-pdf me-2"
-                                                                style="color: #dc3545;"></i>Supporting Documents</h6>
+                                                        <h6><i class="fas fa-file-pdf me-2" style="color: #dc3545;"></i>Supporting Documents</h6>
                                                         @php
-                                                            $encoded = base64_encode(
-                                                                $request->supporting_documents_path,
-                                                            );
+                                                            $supportDocsReq2 = is_array($request->supporting_documents_path)
+                                                                ? $request->supporting_documents_path
+                                                                : (json_decode($request->supporting_documents_path, true) ?? [$request->supporting_documents_path]);
                                                         @endphp
-                                                        <a href="{{ route('file.view', ['encoded' => $encoded]) }}"
-                                                            target="_blank" class="btn btn-sm btn-outline-info">
-                                                            <i class="fas fa-eye me-1" style="color: #17a2b8;"></i>View
-                                                        </a>
+                                                        @foreach($supportDocsReq2 as $i => $docPath)
+                                                            @if($docPath)
+                                                            <a href="{{ route('file.view', ['encoded' => base64_encode($docPath)]) }}" target="_blank" class="btn btn-sm btn-outline-info me-1 mb-1">
+                                                                <i class="fas fa-eye me-1" style="color: #17a2b8;"></i>Doc {{ $i + 1 }}
+                                                            </a>
+                                                            @endif
+                                                        @endforeach
                                                     </div>
                                                 @endif
 
@@ -505,6 +527,16 @@
                                                 <div class="mb-3">
                                                     <h6><i class="fas fa-pencil-alt me-2" style="color: #16a085;"></i>Mock Exams</h6>
                                                     <p>{{ isset($request->need_mock_exams) && !empty($request->need_mock_exams) ? $request->need_mock_exams : 'N/A' }}</p>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <h6><i class="fas fa-check-circle me-2" style="color: #27ae60;"></i>Details Confirmed</h6>
+                                                    <p>{{ isset($request->details_confirmed) && $request->details_confirmed ? 'Yes' : 'No' }}</p>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <h6><i class="fas fa-file-signature me-2" style="color: #e67e22;"></i>Terms Accepted</h6>
+                                                    <p>{{ isset($request->terms_accepted) && $request->terms_accepted ? 'Yes' : 'No' }}</p>
                                                 </div>
                                             </div>
                                         </div>

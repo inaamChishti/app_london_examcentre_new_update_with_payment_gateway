@@ -166,6 +166,17 @@
                     </div>
 
                     <div>
+                        <label style="font-weight:600; color:#2c3e50; font-size:0.85rem; display:block; margin-bottom:5px;">Previously Taken UK Exams?</label>
+                        <select name="previously_taken_uk_exams"
+                               style="width:100%; padding:10px 12px; border:1px solid #b0e0e6;
+                               border-radius:5px; background:#f0f8ff; font-size:0.88rem; box-sizing:border-box;">
+                            <option value="no" {{ old('previously_taken_uk_exams', $student->previously_taken_uk_exams ?? 'no') == 'no' ? 'selected' : '' }}>No</option>
+                            <option value="yes" {{ old('previously_taken_uk_exams', $student->previously_taken_uk_exams ?? 'no') == 'yes' ? 'selected' : '' }}>Yes</option>
+                            <option value="unsure" {{ old('previously_taken_uk_exams', $student->previously_taken_uk_exams ?? 'no') == 'unsure' ? 'selected' : '' }}>Not sure</option>
+                        </select>
+                    </div>
+
+                    <div>
                         <label style="font-weight:600; color:#2c3e50; font-size:0.85rem; display:block; margin-bottom:5px;">Exam Session</label>
                         <input type="text" name="exam_session" value="{{ old('exam_session', $student->exam_session) }}"
                                style="width:100%; padding:10px 12px; border:1px solid #b0e0e6;
@@ -182,7 +193,15 @@
                 </h6>
 
                 <div style="margin-bottom: 15px;">
-                    <label style="font-weight:600; color:#2c3e50; font-size:0.85rem; display:block; margin-bottom:5px;">Medical Condition</label>
+                    <label style="font-weight:600; color:#2c3e50; font-size:0.85rem; display:block; margin-bottom:5px;">Medical Condition (Yes/No)</label>
+                    <select name="medical_condition_select"
+                            style="width:100%; padding:10px 12px; border:1px solid #b0e0e6;
+                            border-radius:5px; background:#f0f8ff; font-size:0.88rem; margin-bottom:10px;">
+                        <option value="">-- Select --</option>
+                        <option value="yes" {{ old('medical_condition_select', $student->medical_condition_select) == 'yes' ? 'selected' : '' }}>Yes</option>
+                        <option value="no"  {{ old('medical_condition_select', $student->medical_condition_select) == 'no'  ? 'selected' : '' }}>No</option>
+                    </select>
+                    <label style="font-weight:600; color:#2c3e50; font-size:0.85rem; display:block; margin-bottom:5px;">Medical Condition Details</label>
                     <textarea name="medical_condition" rows="3"
                               style="width:100%; padding:10px 12px; border:1px solid #b0e0e6;
                               border-radius:5px; background:#f0f8ff; font-size:0.88rem; box-sizing:border-box; resize:vertical;">{{ old('medical_condition', $student->medical_condition) }}</textarea>
@@ -236,6 +255,28 @@
 
                 </div>
 
+                {{-- Declarations --}}
+                <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:18px; margin-top:15px;">
+                    <div>
+                        <label style="font-weight:600; color:#2c3e50; font-size:0.85rem; display:block; margin-bottom:5px;">Details Confirmed</label>
+                        <select name="details_confirmed"
+                                style="width:100%; padding:10px 12px; border:1px solid #b0e0e6;
+                                border-radius:5px; background:#f0f8ff; font-size:0.88rem;">
+                            <option value="0" {{ old('details_confirmed', $student->details_confirmed ?? 0) == '0' ? 'selected' : '' }}>No</option>
+                            <option value="1" {{ old('details_confirmed', $student->details_confirmed ?? 0) == '1' ? 'selected' : '' }}>Yes</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-weight:600; color:#2c3e50; font-size:0.85rem; display:block; margin-bottom:5px;">Terms Accepted</label>
+                        <select name="terms_accepted"
+                                style="width:100%; padding:10px 12px; border:1px solid #b0e0e6;
+                                border-radius:5px; background:#f0f8ff; font-size:0.88rem;">
+                            <option value="0" {{ old('terms_accepted', $student->terms_accepted ?? 0) == '0' ? 'selected' : '' }}>No</option>
+                            <option value="1" {{ old('terms_accepted', $student->terms_accepted ?? 0) == '1' ? 'selected' : '' }}>Yes</option>
+                        </select>
+                    </div>
+                </div>
+
                 <div id="accessExplanationWrap"
                      style="margin-top: 15px; display: {{ $student->access_arrangement ? 'block' : 'none' }};">
                     <label style="font-weight:600; color:#2c3e50; font-size:0.85rem; display:block; margin-bottom:5px;">
@@ -244,6 +285,20 @@
                     <textarea name="access_arrangement_explanation" rows="3"
                               style="width:100%; padding:10px 12px; border:1px solid #b0e0e6;
                               border-radius:5px; background:#f0f8ff; font-size:0.88rem; box-sizing:border-box; resize:vertical;">{{ old('access_arrangement_explanation', $student->access_arrangement_explanation) }}</textarea>
+                    @php
+                        $aaTypes = old('access_arrangement_types', $student->access_arrangement_types ?? []);
+                        $aaTypes = is_array($aaTypes) ? $aaTypes : (json_decode($aaTypes, true) ?? []);
+                        $aaTypeOptions = ['25% extra time','Reader','Scribe','Word processor','Prompter','Rest breaks','Modified paper','Practical assistant','Other'];
+                    @endphp
+                    <label style="font-weight:600; color:#2c3e50; font-size:0.85rem; display:block; margin:10px 0 5px;">Access Arrangement Types</label>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        @foreach($aaTypeOptions as $opt)
+                            <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.82rem;">
+                                <input type="checkbox" name="access_arrangement_types[]" value="{{ $opt }}"
+                                    {{ in_array($opt, $aaTypes) ? 'checked' : '' }}> {{ $opt }}
+                            </label>
+                        @endforeach
+                    </div>
                 </div>
             </div>
 

@@ -5,6 +5,10 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\{OfferedSubject, Result, Layout, Session, User, Subjects, StudentRequest, StudentDetail, Payment, AccessPermission, CandidateAndUciNumber, SeatingArrangement};
+use App\Models\CandidateInvoice;
+use App\Models\ExamBooking;
+use App\Models\AddonFee;
+use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -60,7 +64,7 @@ class PublicController extends Controller
         $activeSession = Session::where('session_name', 'Summer 2027')->first();
 
         // Fetch subjects data for Summer 2027
-        $subjectsData = OfferedSubject::select('examboard as examBoard', 'qualification as courseType', 'description as subjectName', 'code as subjectCode', 'session', 'amount')
+        $subjectsData = OfferedSubject::select('examboard as examBoard', 'qualification as courseType', 'description as subjectName', 'code as subjectCode', 'session', 'amount', 'has_tier', 'nea_type')
             ->whereIn('session', ['Summer 2027'])
             ->orderBy('examboard')
             ->orderBy('qualification')
@@ -81,11 +85,19 @@ class PublicController extends Controller
         // Mock exam fee map keyed by qualification group: {GCSE: 140, IGCSE: 140, AS: 160, 'A-Level': 310}
         $mockExamFeeMap = \App\Models\AddonFee::mockExamFeeMap();
 
+        // Practical fee map keyed by qualification group: {GCSE: 499, IGCSE: 499, 'A-Level': 899, 'A-Level-AQA-Physics': 1200}
+        $practicalFeeMap = \App\Models\AddonFee::practicalFeeMap();
+
+        // Predicted grades & UCAS reference fee map keyed by qualification group
+        $predictedGradesFeeMap = \App\Models\AddonFee::predictedGradesFeeMap();
+
         $data = [
             'sessions' => $sessions,
             'activeSession' => $activeSession,
             'optionCodesMap' => $optionCodesMap,
             'mockExamFeeMap' => $mockExamFeeMap,
+            'practicalFeeMap' => $practicalFeeMap,
+            'predictedGradesFeeMap' => $predictedGradesFeeMap,
             'subjectsBySession' => $subjectsData->map(function ($sessionSubjects) {
                 return [
                     'boards' => $sessionSubjects->pluck('examBoard')->unique()->values(),
@@ -96,9 +108,18 @@ class PublicController extends Controller
                     'subjectsByQualificationAndBoard' => $sessionSubjects->groupBy(['courseType', 'examBoard'])->map(function ($boards) {
                         return $boards->map(function ($subjects) {
                             return $subjects->mapWithKeys(function ($item) {
+                                // A-Level and AS-Level can never have tier — enforce here too
+                                $q = strtolower((string) ($item->courseType ?? ''));
+                                $hasTier = (bool) $item->has_tier;
+                                if (str_contains($q, 'a level') || str_contains($q, 'a-level') ||
+                                    str_contains($q, 'as level') || str_contains($q, 'as-level')) {
+                                    $hasTier = false;
+                                }
                                 return [$item->subjectName => [
-                                    'code' => $item->subjectCode,
-                                    'amount' => $item->amount,
+                                    'code'     => $item->subjectCode,
+                                    'amount'   => $item->amount,
+                                    'has_tier' => $hasTier,
+                                    'nea_type' => $item->nea_type ?? 'N/A',
                                 ]];
                             });
                         });
@@ -120,6 +141,250 @@ class PublicController extends Controller
         return view('student.addStudentPublic', $data);
     }
 
+    /**
+     * Handle offline payment (cash / bank transfer):
+     * 1. Store payment slip if uploaded
+     * 2. Calculate total server-side (same logic as Stripe path)
+     * 3. Create ExamBooking (pending_offline) + CandidateInvoice (unpaid)
+     * 4. Send invoice email to candidate + exams@londonexamcentre.co.uk
+     * 5. Return manual_review-style JSON (no Stripe redirect)
+     */
+    private function handleOfflinePayment(StudentRequest $student, Request $request): \Illuminate\Http\JsonResponse
+    {
+        // ── 1. Store payment slip (optional) ─────────────────────────────────
+        $slipPath = null;
+        if ($request->hasFile('payment_slip')) {
+            $slip     = $request->file('payment_slip');
+            $slipName = 'payslip_' . time() . '.' . $slip->getClientOriginalExtension();
+            $slip->move(public_path('studentDocs'), $slipName);
+            $slipPath = 'studentDocs/' . $slipName;
+            $student->update(['payment_slip_path' => $slipPath]);
+        }
+
+        // ── 2. Calculate server-side total (mirror StripeCheckoutController logic) ──
+        $boards         = (array) $student->exam_board;
+        $qualifications = (array) $student->course_type;
+        $subjects       = (array) $student->subject_name;
+        $codes          = (array) $student->subject_code;
+        $count          = count($codes);
+        $totalPence     = 0;
+        $subjectLines   = []; // for the invoice email
+
+        for ($i = 0; $i < $count; $i++) {
+            $offering = OfferedSubject::where('session', $student->exam_session)
+                ->where('examboard', $boards[$i])
+                ->where('qualification', $qualifications[$i])
+                ->where('code', $codes[$i])
+                ->where('description', $subjects[$i])
+                ->first();
+            $price = ($offering && is_numeric($offering->amount) && (float) $offering->amount > 0)
+                ? (float) $offering->amount : 0.0;
+            $totalPence += (int) round($price * 100);
+            $subjectLines[] = ($boards[$i] ?? '') . ' — ' . ($qualifications[$i] ?? '') . ' — ' . ($subjects[$i] ?? '') . ' (' . ($codes[$i] ?? '') . ')';
+        }
+
+        // Add-ons
+        foreach ((array) ($student->mock_exam_addons ?? []) as $addon) {
+            if (!is_array($addon) || empty($addon)) continue;
+            $fee = AddonFee::mockExamFeeMap()[$addon['qualification_group'] ?? ''] ?? null;
+            if ($fee) { $totalPence += (int) round((float) $fee * 100); $subjectLines[] = 'Mock exam — ' . ($addon['subject_name'] ?? ''); }
+        }
+        foreach ((array) ($student->practical_endorsement_addons ?? []) as $addon) {
+            if (!is_array($addon) || empty($addon) || ($addon['nea_choice'] ?? '') !== 'frobel_nea') continue;
+            $fee = AddonFee::practicalFeeFor((string) ($addon['qualification_group'] ?? ''), (string) ($addon['exam_board'] ?? ''), (string) ($addon['subject_name'] ?? ''));
+            if ($fee) { $totalPence += (int) round((float) $fee * 100); $subjectLines[] = 'Practical endorsement — ' . ($addon['subject_name'] ?? ''); }
+        }
+        foreach ((array) ($student->predicted_grades_addons ?? []) as $addon) {
+            if (!is_array($addon) || empty($addon)) continue;
+            if (($addon['addon_type'] ?? '') === 'predicted_grades_flat') {
+                $totalPence += (int) round((float) ($addon['fee'] ?? 150.00) * 100);
+                $subjectLines[] = 'Predicted Grades & UCAS Reference (service fee)';
+            } else {
+                $fee = AddonFee::predictedGradesFeeMap()[$addon['qualification_group'] ?? ''] ?? null;
+                if ($fee) { $totalPence += (int) round((float) $fee * 100); $subjectLines[] = 'Predicted Grades & UCAS Ref — ' . ($addon['subject_name'] ?? ''); }
+            }
+        }
+
+        $totalGbp = $totalPence / 100;
+
+        // ── 3. Create ExamBooking (pending_offline) ───────────────────────────
+        $bookingRef = 'INV-' . strtoupper(Str::random(10));
+        ExamBooking::create([
+            'student_request_id' => $student->id,
+            'booking_reference'  => $bookingRef,
+            'amount_pence'       => $totalPence,
+            'currency'           => strtolower(config('services.stripe.currency', 'gbp')),
+            'payment_status'     => 'pending_offline',
+            'payment_method'     => 'bank_transfer',
+            'metadata'           => ['exam_session' => $student->exam_session],
+        ]);
+
+        // ── 4. Create CandidateInvoice (unpaid) ───────────────────────────────
+        $paymentDeadline = now()->addDays(7)->format('Y-m-d');
+        CandidateInvoice::create([
+            'request_id'       => $student->id,
+            'email'            => $student->email,
+            'candidate_name'   => $student->first_name . ' ' . $student->surname,
+            'subjects'         => $subjectLines,
+            'total_fee'        => $totalGbp,
+            'payment_deadline' => $paymentDeadline,
+            'invoice_status'   => 'unpaid',
+        ]);
+
+        // ── 5. Build & send invoice email ─────────────────────────────────────
+        $candidateName   = $student->first_name . ' ' . $student->surname;
+        $deadlineFormatted = now()->addDays(7)->format('d/m/Y');
+        $subjectsList    = '<ul style="margin:0;padding-left:20px;">';
+        foreach ($subjectLines as $line) {
+            $subjectsList .= '<li style="font-weight:bold;margin-bottom:4px;">' . htmlspecialchars($line) . '</li>';
+        }
+        $subjectsList .= '</ul>';
+
+        $invoiceStatusBadge = '<span style="display:inline-block;padding:4px 14px;background:#fdecea;color:#b02a37;font-weight:800;font-size:15px;border-radius:5px;border:1px solid #f5c2c7;letter-spacing:.5px;">UNPAID</span>';
+
+        $emailHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Exam Invoice</title></head>
+<body style="font-family:Arial,sans-serif;background:#f5f7fa;padding:20px;color:#333;">
+<div style="text-align:center;margin-bottom:20px;">
+  <img src="' . asset('images/LondonExamCentre.png') . '" alt="London Exam Centre" style="max-width:180px;">
+</div>
+<div style="background:#fff;padding:28px;border-radius:8px;box-shadow:0 0 10px rgba(0,0,0,.05);max-width:620px;margin:auto;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <h2 style="margin:0;color:#1e2a3a;">Exam Registration Invoice</h2>
+    ' . $invoiceStatusBadge . '
+  </div>
+  <p>Hi ' . htmlspecialchars($candidateName) . ',</p>
+  <p>Thank you for completing your exam registration. Your registration reference is <strong>' . $student->registration_reference . '</strong>.</p>
+  <p>You have chosen to pay by <strong>cash / bank transfer</strong>. Please find your invoice details below.</p>
+  <table style="width:100%;border-collapse:collapse;margin:16px 0;">
+    <tr style="background:#f8f9fa;">
+      <th style="text-align:left;padding:10px;border:1px solid #dee2e6;font-size:13px;">Item</th>
+    </tr>
+    <tr><td style="padding:10px;border:1px solid #dee2e6;">' . $subjectsList . '</td></tr>
+  </table>
+  <p style="font-size:16px;">Total amount due: <strong style="color:#1e2a3a;font-size:20px;">£' . number_format($totalGbp, 2) . '</strong></p>
+  <hr style="border:none;border-top:1px solid #e0e0e0;margin:18px 0;">
+  <p><strong>Bank Details</strong><br>
+  Barclays Bank<br>
+  Account Name: SAEIN LIMITED<br>
+  Account Number: 53047849<br>
+  Sort Code: 20-37-21</p>
+  <p><strong>Payment deadline: ' . $deadlineFormatted . '</strong></p>
+  <p><strong>Please note:</strong> Payments received after this date will be subject to a <strong>late fee</strong>.</p>
+  <p>Once you have made the transfer, please email a copy of your payment receipt to <a href="mailto:exams@londonexamcentre.co.uk">exams@londonexamcentre.co.uk</a> with your registration reference <strong>' . $student->registration_reference . '</strong>.</p>
+  <p style="color:#b02a37;font-weight:bold;">Without the payment receipt, we may not be able to locate your payment, and you could miss the exam.</p>
+  <p>Kind regards,<br>Exams Team<br>London Exam Centre</p>
+</div>
+<div style="text-align:center;font-size:12px;color:#777;margin-top:24px;">
+  140 Paul Street Stratford, London – E15 4FF<br>
+  <a href="mailto:exams@londonexamcentre.co.uk">exams@londonexamcentre.co.uk</a>
+</div>
+</body></html>';
+
+        try {
+            $logRecord = EmailLogHelper::log([
+                'candidate_name'  => $candidateName,
+                'email_address'   => $student->email,
+                'uci_number'      => $student->uci_number ?? null,
+                'subject_line'    => 'Exam Registration Invoice — ' . $student->registration_reference . ' [UNPAID]',
+                'message'         => $emailHtml,
+                'message_date'    => now(),
+                'session'         => $student->exam_session,
+                'sent_status'     => 'sent',
+                'tracking_token'  => EmailLogHelper::generateTrackingToken(),
+            ]);
+
+            Mail::html($emailHtml, function ($mail) use ($student, $bookingRef) {
+                // $mail->to([$student->email, 'exams@londonexamcentre.co.uk'])
+                $mail->to([$student->email, 'developer@biztechsols.com'])
+                
+                    ->subject('Exam Registration Invoice — ' . $student->registration_reference . ' [UNPAID]')
+                    ->from('exams@londonexamcentre.co.uk', 'London Exam Centre');
+            });
+        } catch (\Throwable $e) {
+            Log::error('Offline invoice email failed: ' . $e->getMessage());
+        }
+
+        return response()->json([
+            'manual_review'           => true,
+            'offline_invoice'         => true,
+            'registration_reference'  => $student->registration_reference,
+            'message'                 => 'Your registration has been saved and an invoice has been emailed to ' . $student->email . '. Please pay £' . number_format($totalGbp, 2) . ' by bank transfer before ' . $deadlineFormatted . '. Quote your reference ' . $student->registration_reference . ' with your payment.',
+        ]);
+    }
+
+    /**
+     * Generate a unique registration reference for the given exam session.
+     * Format: LEC-{yy}-{SERIES}-{0001}  e.g. LEC-27-SUM-0042
+     * Series code is derived from the session name (Summer → SUM, Autumn → AUT,
+     * November → NOV, January → JAN, fallback: first 3 letters of first word).
+     * The sequence is per session and the candidate is re-checked against the
+     * DB before insert (unique index is the final race-safety net).
+     */
+
+    /**
+     * Resolve the nea_type for each basket subject from the offered_subjects table.
+     *
+     * Returns a JSON-ready array parallel to exam_board[], subject_name[] etc.
+     * Values: 'N/A' | 'Coursework' | 'Speaking'
+     * The browser-submitted nea_type_input[] is intentionally ignored — we always
+     * re-fetch from the DB so the value cannot be tampered with client-side.
+     *
+     * @param  array       $boards
+     * @param  array       $qualifications
+     * @param  array       $codes
+     * @param  array       $subjects
+     * @param  string|null $session
+     * @return array
+     */
+    private function resolveNeaTypes(array $boards, array $qualifications, array $codes, array $subjects, ?string $session): array
+    {
+        $count   = count($boards);
+        $result  = [];
+
+        for ($i = 0; $i < $count; $i++) {
+            $offering = OfferedSubject::where('session',       $session)
+                ->where('examboard',     $boards[$i]        ?? '')
+                ->where('qualification', $qualifications[$i] ?? '')
+                ->where('code',          $codes[$i]         ?? '')
+                ->where('description',   $subjects[$i]      ?? '')
+                ->first();
+
+            $result[] = $offering ? ($offering->nea_type ?? 'N/A') : 'N/A';
+        }
+
+        return $result;
+    }
+    private function generateRegistrationReference(string $session): string
+    {
+        // ── Series code + 2-digit year from the session name ──
+        $name   = trim((string) $session);
+        $words  = preg_split('/\s+/', $name) ?: [];
+        $series = strtoupper(substr($words[0] ?? 'EXM', 0, 3));
+        $year   = '00';
+        foreach ($words as $w) {
+            if (preg_match('/\b(20\d{2})\b/', $w, $m)) { $year = substr($m[1], 2); break; }
+        }
+        if (preg_match('/\b(20\d{2})\b/', $name, $m)) $year = substr($m[1], 2);
+
+        $prefix = 'LEC-' . $year . '-' . $series;
+
+        // ── Next per-session sequence (padded, so max() string compare works) ──
+        $last = StudentRequest::where('exam_session', $session)
+            ->where('registration_reference', 'LIKE', $prefix . '-%')
+            ->max('registration_reference');
+
+        $seq = $last ? ((int) substr($last, strlen($prefix) + 1)) + 1 : 1;
+
+        // ── DB check: keep bumping until the reference is free ──
+        do {
+            $reference = $prefix . '-' . str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+            $exists = StudentRequest::where('registration_reference', $reference)->exists();
+            if ($exists) $seq++;
+        } while ($exists && $seq < 10000);
+
+        return $reference;
+    }
+
   public function submitStudent(Request $request)
     {
         // Validate the submitted basket against the server-side exam catalogue.
@@ -135,9 +400,21 @@ class PublicController extends Controller
             'subjectCode' => 'required|array|min:1',
             'subjectCode.*' => 'required|string|max:100',
             'tire' => 'required|array|min:1',
-            'tire.*' => 'required|in:N/A,Foundation Tier,Higher Tier',
+            'tire.*' => 'nullable|in:N/A,Foundation Tier,Higher Tier',
             'nea' => 'required|array|min:1',
-            'nea.*' => "required|in:N/A,Carry Forward,Frobel's NEA",
+            'nea.*' => "nullable|in:N/A,Carry Forward,Frobel's NEA",
+            // ── File uploads — MIME type + size (Doc 2 §5) ───────────────────
+            // mimes: checks actual file bytes, not just extension (prevents spoofing).
+            // max: in kilobytes.
+            // Photo and ID are mandatory (Step 3: "Mandatory photo and ID upload validation").
+            'photo'                    => 'required|file|mimes:jpeg,jpg,png|max:5120',       // 5 MB
+            'idDocument'               => 'required|file|mimes:jpeg,jpg,png,pdf|max:10240',  // 10 MB
+            'supportingDocuments'      => 'nullable|array|max:10',
+            'supportingDocuments.*'    => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:10240',  // 10 MB each
+            'result_sheets'            => 'nullable|array|max:10',
+            'result_sheets.*'          => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:10240',  // 10 MB each
+            'additional_docs'          => 'nullable|array|max:20',
+            'additional_docs.*'        => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:10240',  // 10 MB each
         ]);
 
         $validator->after(function ($validator) use ($request) {
@@ -218,6 +495,16 @@ class PublicController extends Controller
                     );
                 }
             }
+
+            // Access Arrangements: supporting evidence is mandatory (server-side gate).
+            // The public form enforces this client-side; this prevents the JS check
+            // from being bypassed by a direct POST.
+            if ($request->input('accessArrangement') === 'yes' && !$request->hasFile('supportingDocuments')) {
+                $validator->errors()->add(
+                    'supportingDocuments',
+                    'Supporting documents are required when Access Arrangements are selected.'
+                );
+            }
         });
 
         $validator->validate();
@@ -256,11 +543,129 @@ class PublicController extends Controller
         }
         // ─────────────────────────────────────────────────────────────────────
 
+        // ── Practical endorsement add-on server-side resolution ───────────────
+        // The browser sends practical_addon[] as 'none'|'carry_forward'|'frobel_nea' per subject.
+        // For 'frobel_nea' we re-resolve the fee from the DB (browser price not trusted).
+        // For 'carry_forward' fee is null (no charge). For 'none' the entry is null.
+        $practicalAddonFlags  = $request->input('practical_addon', []);
+        $livePracticalFeeMap  = \App\Models\AddonFee::practicalFeeMap();
+
+        $practicalEndorsementAddons = [];
+        foreach ($qualificationsInput as $i => $qualification) {
+            $choice = $practicalAddonFlags[$i] ?? 'none';
+
+            if (!in_array($choice, ['carry_forward', 'frobel_nea'], true)) {
+                $practicalEndorsementAddons[] = null; // not selected
+                continue;
+            }
+
+            $subjectName = $subjectNamesInput[$i] ?? '';
+            $board       = $boardsInput[$i] ?? '';
+
+            $fee = null;
+            if ($choice === 'frobel_nea') {
+                $fee = \App\Models\AddonFee::practicalFeeFor(
+                    (string) $qualification,
+                    (string) $board,
+                    (string) $subjectName,
+                    $livePracticalFeeMap
+                );
+            }
+
+            $practicalEndorsementAddons[] = [
+                'subject_index'       => $i,
+                'addon_type'          => 'practical_fee',
+                'nea_choice'          => $choice,          // 'carry_forward' | 'frobel_nea'
+                'qualification_group' => \App\Models\AddonFee::groupFor((string) $qualification),
+                'subject_name'        => $subjectName,
+                'subject_code'        => $codesInput[$i] ?? null,
+                'exam_board'          => $board,
+                'fee'                 => $fee, // null for carry_forward or unconfigured
+            ];
+        }
+        // ─────────────────────────────────────────────────────────────────────
+
+        // ── Predicted Grades & UCAS Reference add-on server-side resolution ──
+        // Two paths:
+        //   (a) Per-subject: browser sends predicted_grades_addon[] (existing basket checkbox)
+        //   (b) Flat fee: browser sends predicted_grades_flat=1 (new Step-2 question, £150 once)
+        // Server stores both under predicted_grades_addons — the flat entry has subject_index = null.
+        $predictedGradesFlags  = $request->input('predicted_grades_addon', []);
+        $predictedGradesFlatOn = $request->input('predicted_grades_flat', '0') === '1';
+        $livePredictedFeeMap   = \App\Models\AddonFee::predictedGradesFeeMap();
+
+        $predictedGradesAddons = [];
+        foreach ($qualificationsInput as $i => $qualification) {
+            $selected = ($predictedGradesFlags[$i] ?? '0') === '1';
+            if (!$selected) {
+                $predictedGradesAddons[] = null; // not selected for this subject
+                continue;
+            }
+            $group = \App\Models\AddonFee::groupFor((string) $qualification);
+            $fee   = $livePredictedFeeMap[$group] ?? null;
+            $predictedGradesAddons[] = [
+                'subject_index'       => $i,
+                'addon_type'          => 'predicted_grades',
+                'qualification_group' => $group,
+                'subject_name'        => $subjectNamesInput[$i] ?? null,
+                'subject_code'        => $codesInput[$i] ?? null,
+                'exam_board'          => $boardsInput[$i] ?? null,
+                'fee'                 => $fee, // null = "Price to be confirmed"
+            ];
+        }
+        // Flat-fee predicted grades (Step 2 question — £150 once, not per-subject)
+        if ($predictedGradesFlatOn) {
+            $predictedGradesAddons[] = [
+                'subject_index'       => null,
+                'addon_type'          => 'predicted_grades_flat',
+                'qualification_group' => 'flat',
+                'subject_name'        => null,
+                'subject_code'        => null,
+                'exam_board'          => null,
+                'fee'                 => 150.00,
+            ];
+        }
+        // ─────────────────────────────────────────────────────────────────────
+
+        // ── Result sheet for Practical carry-forward (Doc 2 §3) ────────────────
+        // If any subject uses carry_forward, the candidate MUST either upload
+        // their previous result sheet(s) or confirm they will email them.
+        $hasCarryForward = collect($practicalEndorsementAddons)
+            ->contains(fn ($addon) => is_array($addon) && ($addon['nea_choice'] ?? '') === 'carry_forward');
+
+        $emailConfirmed = $request->boolean('result_sheet_email_confirm');
+
+        if ($hasCarryForward) {
+            $hasUploadedSheets = $request->hasFile('result_sheets');
+
+            if (!$hasUploadedSheets && !$emailConfirmed) {
+                return response()->json([
+                    'message' => 'You selected Practical Endorsement (Carry Forward). Please upload your previous result sheet or confirm you will email it to the Exams Team.',
+                ], 422);
+            }
+        }
+
+        $resultSheetPaths = [];
+        $emailConfirmed = $hasCarryForward && $emailConfirmed; // only meaningful with carry-forward
+        // Pending = carry-forward chosen and sheets not uploaded (candidate will email).
+        $resultSheetPending = $hasCarryForward; // cleared below if files are saved
+        // ─────────────────────────────────────────────────────────────────────
+
         $activeSession = Session::where('status', 'active')->first();
         $basePath = public_path('studentDocs');
 
         if (!file_exists($basePath)) {
             mkdir($basePath, 0777, true);
+        }
+
+        // Save result sheet files now that the upload directory is ready
+        if ($hasCarryForward && $request->hasFile('result_sheets')) {
+            foreach ($request->file('result_sheets') as $key => $file) {
+                $resultSheetName = 'resultsheet_' . time() . '_' . $key . '.' . $file->getClientOriginalExtension();
+                $file->move($basePath, $resultSheetName);
+                $resultSheetPaths[] = 'studentDocs/' . $resultSheetName;
+            }
+            $resultSheetPending = false; // sheets uploaded → nothing awaited
         }
 
         $photoPath = null;
@@ -279,12 +684,13 @@ class PublicController extends Controller
             $idDocumentPath = 'studentDocs/' . $idDocumentName;
         }
 
-        $supportingDocumentsPath = null;
+        $supportingDocumentsPaths = [];
         if ($request->hasFile('supportingDocuments')) {
-            $supportingDoc = $request->file('supportingDocuments');
-            $supportingDocName = 'support_' . time() . '.' . $supportingDoc->getClientOriginalExtension();
-            $supportingDoc->move($basePath, $supportingDocName);
-            $supportingDocumentsPath = 'studentDocs/' . $supportingDocName;
+            foreach ($request->file('supportingDocuments') as $key => $supportingDoc) {
+                $supportingDocName = 'support_' . time() . '_' . $key . '.' . $supportingDoc->getClientOriginalExtension();
+                $supportingDoc->move($basePath, $supportingDocName);
+                $supportingDocumentsPaths[] = 'studentDocs/' . $supportingDocName;
+            }
         }
 
         $additionalDocsPaths = [];
@@ -296,7 +702,13 @@ class PublicController extends Controller
             }
         }
 
+        // ── Unique registration reference (LEC-27-SUM-0042) ──────────────
+        // Generated BEFORE insert, checked against the DB until free, and
+        // stored on the record. Sequence is per exam session.
+        $registrationReference = $this->generateRegistrationReference($request->session);
+
         $studentRequest = StudentRequest::create([
+            'registration_reference' => $registrationReference,
             'current_domain' => $request->current_domain ?? null,
             'surname' => $request->surname,
             'first_name' => $request->firstName,
@@ -306,17 +718,26 @@ class PublicController extends Controller
             'address_line2' => $request->addressLine2,
             'postcode' => $request->postcode,
             'uci_number' => $request->uciNumber ?? null,
+            'previously_taken_uk_exams' => $request->previously_taken_uk_exams ?? 'no',
             'contact_number' => $request->contactNumber,
             'email' => $request->email,
             'emergency_contact' => $request->emergencyContact,
             'uln' => $request->uln,
             'medical_condition' => $request->medicalCondition,
+            'medical_condition_select' => $request->medicalSelect ?? null,
             'access_arrangement' => $request->accessArrangement === 'yes',
             'access_arrangement_explanation' => $request->access_arrangement_explanation,
-            'practical_endorsement' => $request->practicalEndorsement,
+            'access_arrangement_types' => $request->access_arrangement_types ?? null,
             'need_predicted_grades' => $request->need_predicted_grades,
             'need_mock_exams' => $request->need_mock_exams,
+            'details_confirmed' => $request->has('details_confirmed'),
+            'terms_accepted' => $request->has('terms_accepted'),
             'mock_exam_addons' => array_values($mockExamAddons),
+            'practical_endorsement_addons' => array_values($practicalEndorsementAddons),
+            'predicted_grades_addons' => array_values($predictedGradesAddons),
+            'result_sheet_paths' => $resultSheetPaths,
+            'result_sheet_pending' => $resultSheetPending,
+            'result_sheet_email_confirmed' => $emailConfirmed,
             'exam_board' => $request->examBoard,
             'course_type' => $request->courseType,
             'subject_name' => $request->subjectName,
@@ -325,314 +746,349 @@ class PublicController extends Controller
             'history_paper2' => $request->historyPaper2 ?? null,
             'tire' => $request->tire,
             'nea' => $request->nea,
+            'nea_type' => $this->resolveNeaTypes(
+                $request->input('examBoard', []),
+                $request->input('courseType', []),
+                $request->input('subjectCode', []),
+                $request->input('subjectName', []),
+                $request->input('session'),
+            ),
             'photo_path' => $photoPath,
             'id_document_path' => $idDocumentPath,
-            'supporting_documents_path' => $supportingDocumentsPath,
+            'supporting_documents_path' => !empty($supportingDocumentsPaths) ? json_encode($supportingDocumentsPaths) : null,
             'additional_docs_paths' => $additionalDocsPaths,
             'is_approved' => 0,
             'exam_session' => $request->session,
             'signature' => $request->signature,
             'access_arrangement_explanation' => $request->access_arrangement_explanation,
             'form_filling_date' => $request->formFillDate,
+            'offline_payment' => $request->input('offline_payment') === '1',
         ]);
+
+        // Generate registration PDF and email to admin (both paths)
+        $this->generateAndEmailRegistrationPdf($studentRequest, $request);
+
+        // ── Payment path: offline (bank transfer / cash) OR online (Stripe) ────
+        if ($request->input('offline_payment') === '1') {
+            return $this->handleOfflinePayment($studentRequest, $request);
+        }
 
         // New online booking flow: create a server-priced Stripe Checkout session.
         return app(\App\Http\Controllers\StripeCheckoutController::class)->start($studentRequest->id, $request);
+    }
 
+    /**
+     * Build a registration PDF from submitted form data and email it to admin only.
+     */
+    private function generateAndEmailRegistrationPdf(\App\Models\StudentRequest $studentRequest, \Illuminate\Http\Request $request): void
+    {
         try {
-            $candidateName = $request->firstName . ' ' . $request->surname; // Combine first name and surname
-            $emailBody = '
-            <!DOCTYPE html>
-            <html>
-            <head>
-            <meta charset="UTF-8">
-            <title>Exam Registration Confirmation</title>
-            </head>
-            <body style="font-family: Arial, sans-serif; background-color: #f5f7fa; padding: 20px; color: #333;">
-            <!-- Logo -->
-            <div style="text-align: center; margin-bottom: 20px;">
-                <img src="' . asset('images/LondonExamCentre.png') . '" alt="London Exam Centre Logo" style="max-width: 180px;">
-            </div>
-            <!-- Main Content -->
-            <div style="background-color: #ffffff; padding: 25px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.05);">
-                <h2 style="color: #2e6da4;">Dear ' . htmlspecialchars($candidateName) . ',</h2>
-                <p>Thank you for submitting your exam registration form. We’re pleased to confirm that we have received your exam registration form.</p>
-                <p>One of our team members will be in touch with you very soon to follow up and assist you with the next steps.</p>
-                <p>Best Regards,<br>
-                <strong>Exams Team</strong><br>
-                London Exam Centre</p>
-            </div>
-            <!-- Footer -->
-            <div style="text-align: center; font-size: 13px; color: #777; margin-top: 30px;">
-                <p>
-                140 Paul Street Stratford, London – E15 4FF<br>
-                Phone: <a href="tel:+447538555089" style="color: #337ab7;">+44 7538 555089</a> |
-                Email: <a href="mailto:exams@londonexamcentre.co.uk" style="color: #337ab7;">exams@londonexamcentre.co.uk</a>
-                </p>
-            </div>
-            </body>
-            </html>';
-
-            // Mail::html($emailBody, function ($message) use ($request) {
-            //     // $message->to([$request->email, 'exams@frobel.co.uk', 'ghafoor777@hotmail.com'])
-            //     $message->to([$request->email])
-            //         ->subject('Exam Registration Confirmation')
-            //         ->from(env('MAIL_FROM_ADDRESS'), env('MAIL_FROM_NAME'));
-            // });
-        } catch (\Exception $e) {
-            dd($e->getMessage());
-        }
-        ////////////////////send all student details to admin////////////////////////////
-
-
-        $studentData = [
-            'surname' => $request->surname,
-            'first_name' => $request->firstName,
-            'dob' => Carbon::parse($request->dob)->format('d/m/Y'),
-            'gender' => $request->gender,
-            'address_line1' => $request->addressLine1,
-            'address_line2' => $request->addressLine2,
-            'postcode' => $request->postcode,
-            'uci_number' => $request->uciNumber ?? null,
-            'contact_number' => $request->contactNumber,
-            'email' => $request->email,
-            'emergency_contact' => $request->emergencyContact,
-            'uln' => $request->uln,
-            'medical_condition' => $request->medicalCondition,
-            'access_arrangement' => $request->accessArrangement,
-            'access_arrangement_explanation' => $request->access_arrangement_explanation,
-            'practical_endorsement' => $request->practicalEndorsement,
-            'need_predicted_grades' => $request->need_predicted_grades,
-            'need_mock_exams' => $request->need_mock_exams,
-            'exam_board' => $request->examBoard,
-            'course_type' => $request->courseType,
-            'subject_name' => $request->subjectName,
-            'subject_code' => $request->subjectCode,
-            'tire' => $request->tire,
-            'nea' => $request->nea,
-            'photo_path' => $photoPath,
-            'id_document_path' => $idDocumentPath,
-            'supporting_documents_path' => $supportingDocumentsPath,
-            'additional_docs_paths' => $additionalDocsPaths,
-            'exam_session' => $request->session,
-            'signature' => $request->signature,
-            'form_filling_date' => Carbon::parse($request->formFillDate)->format('d/m/Y'),
-        ];
-
-        // Generate PDF
-        $pdfContent = '
-            <style>
-                table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
-                th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-                th { background-color: #f2f2f2; }
-                .two-column-table td { width: 50%; }
-                .session-table { margin-top: 10px; margin-bottom: 30px; }
-                .session-table th, .session-table td { text-align: center; font-size: 16px; }
-                .logo-container { text-align: center; margin-bottom: 10px; }
-                .main-heading { text-align: center; margin-bottom: 20px; }
-            </style>';
-
-        // Logo and Heading at the top center
-        $logoPath = public_path('images/LondonExamCentre.png');
-        if (file_exists($logoPath)) {
-            $pdfContent .= '
-                <div class="logo-container">
-                    <img src="' . $logoPath . '" style="max-width: 200px; max-height: 100px;" />
-                </div>';
-        } else {
-            Log::error('Logo file not found at: ' . $logoPath);
-            $pdfContent .= '
-                <div class="logo-container">
-                    <p style="color: red;">Logo not found</p>
-                </div>';
-        }
-        $pdfContent .= '
-            <h2 class="main-heading">Student Registration Details</h2>';
-
-        // Exam Session in a single-row table
-        $pdfContent .= '
-            <h3>Exam Session</h3>
-            <table class="session-table">
-                <tr>
-                    <th>Exam Session</th>
-                </tr>
-                <tr>
-                    <td>' . htmlspecialchars($studentData['exam_session'] ?? '') . '</td>
-                </tr>
-            </table>';
-
-        // Simple fields in a two-column table (excluding exam_session)
-        $simpleFields = [
-            'surname' => 'Surname',
-            'first_name' => 'First Name',
-            'dob' => 'Date of Birth',
-            'gender' => 'Gender',
-            'address_line1' => 'Address Line 1',
-            'address_line2' => 'Address Line 2',
-            'postcode' => 'Postcode',
-            'uci_number' => 'UCI Number',
-            'contact_number' => 'Contact Number',
-            'email' => 'Email',
-            'emergency_contact' => 'Emergency Contact',
-            'uln' => 'ULN',
-            'medical_condition' => 'Medical Condition',
-            'access_arrangement' => 'Access Arrangement',
-            'access_arrangement_explanation' => 'Access Arrangement Explanation',
-            'practical_endorsement' => 'Practical Endorsement',
-            'need_predicted_grades' => 'Predicted Grades & UCAS Reference',
-            'need_mock_exams' => 'Mock Exams Required',
-        ];
-
-        $pdfContent .= '
-            <h3>Student Information</h3>
-            <table class="two-column-table">
-                <tr>
-                    <th>Field</th>
-                    <th>Value</th>
-                    <th>Field</th>
-                    <th>Value</th>
-                </tr>';
-
-        $keys = array_keys($simpleFields);
-        for ($i = 0; $i < count($simpleFields); $i += 2) {
-            $key1 = $keys[$i] ?? null;
-            $key2 = $keys[$i + 1] ?? null;
-
-            $label1 = $key1 ? $simpleFields[$key1] : '';
-            $value1 = $key1 ? (is_array($studentData[$key1]) ? implode(', ', $studentData[$key1]) : $studentData[$key1]) : '';
-            $label2 = $key2 ? $simpleFields[$key2] : '';
-            $value2 = $key2 ? (is_array($studentData[$key2]) ? implode(', ', $studentData[$key2]) : $studentData[$key2]) : '';
-
-            $pdfContent .= '
-                <tr>
-                    <td>' . htmlspecialchars($label1) . '</td>
-                    <td>' . htmlspecialchars($value1) . '</td>
-                    <td>' . htmlspecialchars($label2) . '</td>
-                    <td>' . htmlspecialchars($value2) . '</td>
-                </tr>';
-        }
-
-        $pdfContent .= '</table>';
-
-        // Table for document paths (two columns per row)
-        $documentFields = [
-            'photo_path' => 'Photo Path',
-            'id_document_path' => 'ID Document Path',
-            'supporting_documents_path' => 'Supporting Documents Path',
-            'additional_docs_paths' => 'Additional Documents Paths',
-        ];
-
-        
-        // Table for exam details
-        $examBoards = (array) $studentData['exam_board'];
-        $courseTypes = (array) $studentData['course_type'];
-        $subjectNames = (array) $studentData['subject_name'];
-        $subjectCodes = (array) $studentData['subject_code'];
-        $tiers = (array) $studentData['tire'];
-        $neas = (array) $studentData['nea'];
-
-        $pdfContent .= '
-            <h3>Exam Details</h3>
-            <table>
-                <tr>
-                    <th>Exam Board</th>
-                    <th>Course Type</th>
-                    <th>Subject Name</th>
-                    <th>Subject Code</th>
-                    <th>Tier</th>
-                    <th>NEA</th>
-                </tr>';
-
-        for ($i = 0; $i < max(count($examBoards), count($courseTypes), count($subjectNames), count($subjectCodes), count($tiers), count($neas)); $i++) {
-            $pdfContent .= '
-                <tr>
-                    <td>' . htmlspecialchars($examBoards[$i] ?? '') . '</td>
-                    <td>' . htmlspecialchars($courseTypes[$i] ?? '') . '</td>
-                    <td>' . htmlspecialchars($subjectNames[$i] ?? '') . '</td>
-                    <td>' . htmlspecialchars($subjectCodes[$i] ?? '') . '</td>
-                    <td>' . htmlspecialchars($tiers[$i] ?? '') . '</td>
-                    <td>' . htmlspecialchars($neas[$i] ?? '') . '</td>
-                </tr>';
-        }
-
-        $pdfContent .= '</table>';
-
-        // Add Signature and Form Filling Date
-        $pdfContent .= '
-            <h3>Signature and Form Submission Details</h3>
-            <table class="two-column-table">
-                <tr>
-                    <th>Field</th>
-                    <th>Value</th>
-                </tr>
-                <tr>
-                    <td>Form Filling Date</td>
-                    <td>' . htmlspecialchars($studentData['form_filling_date'] ?? '') . '</td>
-                </tr>
-                <tr>
-                    <td>Signature</td>
-                    <td>';
-
-        if (!empty($studentData['signature'])) {
-            // Check if the signature is a base64 string
-            if (preg_match('/^data:image\/(png|jpg|jpeg);base64,/', $studentData['signature'])) {
-                // If it's a base64 string, embed it directly
-                $pdfContent .= '<img src="' . $studentData['signature'] . '" style="max-width: 200px; max-height: 100px;" />';
-            } elseif (file_exists(public_path($studentData['signature']))) {
-                // If it's a file path and exists, embed it as an image
-                $pdfContent .= '<img src="' . public_path($studentData['signature']) . '" style="max-width: 200px; max-height: 100px;" />';
+            $booking       = ExamBooking::where('student_request_id', $studentRequest->id)->first();
+            if ($booking) {
+                $amountGbp = number_format($booking->amount_pence / 100, 2);
             } else {
-                // If neither a valid base64 string nor a file, display as text
-                $pdfContent .= htmlspecialchars($studentData['signature'] ?? 'No signature provided');
+                // Booking is created AFTER this PDF (offline/Stripe flow), so compute
+                // the server-side total from the basket + add-ons (same logic as the
+                // invoice) to avoid showing "TBC".
+                $amountGbp = number_format($this->calculateRequestTotalPence($studentRequest) / 100, 2);
             }
-        } else {
-            // No signature provided
-            $pdfContent .= htmlspecialchars($studentData['signature'] ?? 'No signature provided');
+            $paymentMethod = $studentRequest->offline_payment ? 'Bank Transfer / Cash' : 'Stripe (Online)';
+            $candidateName = trim(($request->firstName ?? '') . ' ' . ($request->surname ?? ''));
+            $examSession   = $request->session ?? '';
+
+            $logoPath = public_path('images/LondonExamCentre.png');
+            $logoHtml = file_exists($logoPath)
+                ? '<img src="' . $logoPath . '" style="max-width:180px;max-height:70px;">'
+                : '<strong>London Exam Centre</strong>';
+
+            // ── Build PDF HTML ────────────────────────────────────────────────
+            $h  = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>';
+            $h .= 'body{font-family:Arial,sans-serif;font-size:11px;color:#333;}';
+            $h .= 'h2{text-align:center;color:#1e2a3a;margin-bottom:4px;}';
+            $h .= 'h3{color:#F87A14;border-bottom:2px solid #F87A14;padding-bottom:3px;margin-top:16px;}';
+            $h .= '.logo{text-align:center;margin-bottom:10px;}';
+            $h .= '.ref{text-align:center;font-size:12px;color:#555;margin-bottom:14px;}';
+            $h .= 'table{border-collapse:collapse;width:100%;margin-bottom:10px;}';
+            $h .= 'th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top;}';
+            $h .= 'th{background:#f5f5f5;font-weight:700;}';
+            $h .= '.exam th,.exam td{font-size:8px;padding:3px 4px;}';
+            $h .= '</style></head><body>';
+
+            $h .= '<div class="logo">' . $logoHtml . '</div>';
+            $h .= '<h2>Student Registration Details</h2>';
+            $h .= '<p class="ref">Ref: <strong>' . htmlspecialchars($studentRequest->registration_reference ?? '—') . '</strong>'
+                . ' &nbsp;|&nbsp; Session: <strong>' . htmlspecialchars($examSession) . '</strong>'
+                . ' &nbsp;|&nbsp; Payment: <strong>' . htmlspecialchars($paymentMethod) . '</strong></p>';
+
+            // ── Field label maps ──────────────────────────────────────────────
+            $yesNoMap = [
+                'yes' => 'Yes', 'no' => 'No',
+                'Yes' => 'Yes', 'No'  => 'No',
+                'unsure' => 'Not sure', 'not_sure' => 'Not sure',
+            ];
+            $aaTypeLabels = [
+                '25_extra_time'           => '25% extra time',
+                'more_than_25_extra_time' => 'More than 25% extra time',
+                'supervised_rest_breaks'  => 'Supervised rest breaks',
+                'alternative_rooming'     => 'Alternative rooming',
+            ];
+            $prevExamsLabel     = $yesNoMap[$request->previously_taken_uk_exams ?? ''] ?? '—';
+            $medicalSelectLabel = $yesNoMap[$request->medicalSelect ?? ''] ?? '—';
+            $accessChoice       = $request->accessArrangement ?? '';
+            $accessLabel        = $yesNoMap[$accessChoice] ?? '—';
+
+            // Personal info
+            $dob = '';
+            try { $dob = $request->dob ? \Carbon\Carbon::parse($request->dob)->format('d/m/Y') : '—'; } catch (\Throwable $e) { $dob = $request->dob ?? '—'; }
+            $h .= '<h3>Personal Information</h3><table>';
+            $h .= '<tr><th>Surname</th><td>' . htmlspecialchars($request->surname ?? '—') . '</td><th>First Name</th><td>' . htmlspecialchars($request->firstName ?? '—') . '</td></tr>';
+            $h .= '<tr><th>Date of Birth</th><td>' . htmlspecialchars($dob) . '</td><th>Gender</th><td>' . htmlspecialchars($request->gender ?? '—') . '</td></tr>';
+            $h .= '<tr><th>Email</th><td>' . htmlspecialchars($request->email ?? '—') . '</td><th>Contact Number</th><td>' . htmlspecialchars($request->contactNumber ?? '—') . '</td></tr>';
+            $h .= '<tr><th>Address Line 1</th><td>' . htmlspecialchars($request->addressLine1 ?? '—') . '</td><th>Address Line 2</th><td>' . htmlspecialchars($request->addressLine2 ?? '—') . '</td></tr>';
+            $h .= '<tr><th>Postcode</th><td>' . htmlspecialchars($request->postcode ?? '—') . '</td><th>Emergency Contact</th><td>' . htmlspecialchars($request->emergencyContact ?? '—') . '</td></tr>';
+            $h .= '<tr><th>ULN</th><td>' . htmlspecialchars($request->uln ?? '—') . '</td><th>UCI Number</th><td>' . htmlspecialchars($request->uciNumber ?: '—') . '</td></tr>';
+            $h .= '<tr><th>Current Domain</th><td colspan="3">' . htmlspecialchars($request->current_domain ?: '—') . '</td></tr>';
+            $h .= '</table>';
+
+            // ── Add-on services (mock / practical / predicted grades) ──────────
+            $mockAddons      = (array) ($studentRequest->mock_exam_addons ?? []);
+            $practicalAddons = (array) ($studentRequest->practical_endorsement_addons ?? []);
+            $predictedAddons = (array) ($studentRequest->predicted_grades_addons ?? []);
+
+            $hasMock = collect($mockAddons)->contains(fn ($a) => is_array($a));
+            $hasPredicted = collect($predictedAddons)->contains(fn ($a) => is_array($a));
+
+            // Exam Services & Declarations
+            $h .= '<h3>Exam Services &amp; Declarations</h3><table>';
+            $h .= '<tr><th>Previously Taken UK Exams</th><td>' . htmlspecialchars($prevExamsLabel) . '</td><th>Mock Exams Required</th><td>' . ($hasMock ? 'Yes' : 'No') . '</td></tr>';
+            $h .= '<tr><th>Predicted Grades / UCAS Reference</th><td>' . ($hasPredicted ? 'Yes' : 'No') . '</td><th>Access Arrangements</th><td>' . htmlspecialchars($accessLabel) . '</td></tr>';
+            $h .= '<tr><th>Medical / Safeguarding Info</th><td colspan="3">' . htmlspecialchars($medicalSelectLabel) . '</td></tr>';
+            if ($accessChoice === 'yes') {
+                $aaTypes = array_map(fn ($t) => $aaTypeLabels[$t] ?? $t, (array) $request->access_arrangement_types);
+                $h .= '<tr><th>Access Arrangement Types</th><td colspan="3">' . htmlspecialchars($aaTypes ? implode(', ', $aaTypes) : '—') . '</td></tr>';
+            }
+            $h .= '<tr><th>Access Arrangement Explanation</th><td colspan="3">' . nl2br(htmlspecialchars($request->access_arrangement_explanation ?: '—')) . '</td></tr>';
+            $h .= '<tr><th>Medical Condition Details</th><td colspan="3">' . nl2br(htmlspecialchars($request->medicalCondition ?: '—')) . '</td></tr>';
+            $h .= '</table>';
+
+            // Exam details
+            $examBoards   = (array) ($request->examBoard   ?? []);
+            $courseTypes  = (array) ($request->courseType  ?? []);
+            $subjectNames = (array) ($request->subjectName ?? []);
+            $subjectCodes = (array) ($request->subjectCode ?? []);
+            $optionCodes  = (array) ($request->optionCode  ?? []);
+            $paper2s      = (array) ($request->historyPaper2 ?? []);
+            $tiers        = (array) ($request->tire        ?? []);
+            $neas         = (array) ($request->nea         ?? []);
+            $count        = max(count($examBoards), count($subjectNames), 1);
+
+            $h .= '<h3>Exam Details</h3><table class="exam">';
+            $h .= '<tr><th>#</th><th>Board</th><th>Qualification</th><th>Subject</th><th>Code</th><th>Option Code</th><th>Paper 2</th><th>Tier</th><th>NEA</th></tr>';
+            for ($i = 0; $i < $count; $i++) {
+                $h .= '<tr>'
+                    . '<td>' . ($i + 1) . '</td>'
+                    . '<td>' . htmlspecialchars($examBoards[$i]   ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($courseTypes[$i]  ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($subjectNames[$i] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($subjectCodes[$i] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($optionCodes[$i]  ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($paper2s[$i]      ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($tiers[$i]        ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($neas[$i]         ?? '—') . '</td>'
+                    . '</tr>';
+            }
+            $h .= '</table>';
+
+            // ── Add-on services breakdown ─────────────────────────────────────
+            $formatFee = function ($fee) {
+                return (isset($fee) && $fee !== null && $fee !== '') ? '£' . number_format((float) $fee, 2) : 'Price to be confirmed';
+            };
+            $addonRows = '';
+            foreach ($mockAddons as $a) {
+                if (!is_array($a)) { continue; }
+                $addonRows .= '<tr><td>Mock Exam</td>'
+                    . '<td>' . htmlspecialchars($a['subject_name'] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($a['subject_code'] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($a['exam_board'] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($formatFee($a['fee'] ?? null)) . '</td></tr>';
+            }
+            foreach ($practicalAddons as $a) {
+                if (!is_array($a)) { continue; }
+                $isCarry = ($a['nea_choice'] ?? '') === 'carry_forward';
+                $label   = $isCarry ? 'Practical Endorsement — Carry Forward (existing NEA)' : "Practical Endorsement — Frobel's NEA support";
+                $fee     = $isCarry ? 'No charge' : $formatFee($a['fee'] ?? null);
+                $addonRows .= '<tr><td>' . htmlspecialchars($label) . '</td>'
+                    . '<td>' . htmlspecialchars($a['subject_name'] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($a['subject_code'] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($a['exam_board'] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($fee) . '</td></tr>';
+            }
+            foreach ($predictedAddons as $a) {
+                if (!is_array($a)) { continue; }
+                $isFlat = ($a['addon_type'] ?? '') === 'predicted_grades_flat';
+                $addonRows .= '<tr><td>' . htmlspecialchars($isFlat ? 'Predicted Grades & UCAS Reference (all subjects)' : 'Predicted Grades & UCAS Reference') . '</td>'
+                    . '<td>' . htmlspecialchars($isFlat ? 'All subjects' : ($a['subject_name'] ?? '—')) . '</td>'
+                    . '<td>' . htmlspecialchars($a['subject_code'] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($a['exam_board'] ?? '—') . '</td>'
+                    . '<td>' . htmlspecialchars($formatFee($a['fee'] ?? null)) . '</td></tr>';
+            }
+
+            $h .= '<h3>Add-on Services</h3><table>';
+            if ($addonRows === '') {
+                $h .= '<tr><td>No add-on services selected.</td></tr>';
+            } else {
+                $h .= '<tr><th>Service</th><th>Subject</th><th>Code</th><th>Board</th><th>Fee</th></tr>' . $addonRows;
+            }
+            $h .= '</table>';
+
+            // ── Uploaded documents ────────────────────────────────────────────
+            $origName = function ($file) {
+                return $file instanceof \Illuminate\Http\UploadedFile ? $file->getClientOriginalName() : null;
+            };
+            $photoName = $origName($request->file('photo')) ?: ($studentRequest->photo_path ? basename($studentRequest->photo_path) : '—');
+            $idName    = $origName($request->file('idDocument')) ?: ($studentRequest->id_document_path ? basename($studentRequest->id_document_path) : '—');
+
+            $supportNames = [];
+            foreach ((array) $request->file('supportingDocuments') as $f) { if ($n = $origName($f)) { $supportNames[] = $n; } }
+            if (!$supportNames && $studentRequest->supporting_documents_path) {
+                $supportNames = array_map('basename', json_decode($studentRequest->supporting_documents_path, true) ?: []);
+            }
+
+            $resultSheetNames = [];
+            foreach ((array) $request->file('result_sheets') as $f) { if ($n = $origName($f)) { $resultSheetNames[] = $n; } }
+            if (!$resultSheetNames && $studentRequest->result_sheet_paths) {
+                $resultSheetNames = array_map('basename', (array) $studentRequest->result_sheet_paths);
+            }
+
+            $additionalNames = [];
+            foreach ((array) $request->file('additional_docs') as $f) { if ($n = $origName($f)) { $additionalNames[] = $n; } }
+            if (!$additionalNames && $studentRequest->additional_docs_paths) {
+                $additionalNames = array_map('basename', (array) $studentRequest->additional_docs_paths);
+            }
+
+            $slipName = $origName($request->file('payment_slip')) ?: ($studentRequest->payment_slip_path ? basename($studentRequest->payment_slip_path) : '—');
+
+            $h .= '<h3>Uploaded Documents</h3><table>';
+            $h .= '<tr><th>Passport-style Photo</th><td>' . htmlspecialchars($photoName) . '</td></tr>';
+            $h .= '<tr><th>ID Document</th><td>' . htmlspecialchars($idName) . '</td></tr>';
+            $h .= '<tr><th>Supporting Documents</th><td>' . htmlspecialchars($supportNames ? implode(', ', $supportNames) : 'None') . '</td></tr>';
+            $h .= '<tr><th>Previous Result Sheet(s)</th><td>' . htmlspecialchars($resultSheetNames ? implode(', ', $resultSheetNames) : ($studentRequest->result_sheet_pending ? 'To be emailed by candidate' : 'None')) . '</td></tr>';
+            $h .= '<tr><th>Additional Documents</th><td>' . htmlspecialchars($additionalNames ? implode(', ', $additionalNames) : 'None') . '</td></tr>';
+            $h .= '<tr><th>Payment Slip</th><td>' . htmlspecialchars($slipName) . '</td></tr>';
+            $h .= '</table>';
+
+            // ── Consent & Declaration ─────────────────────────────────────────
+            $h .= '<h3>Consent &amp; Declaration</h3><table>';
+            $h .= '<tr><th>Details Confirmed</th><td>' . ($studentRequest->details_confirmed ? 'Yes' : 'No') . '</td><th>Terms Accepted</th><td>' . ($studentRequest->terms_accepted ? 'Yes' : 'No') . '</td></tr>';
+            $h .= '<tr><th>Result Sheet Email Confirmed</th><td colspan="3">' . ($studentRequest->result_sheet_email_confirmed ? 'Yes — candidate will email result sheet(s)' : 'Not applicable') . '</td></tr>';
+            $h .= '</table>';
+
+            // Payment summary
+            $paymentChoice = ($request->input('payment_method_choice') === 'offline') ? 'Offline (Bank Transfer / Cash)' : 'Online (Stripe)';
+            $h .= '<h3>Payment Summary</h3><table>';
+            $h .= '<tr><th>Total Amount</th><td><strong>£' . htmlspecialchars($amountGbp) . '</strong></td><th>Payment Method</th><td>' . htmlspecialchars($paymentMethod) . '</td></tr>';
+            $h .= '<tr><th>Payment Choice</th><td>' . htmlspecialchars($paymentChoice) . '</td><th>Exam Session</th><td>' . htmlspecialchars($examSession) . '</td></tr>';
+            $h .= '<tr><th>Form Date</th><td>';
+            try { $h .= htmlspecialchars($request->formFillDate ? \Carbon\Carbon::parse($request->formFillDate)->format('d/m/Y') : now()->format('d/m/Y')); } catch (\Throwable $e) { $h .= htmlspecialchars(now()->format('d/m/Y')); }
+            $h .= '</td><th>Submitted At</th><td>';
+            try { $h .= htmlspecialchars($studentRequest->created_at ? $studentRequest->created_at->format('d/m/Y H:i') : now()->format('d/m/Y H:i')); } catch (\Throwable $e) { $h .= htmlspecialchars(now()->format('d/m/Y H:i')); }
+            $h .= '</td></tr></table>';
+
+            // Signature
+            $sig = $request->signature ?? '';
+            $h .= '<h3>Signature</h3><table><tr><td>';
+            if ($sig && preg_match('/^data:image\/(png|jpg|jpeg);base64,/', $sig)) {
+                $h .= '<img src="' . $sig . '" style="max-width:200px;max-height:80px;">';
+            } elseif ($sig && file_exists(public_path($sig))) {
+                $h .= '<img src="' . public_path($sig) . '" style="max-width:200px;max-height:80px;">';
+            } else {
+                $h .= htmlspecialchars($sig ?: 'No signature provided');
+            }
+            $h .= '</td></tr></table></body></html>';
+
+            // ── Save PDF ──────────────────────────────────────────────────────
+            if (!file_exists(public_path('students'))) {
+                mkdir(public_path('students'), 0777, true);
+            }
+            $safeName = preg_replace('/[^A-Za-z0-9_\-]/', '_', trim(($request->firstName ?? '') . '_' . ($request->surname ?? '')));
+            $pdfPath  = public_path('students/' . $safeName . '_' . time() . '.pdf');
+            \Barryvdh\DomPDF\Facade\Pdf::loadHtml($h)->save($pdfPath);
+
+            // ── Email PDF to admin only ───────────────────────────────────────
+            $adminBody = '<html><body style="font-family:Arial,sans-serif;line-height:1.6;color:#333;">
+                <p>Dear Admin,</p>
+                <p>A new student registration has been submitted. Please find the registration PDF attached.</p>
+                <table style="border-collapse:collapse;width:100%;max-width:480px;">
+                    <tr><th style="text-align:left;padding:5px 8px;background:#f5f5f5;">Student Name</th><td style="padding:5px 8px;">' . htmlspecialchars($candidateName) . '</td></tr>
+                    <tr><th style="text-align:left;padding:5px 8px;background:#f5f5f5;">Email</th><td style="padding:5px 8px;">' . htmlspecialchars($request->email ?? '') . '</td></tr>
+                    <tr><th style="text-align:left;padding:5px 8px;background:#f5f5f5;">Reference</th><td style="padding:5px 8px;">' . htmlspecialchars($studentRequest->registration_reference ?? '—') . '</td></tr>
+                    <tr><th style="text-align:left;padding:5px 8px;background:#f5f5f5;">Total Amount</th><td style="padding:5px 8px;">£' . htmlspecialchars($amountGbp) . '</td></tr>
+                    <tr><th style="text-align:left;padding:5px 8px;background:#f5f5f5;">Payment Method</th><td style="padding:5px 8px;">' . htmlspecialchars($paymentMethod) . '</td></tr>
+                    <tr><th style="text-align:left;padding:5px 8px;background:#f5f5f5;">Session</th><td style="padding:5px 8px;">' . htmlspecialchars($examSession) . '</td></tr>
+                </table>
+                <p>Best regards,<br>London Exam Centre System</p>
+            </body></html>';
+
+            \Illuminate\Support\Facades\Mail::html($adminBody, function ($mail) use ($pdfPath, $examSession) {
+                // $mail->to('exams@londonexamcentre.co.uk')
+                $mail->to('developer@biztechsols.com')
+                
+                    ->subject('New Student Registration — ' . $examSession)
+                    ->from(env('MAIL_FROM_ADDRESS'), env('MAIL_FROM_NAME'))
+                    ->attach($pdfPath);
+            });
+
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Registration PDF generation/email failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Server-side total (pence) for a registration — mirrors the invoice/Stripe
+     * pricing so the PDF and admin email can show the amount before a booking exists.
+     */
+    private function calculateRequestTotalPence(StudentRequest $student): int
+    {
+        $boards         = (array) $student->exam_board;
+        $qualifications = (array) $student->course_type;
+        $subjects       = (array) $student->subject_name;
+        $codes          = (array) $student->subject_code;
+        $count          = count($codes);
+        $totalPence     = 0;
+
+        for ($i = 0; $i < $count; $i++) {
+            $offering = OfferedSubject::where('session', $student->exam_session)
+                ->where('examboard', $boards[$i] ?? null)
+                ->where('qualification', $qualifications[$i] ?? null)
+                ->where('code', $codes[$i] ?? null)
+                ->where('description', $subjects[$i] ?? null)
+                ->first();
+            $price = ($offering && is_numeric($offering->amount) && (float) $offering->amount > 0)
+                ? (float) $offering->amount : 0.0;
+            $totalPence += (int) round($price * 100);
         }
 
-        $pdfContent .= '
-                        </td>
-                    </tr>
-                </table>';
-
-        // Create and save PDF
-        if (!file_exists(public_path('students'))) {
-            mkdir(public_path('students'), 0777, true);
+        foreach ((array) ($student->mock_exam_addons ?? []) as $addon) {
+            if (!is_array($addon) || empty($addon)) continue;
+            $fee = AddonFee::mockExamFeeMap()[$addon['qualification_group'] ?? ''] ?? null;
+            if ($fee) { $totalPence += (int) round((float) $fee * 100); }
         }
-        // Generate PDF filename based on student name
-        $studentName = trim($studentData['first_name'] . '_' . $studentData['surname']);
-        $studentName = preg_replace('/[^A-Za-z0-9_\-]/', '_', $studentName); // Sanitize filename
-        $pdfPath = public_path('students/' . $studentName . '_' . time() . '.pdf');
-        $pdf = Pdf::loadHtml($pdfContent);
-        $pdf->save($pdfPath);
-
-        // Send PDF email to exams@frobel.co.uk
-        try {
-            $adminEmailBody = '
-                <html>
-                <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-                    <p>Dear Admin,</p>
-                    <p>A new student registration PDF is attached for your review.</p>
-                    <p>Student Email: ' . htmlspecialchars($request->email) . '</p>
-                    <p>Best regards,<br>London Exam Centre</p>
-                </body>
-                </html>';
-          
-            $examSession = $request->session ?? '';
-            // Mail::html($adminEmailBody, function ($message) use ($pdfPath, $examSession) {
-            //         // $message->to('inaam.chishti2@gmail.com')
-            //         // $message->to('ghafoor777@hotmail.com')
-            //         $message->to('exams@londonexamcentre.co.uk')
-            //         ->subject('New Student Registration ' . $examSession)
-            //         ->from(env('MAIL_FROM_ADDRESS'), env('MAIL_FROM_NAME'))
-            //         ->attach($pdfPath);
-            // });
-        } catch (\Exception $e) {
-            dd($e->getMessage());
+        foreach ((array) ($student->practical_endorsement_addons ?? []) as $addon) {
+            if (!is_array($addon) || empty($addon) || ($addon['nea_choice'] ?? '') !== 'frobel_nea') continue;
+            $fee = AddonFee::practicalFeeFor((string) ($addon['qualification_group'] ?? ''), (string) ($addon['exam_board'] ?? ''), (string) ($addon['subject_name'] ?? ''));
+            if ($fee) { $totalPence += (int) round((float) $fee * 100); }
         }
-        ////////////////////send all student details to admin////////////////////////////
+        foreach ((array) ($student->predicted_grades_addons ?? []) as $addon) {
+            if (!is_array($addon) || empty($addon)) continue;
+            if (($addon['addon_type'] ?? '') === 'predicted_grades_flat') {
+                $totalPence += (int) round((float) ($addon['fee'] ?? 150.00) * 100);
+            } else {
+                $fee = AddonFee::predictedGradesFeeMap()[$addon['qualification_group'] ?? ''] ?? null;
+                if ($fee) { $totalPence += (int) round((float) $fee * 100); }
+            }
+        }
 
-        return redirect()->back()->with('success', 'Your form has been successfully submitted. Our team will contact you very soon.');
+        return $totalPence;
     }
 
     public function showImportForm()

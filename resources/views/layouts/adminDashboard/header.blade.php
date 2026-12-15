@@ -2,6 +2,31 @@
     <button class="mobile-menu-btn"><i class="fas fa-bars"></i></button>
     <div class="search-bar"></div>
     <div class="user-menu">
+
+        {{-- ── Frobel NEA notification bell ─────────────────────────────── --}}
+        @php
+            $neaBadgeCount = \App\Http\Controllers\HomeController::pendingNEACount();
+        @endphp
+        <a href="{{ url('nea-notifications') }}"
+           title="Frobel NEA Requests"
+           style="position:relative;display:flex;align-items:center;justify-content:center;
+                  width:36px;height:36px;border-radius:50%;background:#f0f4ff;
+                  border:1px solid #c5d4f5;text-decoration:none;margin-right:6px;
+                  color:#1976D2;font-size:16px;transition:background .2s;"
+           onmouseover="this.style.background='#e0eaff'"
+           onmouseout="this.style.background='#f0f4ff'">
+            <i class="fas fa-flask"></i>
+            @if($neaBadgeCount > 0)
+                <span style="position:absolute;top:-4px;right:-4px;
+                             background:#ff4444;color:#fff;border-radius:50%;
+                             width:17px;height:17px;font-size:10px;font-weight:800;
+                             display:flex;align-items:center;justify-content:center;
+                             border:2px solid #fff;line-height:1;">
+                    {{ $neaBadgeCount > 9 ? '9+' : $neaBadgeCount }}
+                </span>
+            @endif
+        </a>
+        {{-- ───────────────────────────────────────────────────────────────── --}}
         <div class="sessions-dropdown">
             <button class="sessions-btn" id="sessionsBtn">
                 <i class="fa fa-arrows-spin"></i>

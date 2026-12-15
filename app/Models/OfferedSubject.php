@@ -15,5 +15,11 @@ class OfferedSubject extends Model
         'description',
         'session',
         'amount',
+        'has_tier',
+        'nea_type',
+    ];
+
+    protected $casts = [
+        'has_tier' => 'boolean',
     ];
 }

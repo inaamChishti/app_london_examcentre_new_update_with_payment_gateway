@@ -322,7 +322,14 @@
                         </div>
                         <input type="file" class="form-control" id="supportingDocuments" name="supporting_documents" multiple accept=".pdf, .jpg, .jpeg, .png"
                             style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">
-                        <small>Current: <a href="{{ asset($request->supporting_documents_path) }}" target="_blank">View Supporting Docs</a></small>
+                        @php
+                            $supportDocsApprove = is_array($request->supporting_documents_path)
+                                ? $request->supporting_documents_path
+                                : (json_decode($request->supporting_documents_path ?? '', true) ?? ($request->supporting_documents_path ? [$request->supporting_documents_path] : []));
+                        @endphp
+                        @foreach($supportDocsApprove as $i => $docPath)
+                            @if($docPath)<small>Doc {{ $i+1 }}: <a href="{{ asset($docPath) }}" target="_blank">View</a></small><br>@endif
+                        @endforeach
                     </div>
                     <div style="margin-bottom: 25px;">
                         <div style="display: flex; align-items: center; margin-bottom: 8px;">

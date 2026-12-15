@@ -52,4 +52,65 @@ class AddonFee extends Model
             ->pluck('fee', 'qualification_group')
             ->toArray();
     }
+
+    // ── Convenience: keyed lookup for all active predicted grades fees ───────
+    // Returns ['GCSE' => 50.00, 'IGCSE' => 50.00, 'AS' => 50.00, 'A-Level' => 50.00]
+    public static function predictedGradesFeeMap(): array
+    {
+        return static::where('addon_type', 'predicted_grades')
+            ->where('is_active', true)
+            ->pluck('fee', 'qualification_group')
+            ->toArray();
+    }
+
+    // ── Convenience: keyed lookup for all active practical fees ───────────────
+    // Returns [
+    //   'GCSE'                 => 499.00,
+    //   'IGCSE'                => 499.00,
+    //   'A-Level'              => 899.00,
+    //   'A-Level-AQA-Physics'  => 1200.00,
+    // ]
+    public static function practicalFeeMap(): array
+    {
+        return static::where('addon_type', 'practical_fee')
+            ->where('is_active', true)
+            ->pluck('fee', 'qualification_group')
+            ->toArray();
+    }
+
+    // ── Resolve practical fee for a given qualification + board + subject ─────
+    // AQA A-Level Physics gets its own override row; everything else uses the
+    // standard GCSE / IGCSE / A-Level rate.
+    public static function practicalFeeFor(string $qualification, string $board, string $subjectName, array $feeMap): ?float
+    {
+        $group = static::groupFor($qualification);
+
+        // AQA A-Level Physics override
+        if (
+            $group === 'A-Level' &&
+            strtolower(trim($board)) === 'aqa' &&
+            stripos($subjectName, 'physics') !== false
+        ) {
+            return isset($feeMap['A-Level-AQA-Physics']) ? (float) $feeMap['A-Level-AQA-Physics'] : null;
+        }
+
+        return isset($feeMap[$group]) ? (float) $feeMap[$group] : null;
+    }
+
+    // ── Check if a subject is eligible for Practical Endorsement ─────────────
+    // Only Bio, Chem, Physics at GCSE / IGCSE / A-Level (not AS per spec).
+    public static function isPracticalEligible(string $qualification, string $subjectName): bool
+    {
+        $group = static::groupFor($qualification);
+
+        // Only GCSE, IGCSE, A-Level (spec does not mention AS for practical)
+        if (!in_array($group, ['GCSE', 'IGCSE', 'A-Level'], true)) {
+            return false;
+        }
+
+        $s = strtolower(trim($subjectName));
+        return str_contains($s, 'biology')   ||
+               str_contains($s, 'chemistry') ||
+               str_contains($s, 'physics');
+    }
 }

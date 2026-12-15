@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\{CandidateInvoice, EmailLog, OfferedSubject, Result, Layout, Session, User, Subjects, StudentRequest, StudentDetail, Payment, AccessPermission, CandidateAndUciNumber, SeatingArrangement, MigratedStudentRecord, Referral, AddonFee};
+use App\Models\ExamBooking;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -30,6 +31,7 @@ use App\Services\PearsonIGCSE;
 use App\Services\PearsonALevel;
 use App\Services\PearsonASLevel;
 use App\Services\PearsonGCSE;
+use App\Services\CambridgeOCR_ALevel;
 
 
 class HomeController extends Controller
@@ -431,11 +433,35 @@ class HomeController extends Controller
 
     public function studentRequest()
     {
-        //  dd(session('current_session'));
-        $students = StudentRequest::where('is_approved', 0)->where('exam_session', session('current_session'))->latest()->get();
-        // dd($students);
+        $currentSession = session('current_session');
+
+        // All applications for the current session (awaiting + approved) so the
+        // queue, status filter and stat cards work like the prototype.
+        $students = StudentRequest::where('exam_session', $currentSession)
+            ->with('latestBooking')
+            ->latest()
+            ->get();
         $invoicedRequestIds = CandidateInvoice::pluck('request_id')->toArray();
-        return view('student.studentRequest', compact('students', 'invoicedRequestIds'));
+        $invoices = CandidateInvoice::whereIn('request_id', $students->pluck('id'))->get()->keyBy('request_id');
+
+        // Stat cards (prototype: Paid applications / Awaiting approval / Approved)
+        $paidCount = 0;
+        $awaitingCount = 0;
+        $approvedCount = 0;
+        foreach ($students as $request) {
+            $booking = $request->latestBooking;
+            $isPaid = $booking && str_starts_with((string) $booking->payment_status, 'paid');
+            if ($isPaid) $paidCount++;
+            if ((int) $request->is_approved === 1) $approvedCount++;
+            else $awaitingCount++;
+        }
+        $stats = [
+            'paid'     => $paidCount,
+            'awaiting' => $awaitingCount,
+            'approved' => $approvedCount,
+        ];
+
+        return view('student.studentRequest', compact('students', 'invoicedRequestIds', 'invoices', 'stats', 'currentSession'));
     }
 
     public function allStudentRequests()
@@ -688,6 +714,9 @@ class HomeController extends Controller
     {
         // dd(session('current_session'));
         $request = StudentDetail::where('exam_session', session('current_session'))->where('student_id', $id)->first();
+        if (!$request) {
+            return redirect()->route('approvedRequest')->with('error', 'Student record not found for the current exam session.');
+        }
         $examDetails = StudentDetail::where('exam_session', session('current_session'))->where('student_id', $id)->get();
         $payments = Payment::where('student_id', $id)
            ->where('session', session('current_session'))
@@ -776,11 +805,18 @@ class HomeController extends Controller
         ];
 
         // Prepare pre-selected data
-        $examBoards = is_string($request->exam_board) ? json_decode($request->exam_board, true) : ($request->exam_board ?? []);
-        $courseTypes = is_string($request->course_type) ? json_decode($request->course_type, true) : ($request->course_type ?? []);
-        $subjectCodes = is_string($request->subject_code) ? json_decode($request->subject_code, true) : ($request->subject_code ?? []);
-        $subjectNames = is_string($request->subject_name) ? json_decode($request->subject_name, true) : ($request->subject_name ?? []); // Assume subject_name is stored
-        $tiers = is_string($request->tire) ? json_decode($request->tire, true) : ($request->tire ?? []);
+        $examBoards  = is_string($request->exam_board)   ? (json_decode($request->exam_board,   true) ?? []) : ($request->exam_board   ?? []);
+        $courseTypes = is_string($request->course_type)  ? (json_decode($request->course_type,  true) ?? []) : ($request->course_type  ?? []);
+        $subjectCodes= is_string($request->subject_code) ? (json_decode($request->subject_code, true) ?? []) : ($request->subject_code ?? []);
+        $subjectNames= is_string($request->subject_name) ? (json_decode($request->subject_name, true) ?? []) : ($request->subject_name ?? []);
+        $tiers       = is_string($request->tire)         ? (json_decode($request->tire,          true) ?? []) : ($request->tire         ?? []);
+
+        // Ensure all are arrays (guard against null after json_decode)
+        $examBoards   = is_array($examBoards)   ? $examBoards   : [];
+        $courseTypes  = is_array($courseTypes)  ? $courseTypes  : [];
+        $subjectCodes = is_array($subjectCodes) ? $subjectCodes : [];
+        $subjectNames = is_array($subjectNames) ? $subjectNames : [];
+        $tiers        = is_array($tiers)        ? $tiers        : [];
 
         // Merge subjects from StudentRequest into $data['subjectsByBoardAndCourse']
         foreach ($subjectCodes as $index => $subjectCode) {
@@ -1004,12 +1040,93 @@ class HomeController extends Controller
         // dd($latestStudent);
         $nextId = $latestStudent ? sprintf('%04d', intval($latestStudent) + 1) : '1001';
 
+        // ── NEA auto-mapping from public page values ──────────────────────────
+        // Public page stores: "N/A", "Carry Forward", "Frobel's NEA"
+        // Edit page needs:    "N/A", "language" (Speaking), "course work" (Coursework/Practical)
+        // Rule: subject code determines the NEA type; public choice just confirms it exists.
+        // If public = "N/A" or no NEA component → "N/A"
+        // If public = "Carry Forward" or "Frobel's NEA" → resolve type from subject code
+
+        $publicNeas = is_string($request->nea)
+            ? (json_decode($request->nea, true) ?? [])
+            : ($request->nea ?? []);
+        $publicNeas = is_array($publicNeas) ? $publicNeas : [];
+
+        // AQA subject code → NEA type map (Speaking → 'language', everything else → 'course work')
+        // Codes with nea:false are not listed — they fall through to 'N/A'
+        $aqaSpeakingCodes = [
+            // GCSE languages
+            '8652','8662','8692','8633','8638','8648','8683','8673','8636',
+            // AS languages
+            '7651','7661','7691',
+            // A Level languages
+            '7652','7662','7692',
+        ];
+        $aqaCourseWorkCodes = [
+            // GCSE
+            '8461','8462','8463','8464','8465', // sciences (required practicals)
+            '8035',                              // geography (fieldwork)
+            '8525',                              // computer science
+            '8582',                              // PE
+            '8585',                              // food prep
+            '8552',                              // design & tech
+            '8852',                              // engineering
+            '8236','8261','8271','8572',         // dance, drama, music, media
+            '8201','8202','8203','8204','8205','8206', // art & design
+            '8700',                              // english language (speaking endorsement → course work)
+            // A Level sciences
+            '7402','7405','7408',                // biology, chemistry, physics
+            // A Level coursework subjects
+            '7517','7037','7042',                // computer sci, geography, history
+            '7702','7712','7717','7707',         // english subjects
+            '7572','7552','7562',                // media, D&T
+            // AS sciences
+            '7401','7404','7407',
+        ];
+
+        $mappedNeas = [];
+        foreach ($subjectCodes as $index => $rawCode) {
+            $publicNea  = $publicNeas[$index] ?? 'N/A';
+            $baseCode   = preg_replace('/[FH]$/', '', preg_replace('/[\/\s-].*$/', '', trim($rawCode)));
+            $examBoard  = $examBoards[$index] ?? '';
+
+            // If user chose N/A on public page → always N/A
+            if ($publicNea === 'N/A' || $publicNea === '' || $publicNea === null) {
+                $mappedNeas[$index] = 'N/A';
+                continue;
+            }
+
+            // For AQA: resolve from code
+            if ($examBoard === 'AQA') {
+                if (in_array($baseCode, $aqaSpeakingCodes)) {
+                    $mappedNeas[$index] = 'language';
+                } elseif (in_array($baseCode, $aqaCourseWorkCodes)) {
+                    $mappedNeas[$index] = 'course work';
+                } else {
+                    $mappedNeas[$index] = 'N/A';
+                }
+            } else {
+                // Non-AQA: preserve whatever was stored previously
+                $mappedNeas[$index] = $publicNea;
+            }
+        }
+        // ── end NEA mapping ───────────────────────────────────────────────────
+
         // For debugging
         // dd($preSelectedSubjects, $data);
         // dd($request->current_domain);
         // dd('');
         $referrals = Referral::orderBy('name')->get();
-        return view('student.edit', compact('request', 'data', 'nextId', 'preSelectedSubjects', 'preSelectedTiers', 'referrals'));
+
+        // ── Payment method detection ──────────────────────────────────────────
+        // Determine if this request was paid offline (bank transfer / cash)
+        // so the edit blade can show/hide Amount Received + Receipt fields.
+        $examBooking = \App\Models\ExamBooking::where('student_request_id', $request->id)->first();
+        $isOfflinePayment = $request->offline_payment
+            || ($examBooking && in_array($examBooking->payment_method, ['bank_transfer', 'cash', 'offline'], true))
+            || ($examBooking && $examBooking->payment_status === 'paid_awaiting_review');
+
+        return view('student.edit', compact('request', 'data', 'nextId', 'preSelectedSubjects', 'preSelectedTiers', 'mappedNeas', 'referrals', 'isOfflinePayment'));
     }
     // public function approveProceed(Request $request, $id)
     // {
@@ -1253,6 +1370,37 @@ class HomeController extends Controller
             mkdir($basePath, 0777, true);
         }
 
+        // ── Result sheet gate for Practical Carry-Forward (Doc 1 §6/§7) ─────────
+        // If the candidate chose "will email" (result_sheet_pending), approval is
+        // blocked until staff either uploads the received sheet or marks it received.
+        $hasCarryForward = collect((array) ($studentRequest->practical_endorsement_addons ?? []))
+            ->contains(fn ($addon) => is_array($addon) && (($addon['nea_choice'] ?? '') === 'carry_forward'));
+
+        if ($hasCarryForward && $studentRequest->result_sheet_pending) {
+            $staffUploaded = $request->hasFile('result_sheet_staff_upload');
+            $markedReceived = $request->has('result_sheet_received');
+
+            if (!$staffUploaded && !$markedReceived) {
+                return redirect()->back()->with('error',
+                    'This request cannot be approved yet — the candidate chose to email their carry-forward result sheet. '
+                    . 'Upload the received sheet or tick "Result sheet received" once it arrives.');
+            }
+
+            $existingSheets = (array) ($studentRequest->result_sheet_paths ?? []);
+            if ($staffUploaded) {
+                foreach ($request->file('result_sheet_staff_upload') as $key => $file) {
+                    $sheetName = 'resultsheet_staff_' . time() . '_' . $key . '.' . $file->getClientOriginalExtension();
+                    $file->move($basePath, $sheetName);
+                    $existingSheets[] = 'studentDocs/' . $sheetName;
+                }
+            }
+            $studentRequest->update([
+                'result_sheet_paths' => $existingSheets,
+                'result_sheet_pending' => false,
+            ]);
+        }
+        // ─────────────────────────────────────────────────────────────────────
+
         if ($request->hasFile('photo')) {
             if ($studentRequest->photo_path && file_exists(public_path($studentRequest->photo_path))) {
                 unlink(public_path($studentRequest->photo_path));
@@ -1307,6 +1455,11 @@ class HomeController extends Controller
         }
 
         // Update StudentRequest (unchanged)
+        // NOTE: 'tire' and 'nea' are intentionally NOT updated here.
+        // The original values submitted via the public registration form are
+        // preserved in student_requests as an audit trail.
+        // The admin-confirmed mapped values (language / course work) go into
+        // student_details when the approval step runs.
         $studentRequest->update([
             'current_domain' => $request->current_domain ?? null,
             'surname' => $request->surname,
@@ -1317,16 +1470,21 @@ class HomeController extends Controller
             'address_line2' => $request->address_line2,
             'postcode' => $request->postcode,
             'uci_number' => $request->uci_number,
+            'previously_taken_uk_exams' => $request->previously_taken_uk_exams ?? 'no',
             'contact_number' => $request->contact_number,
             'email' => $request->email,
             'emergency_contact' => $request->emergency_contact,
             'uln' => $request->uln,
             'medical_condition' => $request->medical_condition,
+            'medical_condition_select' => $request->medical_condition_select ?? null,
             'access_arrangement' => $request->access_arrangement === '1',
             'access_arrangement_explanation' => $request->access_arrangement_explanation,
+            'access_arrangement_types' => $request->access_arrangement_types ?? null,
             'practical_endorsement' => $request->practical_endorsement,
             'need_predicted_grades' => $request->need_predicted_grades,
             'need_mock_exams' => $request->need_mock_exams,
+            'details_confirmed' => $request->has('details_confirmed'),
+            'terms_accepted' => $request->has('terms_accepted'),
             'course_work' => $request->course_work,
             'course_work_uci' => $request->course_work_uci,
             'exam_board' => json_encode($request->examBoard),
@@ -1335,8 +1493,6 @@ class HomeController extends Controller
             'subject_code' => json_encode($request->subjectCode),
             'option_code' => json_encode($request->optionCode ?? []),
             'exams' => json_encode($request->exams),
-            'tire' => json_encode($request->tire),
-            'nea' => json_encode($request->nea),
             'photo_path' => $photoPath,
             'id_document_path' => $idDocumentPath,
             'supporting_documents_path' => $supportingDocumentsPath,
@@ -1423,16 +1579,27 @@ class HomeController extends Controller
                     'address_line2' => $request->address_line2,
                     'postcode' => $request->postcode,
                     'uci_number' => $request->uci_number,
+                    'previously_taken_uk_exams' => $request->previously_taken_uk_exams ?? 'no',
                     'contact_number' => $request->contact_number,
                     'email' => $request->email,
                     'emergency_contact' => $request->emergency_contact,
                     'uln' => $request->uln,
                     'medical_condition' => $request->medical_condition,
+                    'medical_condition_select' => $request->medical_condition_select ?? null,
                     'access_arrangement' => $request->access_arrangement === '1',
                     'access_arrangement_explanation' => $request->access_arrangement_explanation,
+                    'access_arrangement_types' => $request->access_arrangement_types ?? null,
                     'practical_endorsement' => $request->practical_endorsement,
                     'need_predicted_grades' => $request->need_predicted_grades,
                     'need_mock_exams' => $request->need_mock_exams,
+                    'mock_exam_addons' => $studentRequest->mock_exam_addons,
+                    'practical_endorsement_addons' => $studentRequest->practical_endorsement_addons,
+                    'predicted_grades_addons' => $studentRequest->predicted_grades_addons,
+                    'result_sheet_paths' => $studentRequest->result_sheet_paths,
+                    'result_sheet_pending' => false, // approval only happens once sheets are in
+                    'result_sheet_email_confirmed' => $studentRequest->result_sheet_email_confirmed,
+                    'details_confirmed' => $request->has('details_confirmed'),
+                    'terms_accepted' => $request->has('terms_accepted'),
                     'course_work' => $request->course_work,
                     'course_work_uci' => $request->course_work_uci,
                     'exam_board' => $examBoard,
@@ -1440,6 +1607,7 @@ class HomeController extends Controller
                     'subject_name' => $examName, // Specific exam name
                     'subject_code' => $examCode, // Specific exam code
                     'option_code' => $optionCode, // Option code for the relevant paper(s) in this row
+                    'history_paper2' => $studentRequest->history_paper2,
                     'exams' => json_encode($request->exams),
                     'day' => $examDay,
                     'time' => $examTime,
@@ -2028,6 +2196,7 @@ class HomeController extends Controller
                             }             
                 if ($tier) {
                     // dd('');
+
                     // dd($examBoard,$courseType,$subjectCode,$baseCode);
                     if ($examBoard == 'WJEC' && $courseType == 'GCSE') {
                         // dd($baseCode,$tier);
@@ -2048,7 +2217,6 @@ class HomeController extends Controller
                     } 
                 } else {
                                                 
-                   
                     if ($examBoard === 'WJEC/EDUQAS' && $courseType === 'GCSE' && strlen($subjectCode) > 4) {
                         
                        
@@ -2086,6 +2254,8 @@ class HomeController extends Controller
                                 // do nothing here - switch case below will apply the correct whereIn
                             } else {
 
+                            
+
 
                            if ($examBoard === "AQA" && in_array($courseType, ["A-Level", "AS-level", "A Level", "AS Level"], true)) {
                                     
@@ -2100,7 +2270,7 @@ class HomeController extends Controller
                                 }
 
                             } else {
-                               
+                                
                                 $query->where('subjectCode', 'LIKE', $baseCode . '%')
                                     ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
                                     ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
@@ -2114,6 +2284,9 @@ class HomeController extends Controller
                     }
                 }
             });
+
+                   
+
 
              if ($examBoard === 'Pearson' && ($courseType === 'GCSE (9-1)' || $courseType === 'GCSE')) {
                     // dd($query, $subjectCode, $optCode);
@@ -2140,6 +2313,8 @@ class HomeController extends Controller
                 $query = PearsonIGCSE::apply($query, $subjectCode, $optCode ?? null);
 
             }
+
+             
 
              if($examBoard == 'AQA' && $courseType =='GCSE')
                                 
@@ -2179,37 +2354,37 @@ class HomeController extends Controller
 
             //  dd($examBoard,$courseType,$baseCode);
         
-             if ($examBoard === 'Cambridge OCR' && $courseType === 'GCE') {
+            //  if ($examBoard === 'Cambridge OCR' && $courseType === 'GCE') {
                 
 
-                  $query = Subjects::select('subjectName', 'subjectCode')
-                    ->where('examBoard', $examBoard)
-                    ->where('courseType', $courseType)
-                    ->where('examSession', session('current_session'));
-                        // dd($baseCode);
-                        if($baseCode == 'Y101')
-                        {
-                             $query->whereIn('subjectCode', ['Y101/01', 'Y102/01', 'Y103/01', 'Y104/01', 'Y105/01', 'Y106/01', 'Y107/01', 'Y108/01', 'Y109/01', 'Y110/01', 'Y111/01', 'Y112/01', 'Y113/01', 'Y136/01', 'Y137/01', 'Y138/01', 'Y143/01', 'Y201/01', 'Y202/01', 'Y203/01', 'Y204/01', 'Y205/01', 'Y206/01', 'Y207/01', 'Y208/01', 'Y209/01', 'Y210/01', 'Y211/01', 'Y212/01', 'Y213/01', 'Y214/01', 'Y215/01', 'Y216/01', 'Y217/01', 'Y218/01', 'Y219/01', 'Y220/01', 'Y221/01', 'Y222/01', 'Y223/01', 'Y224/01', 'Y243/01', 'Y249/01', 'Y251/01', 'Y252/01', 'Y253/01', 'Y301/01', 'Y302/01', 'Y303/01', 'Y304/01', 'Y305/01', 'Y306/01', 'Y307/01', 'Y308/01', 'Y309/01', 'Y310/01', 'Y311/01', 'Y312/01', 'Y313/01', 'Y314/01', 'Y315/01', 'Y316/01', 'Y317/01', 'Y318/01', 'Y319/01', 'Y320/01', 'Y321/01']);
-                        }else
-                        {
-                            if($baseCode == 'Y410')
-                            {
-                                 $query->whereIn('subjectCode', ['Y410/01', 'Y411/01', 'Y412/01', 'Y413/01', 'Y414/01', 'Y420/01', 'Y421/01', 'Y422/01', 'Y431/01', 'Y432/01', 'Y433/01', 'Y434/01', 'Y435/01', 'Y436/01', 'Y531/01', 'Y532/01', 'Y533/01', 'Y534/01', 'Y535/01', 'Y540/01', 'Y541/01', 'Y542/01', 'Y543/01', 'Y544/01', 'Y545/01']);
+            //       $query = Subjects::select('subjectName', 'subjectCode')
+            //         ->where('examBoard', $examBoard)
+            //         ->where('courseType', $courseType)
+            //         ->where('examSession', session('current_session'));
+            //             // dd($baseCode);
+            //             if($baseCode == 'Y101')
+            //             {
+            //                  $query->whereIn('subjectCode', ['Y101/01', 'Y102/01', 'Y103/01', 'Y104/01', 'Y105/01', 'Y106/01', 'Y107/01', 'Y108/01', 'Y109/01', 'Y110/01', 'Y111/01', 'Y112/01', 'Y113/01', 'Y136/01', 'Y137/01', 'Y138/01', 'Y143/01', 'Y201/01', 'Y202/01', 'Y203/01', 'Y204/01', 'Y205/01', 'Y206/01', 'Y207/01', 'Y208/01', 'Y209/01', 'Y210/01', 'Y211/01', 'Y212/01', 'Y213/01', 'Y214/01', 'Y215/01', 'Y216/01', 'Y217/01', 'Y218/01', 'Y219/01', 'Y220/01', 'Y221/01', 'Y222/01', 'Y223/01', 'Y224/01', 'Y243/01', 'Y249/01', 'Y251/01', 'Y252/01', 'Y253/01', 'Y301/01', 'Y302/01', 'Y303/01', 'Y304/01', 'Y305/01', 'Y306/01', 'Y307/01', 'Y308/01', 'Y309/01', 'Y310/01', 'Y311/01', 'Y312/01', 'Y313/01', 'Y314/01', 'Y315/01', 'Y316/01', 'Y317/01', 'Y318/01', 'Y319/01', 'Y320/01', 'Y321/01']);
+            //             }else
+            //             {
+            //                 if($baseCode == 'Y410')
+            //                 {
+            //                      $query->whereIn('subjectCode', ['Y410/01', 'Y411/01', 'Y412/01', 'Y413/01', 'Y414/01', 'Y420/01', 'Y421/01', 'Y422/01', 'Y431/01', 'Y432/01', 'Y433/01', 'Y434/01', 'Y435/01', 'Y436/01', 'Y531/01', 'Y532/01', 'Y533/01', 'Y534/01', 'Y535/01', 'Y540/01', 'Y541/01', 'Y542/01', 'Y543/01', 'Y544/01', 'Y545/01']);
 
-                            }
-                            else{
+            //                 }
+            //                 else{
                               
-                                 $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
-                            }
+            //                      $query->where('subjectCode', 'LIKE', $baseCode . '%')
+            //                     ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
+            //                     ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
+            //                     ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
+            //                 }
                             
-                        }
-                        // dd('');
+            //             }
+            //             // dd('');
                            
 
-             }
+            //  }
 
              if ($examBoard === 'Cambridge OCR' && $courseType === 'GCSE (9-1)') {
                         // dd('');
@@ -2258,6 +2433,28 @@ class HomeController extends Controller
                     });
                 } 
             }
+
+
+            
+            if ($examBoard === 'Cambridge OCR' && $courseType === 'A-Level') {
+                 $query = Subjects::select('subjectName', 'subjectCode')
+                    ->where('examBoard', $examBoard)
+                    ->where('courseType', $courseType)
+                    ->where('examSession', session('current_session'));
+
+                $query = CambridgeOCR_ALevel::apply($query, $subjectCode, $optCode ?? null);
+            }
+
+
+             if ($examBoard === 'Cambridge OCR' && $courseType === 'AS Level') {
+                 $query = Subjects::select('subjectName', 'subjectCode')
+                    ->where('examBoard', $examBoard)
+                    ->where('courseType', $courseType)
+                    ->where('examSession', session('current_session'));
+
+                $query = CambridgeOCR_ALevel::applyASLevel($query, $subjectCode, $optCode ?? null);
+            }
+
 
 
             $allowedCodesInitial = ['J560/01', 'J560/02', 'J560/03', 'J560F', 'J560/04', 'J560/05', 'J560/06', 'J560H'];
@@ -2845,6 +3042,9 @@ class HomeController extends Controller
 
         // Fetch existing student details to handle file updates
         $existingDetails = StudentDetail::where('exam_session', session('current_session'))->where('student_id', $studentId)->first();
+        $studentRequest = $existingDetails && $existingDetails->student_request_id
+            ? StudentRequest::find($existingDetails->student_request_id)
+            : null;
 
         // Handle file uploads
         $photoPath = $existingDetails ? $existingDetails->photo_path : null;
@@ -2950,17 +3150,24 @@ class HomeController extends Controller
                     'address_line2' => $request->address_line2,
                     'postcode' => $request->postcode,
                     'uci_number' => $request->uci_number,
+                    'previously_taken_uk_exams' => $request->previously_taken_uk_exams ?? 'no',
                     'contact_number' => $request->contact_number,
                     'email' => $request->email,
                     'cc_email' => $request->cc_email ?: null,
                     'emergency_contact' => $request->emergency_contact,
                     'uln' => $request->uln,
                     'medical_condition' => $request->medical_condition,
+                    'medical_condition_select' => $request->medical_condition_select ?? null,
                     'access_arrangement' => $request->access_arrangement === '1',
                     'access_arrangement_explanation' => $request->access_arrangement_explanation,
+                    'access_arrangement_types' => $request->access_arrangement_types ?? null,
                     'practical_endorsement' => $request->practical_endorsement,
                     'need_predicted_grades' => $request->need_predicted_grades,
                     'need_mock_exams' => $request->need_mock_exams,
+                    'mock_exam_addons' => $studentRequest->mock_exam_addons ?? null,
+                    'practical_endorsement_addons' => $studentRequest->practical_endorsement_addons ?? null,
+                    'details_confirmed' => $request->has('details_confirmed'),
+                    'terms_accepted' => $request->has('terms_accepted'),
                     'course_work' => $request->course_work,
                     'course_work_uci' => $request->course_work_uci,
                     'exam_board' => $examBoard,
@@ -2968,6 +3175,7 @@ class HomeController extends Controller
                     'subject_name' => $examName,
                     'subject_code' => $examCode,
                     'option_code' => $optionCode ?: null,
+                    'history_paper2' => $studentRequest->history_paper2 ?? null,
                     'exams' => json_encode($request->exams),
                     'day' => $examDay,
                     'time' => $examTime,
@@ -6683,6 +6891,41 @@ EOD;
         return response()->json(['success' => true, 'amount' => $subject->amount]);
     }
 
+    /**
+     * Inline update of the Tier flag and/or NEA type straight from the table row.
+     * Only the provided field(s) are changed so the row can be edited without a modal.
+     */
+    public function updateOfferedSubjectFlags(Request $request, $id)
+    {
+        $data = $request->validate([
+            'has_tier' => 'sometimes|nullable|boolean',
+            'nea_type' => 'sometimes|nullable|in:N/A,Coursework,Speaking',
+        ]);
+
+        $subject = OfferedSubject::findOrFail($id);
+
+        // A-Level and AS-Level can never have tier — enforce server-side
+        $q = strtolower($subject->qualification ?? '');
+        $isALevel = str_contains($q, 'a level') || str_contains($q, 'a-level') ||
+                    str_contains($q, 'as level') || str_contains($q, 'as-level');
+
+        if (array_key_exists('has_tier', $data)) {
+            $subject->has_tier = $isALevel ? 0 : (int) ($data['has_tier'] ?? 0);
+        }
+        if (array_key_exists('nea_type', $data)) {
+            $subject->nea_type = $data['nea_type'] ?? 'N/A';
+        }
+
+        $subject->save();
+
+        return response()->json([
+            'success'     => true,
+            'has_tier'    => (bool) $subject->has_tier,
+            'nea_type'    => $subject->nea_type ?? 'N/A',
+            'locked_tier' => $isALevel,
+        ]);
+    }
+
     public function storeOfferedSubject(Request $request)
     {
         $data = $request->validate([
@@ -6692,7 +6935,19 @@ EOD;
             'description'   => 'required|string|max:255',
             'session'       => 'nullable|string|max:100',
             'amount'        => 'nullable|numeric|min:0',
+            'has_tier'      => 'nullable|boolean',
+            'nea_type'      => 'nullable|in:N/A,Coursework,Speaking',
         ]);
+
+        // A-Level and AS-Level can never have tier — enforce server-side
+        $q = strtolower($data['qualification'] ?? '');
+        if (str_contains($q, 'a level') || str_contains($q, 'a-level') ||
+            str_contains($q, 'as level') || str_contains($q, 'as-level')) {
+            $data['has_tier'] = 0;
+        }
+
+        $data['has_tier'] = isset($data['has_tier']) ? (int) $data['has_tier'] : 0;
+        $data['nea_type']  = $data['nea_type'] ?? 'N/A';
 
         $subject = OfferedSubject::create($data);
 
@@ -6708,7 +6963,19 @@ EOD;
             'description'   => 'required|string|max:255',
             'session'       => 'nullable|string|max:100',
             'amount'        => 'nullable|numeric|min:0',
+            'has_tier'      => 'nullable|boolean',
+            'nea_type'      => 'nullable|in:N/A,Coursework,Speaking',
         ]);
+
+        // A-Level and AS-Level can never have tier — enforce server-side
+        $q = strtolower($data['qualification'] ?? '');
+        if (str_contains($q, 'a level') || str_contains($q, 'a-level') ||
+            str_contains($q, 'as level') || str_contains($q, 'as-level')) {
+            $data['has_tier'] = 0;
+        }
+
+        $data['has_tier'] = isset($data['has_tier']) ? (int) $data['has_tier'] : 0;
+        $data['nea_type']  = $data['nea_type'] ?? 'N/A';
 
         $subject = OfferedSubject::findOrFail($id);
         $subject->update($data);
@@ -6724,6 +6991,167 @@ EOD;
         return response()->json(['success' => true]);
     }
 
+    public function bulkDeleteSubjects(Request $request)
+    {
+        $request->validate([
+            'ids'   => 'required|array|min:1',
+            'ids.*' => 'integer|exists:offered_subjects,id',
+        ]);
+
+        $deleted = OfferedSubject::whereIn('id', $request->input('ids'))->delete();
+
+        return response()->json(['success' => true, 'deleted' => $deleted]);
+    }
+
+    // ── Subject & Fees (combined module) ──────────────────────────────────────
+
+    /**
+     * Combined page: filter subjects by board / qualification / paper code,
+     * add & remove subjects with their prices, and edit mock exam fees.
+     */
+    public function viewSubjectsFees(Request $request)
+    {
+        $sessions = OfferedSubject::select('session')->distinct()
+                        ->whereNotNull('session')
+                        ->orderBy('session')
+                        ->pluck('session');
+
+        $boards = OfferedSubject::select('examboard')->distinct()
+                        ->whereNotNull('examboard')
+                        ->orderBy('examboard')
+                        ->pluck('examboard');
+
+        $qualifications = OfferedSubject::select('qualification')->distinct()
+                        ->whereNotNull('qualification')
+                        ->orderBy('qualification')
+                        ->pluck('qualification');
+
+        // Board → qualifications mapping for the dependent filter dropdown
+        $boardQualMap = OfferedSubject::select('examboard', 'qualification')
+                        ->distinct()
+                        ->orderBy('examboard')
+                        ->orderBy('qualification')
+                        ->get()
+                        ->groupBy('examboard')
+                        ->map(fn($rows) => $rows->pluck('qualification')->values());
+
+        $selectedBoard = $request->query('board', '');
+        $selectedQual  = $request->query('qualification', '');
+        $selectedCode  = $request->query('code', '');
+
+        $query = OfferedSubject::query();
+        if ($selectedBoard !== '') $query->where('examboard', $selectedBoard);
+        if ($selectedQual  !== '') $query->where('qualification', $selectedQual);
+        if ($selectedCode  !== '') {
+            $query->where(function ($q) use ($selectedCode) {
+                $q->where('code', 'like', '%' . $selectedCode . '%')
+                  ->orWhere('description', 'like', '%' . $selectedCode . '%');
+            });
+        }
+
+        $subjects = $query->orderBy('examboard')->orderBy('qualification')->orderBy('description')->get();
+
+        $mockExamFees = AddonFee::where('addon_type', 'mock_exam')
+                        ->orderByRaw("FIELD(qualification_group, 'GCSE', 'IGCSE', 'AS', 'A-Level')")
+                        ->get();
+
+        // Approved students (current session) who selected Mock Papers.
+        // Each row = one candidate + one mock subject, with the current group fee.
+        $currentSession    = session('current_session');
+        $candidateMockRows = [];
+
+        if ($currentSession) {
+            $mockFeeMap = AddonFee::mockExamFeeMap();
+
+            $studentsWithMocks = StudentDetail::where('exam_session', $currentSession)
+                ->whereNotNull('mock_exam_addons')
+                ->get(['id', 'student_id', 'first_name', 'surname', 'mock_exam_addons']);
+
+            foreach ($studentsWithMocks as $student) {
+                $addons = is_array($student->mock_exam_addons) ? $student->mock_exam_addons : [];
+                foreach ($addons as $addon) {
+                    if (empty($addon) || !is_array($addon)) {
+                        continue;
+                    }
+                    $group = $addon['qualification_group'] ?? null;
+                    $candidateMockRows[] = [
+                        'candidate'           => trim(($student->first_name ?? '') . ' ' . ($student->surname ?? '')),
+                        'student_id'          => $student->student_id,
+                        'subject_name'        => $addon['subject_name'] ?? '',
+                        'subject_code'        => $addon['subject_code'] ?? '',
+                        'exam_board'          => $addon['exam_board'] ?? '',
+                        'qualification_group' => $group ?? '',
+                        'fee'                 => ($group !== null && array_key_exists($group, $mockFeeMap))
+                                                    ? $mockFeeMap[$group]
+                                                    : ($addon['fee'] ?? null),
+                    ];
+                }
+            }
+        }
+
+        return view('admin.subjectsFees', compact(
+            'sessions', 'boards', 'qualifications', 'boardQualMap',
+            'subjects', 'selectedBoard', 'selectedQual', 'selectedCode',
+            'mockExamFees', 'candidateMockRows', 'currentSession'
+        ));
+    }
+
+    // ── NEA Notifications ────────────────────────────────────────────────────
+
+    /**
+     * Show all student requests that have at least one "frobel_nea" practical
+     * endorsement selection. Refreshes on every page load — no websockets needed.
+     */
+    public function neaNotifications()
+    {
+        $currentSession = session('current_session');
+
+        // Pull all unapproved requests that have practical_endorsement_addons set
+        $allRequests = StudentRequest::whereNotNull('practical_endorsement_addons')
+            ->where('practical_endorsement_addons', '!=', 'null')
+            ->where('practical_endorsement_addons', '!=', '[]')
+            ->where('exam_session', $currentSession)
+            ->where('is_approved', 0)
+            ->orderByDesc('created_at')
+            ->get();
+
+        // Filter to only those with at least one frobel_nea choice
+        $neaRequests = $allRequests->filter(function ($req) {
+            $addons = $req->practical_endorsement_addons ?? [];
+            foreach ($addons as $addon) {
+                if (is_array($addon) && ($addon['nea_choice'] ?? '') === 'frobel_nea') {
+                    return true;
+                }
+            }
+            return false;
+        })->values();
+
+        return view('notifications.nea', compact('neaRequests', 'currentSession'));
+    }
+
+    // ── NEA count for header badge (called via shared query in view) ──────────
+    public static function pendingNEACount(): int
+    {
+        $currentSession = session('current_session');
+        if (!$currentSession) return 0;
+
+        $requests = StudentRequest::whereNotNull('practical_endorsement_addons')
+            ->where('practical_endorsement_addons', '!=', 'null')
+            ->where('practical_endorsement_addons', '!=', '[]')
+            ->where('exam_session', $currentSession)
+            ->where('is_approved', 0)
+            ->get();
+
+        return $requests->filter(function ($req) {
+            foreach ($req->practical_endorsement_addons ?? [] as $addon) {
+                if (is_array($addon) && ($addon['nea_choice'] ?? '') === 'frobel_nea') {
+                    return true;
+                }
+            }
+            return false;
+        })->count();
+    }
+
     // ── Add-on Fees Management ────────────────────────────────────────────────
 
     /**
@@ -6731,11 +7159,15 @@ EOD;
      */
     public function viewAddonFees()
     {
-        $fees = AddonFee::where('addon_type', 'mock_exam')
+        $mockExamFees = AddonFee::where('addon_type', 'mock_exam')
             ->orderByRaw("FIELD(qualification_group, 'GCSE', 'IGCSE', 'AS', 'A-Level')")
             ->get();
 
-        return view('admin.addonFees', compact('fees'));
+        $practicalFees = AddonFee::where('addon_type', 'practical_fee')
+            ->orderByRaw("FIELD(qualification_group, 'GCSE', 'IGCSE', 'A-Level', 'A-Level-AQA-Physics')")
+            ->get();
+
+        return view('admin.addonFees', compact('mockExamFees', 'practicalFees'));
     }
 
     /**
@@ -6754,5 +7186,72 @@ EOD;
         $fee->save();
 
         return response()->json(['success' => true, 'fee' => $fee->fee, 'is_active' => $fee->is_active]);
+    }
+
+    /**
+     * Mark an offline (bank transfer / cash) payment as received.
+     * Updates both the CandidateInvoice and the linked ExamBooking.
+     * Sends a "Payment confirmed" email to the candidate.
+     */
+    public function markOfflinePaymentAsPaid(Request $request, int $studentRequestId): \Illuminate\Http\JsonResponse
+    {
+        $student = StudentRequest::findOrFail($studentRequestId);
+
+        // Update CandidateInvoice
+        $invoice = CandidateInvoice::where('request_id', $studentRequestId)->latest()->first();
+        if ($invoice) {
+            $invoice->update([
+                'invoice_status'  => 'paid',
+                'paid_at'         => now(),
+                'marked_paid_by'  => auth()->id(),
+            ]);
+        }
+
+        // Update ExamBooking
+        $booking = ExamBooking::where('student_request_id', $studentRequestId)
+            ->where('payment_method', 'bank_transfer')
+            ->latest()
+            ->first();
+        if ($booking) {
+            $booking->update([
+                'payment_status' => 'paid_awaiting_review',
+                'paid_at'        => now(),
+            ]);
+        }
+
+        // Send confirmation email to candidate
+        $totalGbp = $invoice ? (float) $invoice->total_fee : 0.0;
+        $emailHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"></head>
+<body style="font-family:Arial,sans-serif;background:#f5f7fa;padding:20px;color:#333;">
+<div style="text-align:center;margin-bottom:20px;">
+  <img src="' . asset('images/LondonExamCentre.png') . '" alt="London Exam Centre" style="max-width:180px;">
+</div>
+<div style="background:#fff;padding:28px;border-radius:8px;box-shadow:0 0 10px rgba(0,0,0,.05);max-width:600px;margin:auto;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+    <h2 style="margin:0;color:#1e2a3a;">Payment Confirmed</h2>
+    <span style="display:inline-block;padding:4px 14px;background:#d1fae5;color:#065f46;font-weight:800;border-radius:5px;border:1px solid #6ee7b7;">PAID</span>
+  </div>
+  <p>Hi ' . htmlspecialchars($student->first_name . ' ' . $student->surname) . ',</p>
+  <p>We have received your payment of <strong>£' . number_format($totalGbp, 2) . '</strong> for your exam registration.</p>
+  <p>Your registration reference is <strong>' . $student->registration_reference . '</strong>.</p>
+  <p>Your booking is now <strong style="color:#065f46;">PAID — AWAITING REVIEW</strong>. The Exams Team will be in touch to confirm your exam entries.</p>
+  <p>Kind regards,<br>Exams Team<br>London Exam Centre</p>
+</div>
+<div style="text-align:center;font-size:12px;color:#777;margin-top:20px;">
+  exams@londonexamcentre.co.uk
+</div>
+</body></html>';
+
+        try {
+            Mail::html($emailHtml, function ($mail) use ($student) {
+                $mail->to($student->email)
+                    ->subject('Payment confirmed — ' . $student->registration_reference)
+                    ->from('exams@londonexamcentre.co.uk', 'London Exam Centre');
+            });
+        } catch (\Throwable $e) {
+            Log::error('markOfflinePaymentAsPaid email failed: ' . $e->getMessage());
+        }
+
+        return response()->json(['success' => true, 'message' => 'Payment marked as received. Confirmation email sent to ' . $student->email . '.']);
     }
 }
