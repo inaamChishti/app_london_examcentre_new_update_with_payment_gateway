@@ -69,7 +69,7 @@ class StripeCheckoutController extends Controller
                 return response()->json(['message' => 'An exam has an invalid tier selection. Please review your basket.'], 422);
             }
 
-            if (!in_array($neas[$i], ['N/A', 'Carry Forward', "Frobel's NEA"], true)) {
+            if (!in_array($neas[$i], ['N/A', 'Carry Forward', "Frobel's NEA", 'Buy Practical'], true)) {
                 return response()->json(['message' => 'An exam has an invalid NEA selection. Please review your basket.'], 422);
             }
 
@@ -107,6 +107,9 @@ class StripeCheckoutController extends Controller
             }
 
             if (($neas[$i] ?? 'N/A') === "Frobel's NEA") {
+                if (($offering->nea_type ?? 'N/A') === 'Practical') {
+                    return response()->json(['message' => "Frobel's NEA support is not available for Practical subjects. Please choose Carry Forward or Buy Practical Endorsement."], 422);
+                }
                 if (!is_numeric($offering->nea_fee) || (float) $offering->nea_fee <= 0) {
                     return response()->json([
                         'registration_reference' => $student->registration_reference,
@@ -126,6 +129,36 @@ class StripeCheckoutController extends Controller
                                 'name' => "Frobel's NEA Support — " . $boards[$i] . ' — ' . $subjects[$i],
                             ],
                             'unit_amount' => $neaPence,
+                        ],
+                        'quantity' => 1,
+                    ];
+                }
+            }
+
+            // ── Buy Practical — charges practical_endorsement_fee (live DB re-fetch) ──
+            if (($neas[$i] ?? 'N/A') === 'Buy Practical') {
+                if (($offering->nea_type ?? 'N/A') !== 'Practical') {
+                    return response()->json(['message' => 'Buy Practical Endorsement is only available for Practical NEA subjects.'], 422);
+                }
+                if (!is_numeric($offering->practical_endorsement_fee) || (float) $offering->practical_endorsement_fee <= 0) {
+                    return response()->json([
+                        'registration_reference' => $student->registration_reference,
+                        'message' => "The Practical Endorsement fee for {$subjects[$i]} has not been configured. Please contact the Exams Team.",
+                    ], 422);
+                }
+
+                $pracSubjectKey = implode('|', [$boards[$i], $qualifications[$i], $codes[$i], $subjects[$i]]);
+                if (!isset($chargedNeaSubjects[$pracSubjectKey])) {
+                    $chargedNeaSubjects[$pracSubjectKey] = true;
+                    $pracPence   = (int) round((float) $offering->practical_endorsement_fee * 100);
+                    $totalPence += $pracPence;
+                    $lineItems[] = [
+                        'price_data' => [
+                            'currency'     => strtolower(config('services.stripe.currency', 'gbp')),
+                            'product_data' => [
+                                'name' => 'Practical Endorsement — ' . $boards[$i] . ' — ' . $subjects[$i],
+                            ],
+                            'unit_amount'  => $pracPence,
                         ],
                         'quantity' => 1,
                     ];
@@ -186,72 +219,7 @@ class StripeCheckoutController extends Controller
         }
         // ─────────────────────────────────────────────────────────────────────
 
-        // ── Practical endorsement add-on line items ───────────────────────────
-        // practical_endorsement_addons is a JSON array on StudentRequest.
-        // Only 'frobel_nea' choice generates a charge; 'carry_forward' is free (null fee).
-        // We re-query offered_subjects.practical_endorsement_fee at checkout time (second
-        // gate) so a fee change made between registration and payment is always applied —
-        // consistent with how mock exam and predicted grades fees are double-verified.
-        $practicalAddons = (array) ($student->practical_endorsement_addons ?? []);
-
-        if (!empty($practicalAddons)) {
-            foreach ($practicalAddons as $addon) {
-                if (empty($addon) || !is_array($addon)) {
-                    continue; // null = not selected for this subject
-                }
-
-                $neaChoice = $addon['nea_choice'] ?? 'none';
-
-                if ($neaChoice === 'carry_forward') {
-                    continue; // carry forward has no charge
-                }
-
-                if ($neaChoice !== 'frobel_nea') {
-                    continue;
-                }
-
-                $group       = $addon['qualification_group'] ?? '';
-                $board       = $addon['exam_board']          ?? '';
-                $subject     = $addon['subject_name']        ?? '';
-                $code        = $addon['subject_code']        ?? '';
-
-                // Re-fetch the current fee from offered_subjects — same pattern as mock exam
-                $practicalOffering = OfferedSubject::where('session',       $student->exam_session)
-                    ->where('examboard',     $board)
-                    ->where('code',          $code)
-                    ->where('description',   $subject)
-                    ->first();
-
-                $liveFee = ($practicalOffering && is_numeric($practicalOffering->practical_endorsement_fee))
-                    ? (float) $practicalOffering->practical_endorsement_fee
-                    : null;
-
-                if ($liveFee === null || $liveFee <= 0) {
-                    return response()->json([
-                        'registration_reference' => $student->registration_reference,
-                        'message' => 'The practical endorsement fee for ' . $subject . ' has not been configured. '
-                            . 'Your registration has been saved as ' . $student->registration_reference
-                            . '. Please contact the Exams Team.',
-                    ], 422);
-                }
-
-                $addonPence  = (int) round($liveFee * 100);
-                $totalPence += $addonPence;
-
-                $subjectLabel = trim($board . ' — ' . $group . ' — ' . $subject);
-                $lineItems[]  = [
-                    'price_data' => [
-                        'currency'     => strtolower(config('services.stripe.currency', 'gbp')),
-                        'product_data' => [
-                            'name' => 'Practical Endorsement (Frobel NEA): ' . $subjectLabel,
-                        ],
-                        'unit_amount'  => $addonPence,
-                    ],
-                    'quantity' => 1,
-                ];
-            }
-        }
-        // ─────────────────────────────────────────────────────────────────────
+        // Practical endorsement is charged through the unified NEA selection above.
 
         // ── Predicted Grades & UCAS Reference add-on line items ──────────────
         // predicted_grades_addons is a JSON array on StudentRequest.

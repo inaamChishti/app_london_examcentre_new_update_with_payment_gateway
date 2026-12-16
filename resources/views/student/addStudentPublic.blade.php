@@ -382,8 +382,9 @@
                                     <div class="lec-option-block" id="lecNeaBlock">
                                         <p class="lec-option-title" id="lecNeaTitle"><i class="fas fa-file-alt"></i> NEA (Non-Exam Assessment)</p>
                                         <label class="lec-choice" id="lecNeaNA"><input type="radio" name="lecNea" value="N/A" checked> Not applicable</label>
-                                        <label class="lec-choice"><input type="radio" name="lecNea" value="Carry Forward"> Carry forward existing NEA</label>
-                                        <label class="lec-choice"><input type="radio" name="lecNea" value="Frobel's NEA"> Frobel's NEA support</label>
+                                        <label class="lec-choice" id="lecNeaCarryForward"><input type="radio" name="lecNea" value="Carry Forward"> Carry forward existing NEA</label>
+                                        <label class="lec-choice" id="lecNeaFrobel" style="display:none;"><input type="radio" name="lecNea" value="Frobel's NEA"> <span>Frobel's NEA support</span></label>
+                                        <label class="lec-choice" id="lecNeaBuyPractical" style="display:none;"><input type="radio" name="lecNea" value="Buy Practical"> <span>Buy Practical Endorsement</span></label>
                                     </div>
                                 </div>
                                 <div class="lec-info" id="lecOptionInfo"><i class="fas fa-info-circle"></i> Carry forward is only available where a candidate has an eligible, previously approved NEA. Frobel's NEA support and any additional fee are subject to centre confirmation.</div>
@@ -1386,13 +1387,44 @@ $(document).ready(function() {
             }
         }
 
-        // Update NEA block title to reflect type (Coursework vs Speaking)
+        // Show/hide Frobel's NEA vs Buy Practical options based on nea_type
+        const frobelRow       = document.getElementById('lecNeaFrobel');
+        const buyPracticalRow = document.getElementById('lecNeaBuyPractical');
+        if (frobelRow && buyPracticalRow) {
+            const frobelFee = Number(details?.nea_fee ?? 0);
+            const practicalFee = Number(details?.practical_endorsement_fee ?? 0);
+            const hasFrobelFee = Number.isFinite(frobelFee) && frobelFee > 0;
+            const hasPracticalFee = Number.isFinite(practicalFee) && practicalFee > 0;
+            const showFrobel = ['Coursework', 'Speaking'].includes(neaType) && hasFrobelFee;
+            const showPractical = neaType === 'Practical' && hasPracticalFee;
+
+            frobelRow.style.display = showFrobel ? '' : 'none';
+            buyPracticalRow.style.display = showPractical ? '' : 'none';
+
+            const frobelLabel = frobelRow.querySelector('span');
+            if (frobelLabel) frobelLabel.textContent = "Frobel's NEA support (+" + money(frobelFee) + ")";
+            const practicalLabel = buyPracticalRow.querySelector('span');
+            if (practicalLabel) practicalLabel.textContent = 'Buy Practical Endorsement (+' + money(practicalFee) + ')';
+
+            if (!showFrobel && frobelRow.querySelector('input[type="radio"]')?.checked) {
+                const naRadio = document.querySelector('input[name="lecNea"][value="N/A"]');
+                if (naRadio) naRadio.checked = true;
+            }
+            if (!showPractical && buyPracticalRow.querySelector('input[type="radio"]')?.checked) {
+                const naRadio = document.querySelector('input[name="lecNea"][value="N/A"]');
+                if (naRadio) naRadio.checked = true;
+            }
+        }
+
+        // Update NEA block title to reflect type
         const neaTitle = document.getElementById('lecNeaTitle');
         if (neaTitle) {
             if (neaType === 'Speaking') {
                 neaTitle.innerHTML = '<i class="fas fa-microphone"></i> NEA — Speaking Exam';
             } else if (neaType === 'Coursework') {
                 neaTitle.innerHTML = '<i class="fas fa-file-alt"></i> NEA — Coursework';
+            } else if (neaType === 'Practical') {
+                neaTitle.innerHTML = '<i class="fas fa-flask"></i> NEA — Practical';
             } else {
                 neaTitle.innerHTML = '<i class="fas fa-file-alt"></i> NEA (Non-Exam Assessment)';
             }
@@ -1494,10 +1526,21 @@ $(document).ready(function() {
         const displayPrice = basePrice === null || !Number.isFinite(basePrice) ? 'Price TBC' : money(basePrice);
         price.textContent  = displayPrice;
         const neaFee = item.nea_fee !== null && Number(item.nea_fee) > 0 ? Number(item.nea_fee) : null;
-        addPrice.textContent = displayPrice + (nea === "Frobel's NEA" ? (neaFee !== null ? ' + ' + money(neaFee) + ' NEA fee' : ' + NEA fee TBC') : '');
-        document.getElementById('lecOptionInfo').textContent = nea === "Frobel's NEA"
-            ? (neaFee !== null ? "Frobel's NEA support selected. NEA fee: " + money(neaFee) : "Frobel's NEA support selected. The NEA fee has not been configured yet.")
-            : "Carry forward is only available where a candidate has an eligible, previously approved NEA. Frobel's NEA support and any additional fee are subject to centre confirmation.";
+        const pracFeeDisplay = item.practical_endorsement_fee !== null && Number(item.practical_endorsement_fee) > 0 ? Number(item.practical_endorsement_fee) : null;
+        let addPriceText = displayPrice;
+        if (nea === "Frobel's NEA") {
+            addPriceText += neaFee !== null ? ' + ' + money(neaFee) + ' NEA fee' : ' + NEA fee TBC';
+        } else if (nea === 'Buy Practical') {
+            addPriceText += pracFeeDisplay !== null ? ' + ' + money(pracFeeDisplay) + ' Practical fee' : ' + Practical fee TBC';
+        }
+        addPrice.textContent = addPriceText;
+        let infoText = "Carry forward is only available where a candidate has an eligible, previously approved NEA. Frobel's NEA support and any additional fee are subject to centre confirmation.";
+        if (nea === "Frobel's NEA") {
+            infoText = neaFee !== null ? "Frobel's NEA support selected. NEA fee: " + money(neaFee) : "Frobel's NEA support selected. The NEA fee has not been configured yet.";
+        } else if (nea === 'Buy Practical') {
+            infoText = pracFeeDisplay !== null ? "Practical Endorsement selected. Fee: " + money(pracFeeDisplay) : "Practical Endorsement fee has not been configured yet.";
+        }
+        document.getElementById('lecOptionInfo').textContent = infoText;
     }
 
     function escapeBasketText(value) {
@@ -1556,6 +1599,7 @@ $(document).ready(function() {
         basket.forEach((item, index) => {
             const priceText = item.amount === null ? 'Price TBC' : money(item.amount);
             const neaFeeValue = item.nea_fee !== null && Number(item.nea_fee) > 0 ? Number(item.nea_fee) : null;
+            const pracFeeValue = item.practical_endorsement_fee !== null && Number(item.practical_endorsement_fee) > 0 ? Number(item.practical_endorsement_fee) : null;
             const isFirstNeaSubject = basket.findIndex(candidate =>
                 candidate.nea === "Frobel's NEA" &&
                 candidate.board === item.board &&
@@ -1563,11 +1607,25 @@ $(document).ready(function() {
                 candidate.code === item.code &&
                 candidate.subject === item.subject
             ) === index;
-            const extraText = item.nea === "Frobel's NEA"
-                ? (isFirstNeaSubject
+            const isFirstPracticalSubject = basket.findIndex(candidate =>
+                candidate.nea === 'Buy Practical' &&
+                candidate.board === item.board &&
+                candidate.qualification === item.qualification &&
+                candidate.code === item.code &&
+                candidate.subject === item.subject
+            ) === index;
+            let extraText = '';
+            if (item.nea === "Frobel's NEA") {
+                extraText = isFirstNeaSubject
                     ? (neaFeeValue !== null ? ' + ' + money(neaFeeValue) + ' NEA fee (once per subject)' : ' + NEA fee TBC')
-                    : ' (NEA fee counted once)')
-                : '';
+                    : ' (NEA fee counted once)';
+            } else if (item.nea === 'Buy Practical') {
+                extraText = isFirstPracticalSubject
+                    ? (pracFeeValue !== null ? ' + ' + money(pracFeeValue) + ' Practical fee (once per subject)' : ' + Practical fee TBC')
+                    : ' (Practical fee counted once)';
+            } else if (item.nea === 'Carry Forward') {
+                extraText = ' (Carry Forward — no fee)';
+            }
             const mockFee   = mockExamFeeFor(item.qualification);
             const mockChecked  = item.mockExam === true;
             const mockFeeLabel = mockFee !== null ? money(mockFee) : 'Price TBC';
@@ -1577,12 +1635,6 @@ $(document).ready(function() {
             const predFeeLabel = predFee !== null ? money(predFee) : 'Price TBC';
             const predictedGradesHtml = `<div class="lec-mock-addon" style="margin-top:6px;padding:7px 9px;background:#f0f8ff;border:1px solid #c0d8f0;border-radius:5px;font-size:11px;"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;"><input type="checkbox" data-index="${index}" class="lec-predicted-checkbox" ${predChecked?'checked':''} style="accent-color:#1976D2;width:14px;height:14px;cursor:pointer;flex-shrink:0;"><span><strong style="color:#0d5a9e;">Predicted Grades &amp; UCAS Reference</strong><span style="color:#888;margin-left:4px;">+ ${predFeeLabel}</span><span style="color:#aaa;font-size:10px;margin-left:6px;">(optional — per subject)</span></span></label></div>`;
             let practicalHtml = '';
-            if (isPracticalEligible(item.qualification, item.subject)) {
-                const pracFee      = practicalFeeFor(item.qualification, item.board, item.subject, item);
-                const pracFeeLabel = pracFee !== null ? money(pracFee) : 'Price TBC';
-                const pracChoice   = item.practicalChoice || 'none';
-                practicalHtml = `<div class="lec-practical-addon" style="margin-top:7px;padding:9px 10px;background:#f0f4ff;border:1px solid #c5d4f5;border-radius:5px;font-size:11px;"><div style="font-weight:700;color:#1976D2;margin-bottom:7px;"><i class="fas fa-flask" style="margin-right:5px;"></i>Practical Endorsement <span style="font-weight:400;color:#888;margin-left:5px;">(optional — science subjects)</span></div><label style="display:flex;align-items:center;gap:7px;cursor:pointer;margin:0 0 5px;padding:5px 7px;border-radius:4px;border:1px solid ${pracChoice==='carry_forward'?'#1976D2':'#dde4f5'};background:${pracChoice==='carry_forward'?'#e8effd':'#fff'};"><input type="radio" name="lecPractical_${index}" value="carry_forward" data-index="${index}" class="lec-practical-radio" ${pracChoice==='carry_forward'?'checked':''} style="accent-color:#1976D2;width:13px;height:13px;cursor:pointer;"><span><strong style="color:#1976D2;">Carry Forward</strong><span style="color:#888;margin-left:4px;">No fee — existing endorsement</span></span></label><label style="display:flex;align-items:center;gap:7px;cursor:pointer;margin:0;padding:5px 7px;border-radius:4px;border:1px solid ${pracChoice==='frobel_nea'?'#1976D2':'#dde4f5'};background:${pracChoice==='frobel_nea'?'#e8effd':'#fff'};"><input type="radio" name="lecPractical_${index}" value="frobel_nea" data-index="${index}" class="lec-practical-radio" ${pracChoice==='frobel_nea'?'checked':''} style="accent-color:#1976D2;width:13px;height:13px;cursor:pointer;"><span><strong style="color:#1976D2;">Frobel's NEA</strong><span style="color:#888;margin-left:4px;">+ ${pracFeeLabel}</span></span></label>${pracChoice==='carry_forward'?`<p style="margin:7px 0 0;color:#555;font-size:10px;"><i class="fas fa-info-circle" style="color:#1976D2;margin-right:3px;"></i>You will need to upload or email your previous result sheet to the Exams Team.</p>`:''}${pracChoice!=='none'?`<button type="button" class="lec-practical-clear" data-index="${index}" style="margin-top:7px;padding:3px 10px;background:transparent;border:1px solid #aab4c8;border-radius:4px;color:#666;font-size:10px;cursor:pointer;"><i class="fas fa-times"></i> Clear selection</button>`:''}</div>`;
-            }
             const card = document.createElement('div');
             card.className = 'lec-basket-item';
             card.innerHTML = '<span class="lec-item-price">'+priceText+extraText+'</span>'+
@@ -1591,7 +1643,7 @@ $(document).ready(function() {
                 '<div class="lec-item-options"><span class="lec-item-pill"><i class="fas fa-layer-group"></i> Tier: '+escapeBasketText(item.tier)+'</span>'+
                 '<span class="lec-item-pill"><i class="fas fa-file-alt"></i> NEA: '+escapeBasketText(item.nea)+'</span>'+
                 (item.historyPaper2?'<span class="lec-item-pill"><i class="fas fa-book"></i> Paper 2: '+escapeBasketText(item.historyPaper2.split(':')[0])+'</span>':'')+
-                '</div>'+mockExamHtml+predictedGradesHtml+practicalHtml+
+                '</div>'+mockExamHtml+predictedGradesHtml+
                 '<button type="button" class="lec-remove-item" data-index="'+index+'" aria-label="Remove item"><i class="fas fa-trash-alt"></i></button>';
             basketItems.appendChild(card);
         });
@@ -1608,25 +1660,13 @@ $(document).ready(function() {
                 rebuildBasketTotal(); rebuildBasketInputs();
             });
         });
-        basketItems.querySelectorAll('.lec-practical-radio').forEach(radio => {
-            radio.addEventListener('change', function () {
-                basket[Number(this.dataset.index)].practicalChoice = this.value;
-                renderBasket();
-            });
-        });
-        basketItems.querySelectorAll('.lec-practical-clear').forEach(btn => {
-            btn.addEventListener('click', function () {
-                basket[Number(this.dataset.index)].practicalChoice = 'none';
-                renderBasket();
-            });
-        });
 
         const count = basket.length;
         document.getElementById('lecBasketCount').textContent = count + (count === 1 ? ' subject' : ' subjects');
         document.getElementById('lecBasketTotalLabel').textContent = 'Total (' + count + (count === 1 ? ' subject)' : ' subjects)');
 
-        // Result sheet section: visible only when a carry-forward subject is in the basket
-        const hasCarryForward = basket.some(item => item.practicalChoice === 'carry_forward');
+        // Result sheet section: visible when any basket item has Carry Forward NEA
+        const hasCarryForward = basket.some(item => item.nea === 'Carry Forward');
         document.getElementById('resultSheetSection').style.display = hasCarryForward ? 'flex' : 'none';
         document.getElementById('resultSheetEmailRow').style.display  = hasCarryForward ? 'block' : 'none';
         if (!hasCarryForward) {
@@ -1643,7 +1683,7 @@ $(document).ready(function() {
         const hasUnknownBase    = basket.some(item => item.amount === null);
         const hasUnknownNea     = basket.some(item => item.nea === "Frobel's NEA" && (item.nea_fee === null || Number(item.nea_fee) <= 0));
         const hasMockTBC        = basket.some(item => item.mockExam && mockExamFeeFor(item.qualification) === null);
-        const hasPracticalTBC   = basket.some(item => item.practicalChoice === 'frobel_nea' && practicalFeeFor(item.qualification, item.board, item.subject, item) === null);
+        const hasPracticalTBC   = basket.some(item => item.nea === 'Buy Practical' && (item.practical_endorsement_fee === null || Number(item.practical_endorsement_fee) <= 0));
         const hasPredictedTBC   = basket.some(item => item.predictedGrades && predictedGradesFeeFor(item.qualification) === null);
         const chargedNeaSubjects = new Set();
         const knownTotal = basket.reduce((sum, item) => {
@@ -1655,8 +1695,14 @@ $(document).ready(function() {
                     t += Number(item.nea_fee);
                 }
             }
+            if (item.nea === 'Buy Practical' && item.practical_endorsement_fee !== null && Number(item.practical_endorsement_fee) > 0) {
+                const practicalSubjectKey = [item.board, item.qualification, item.code, item.subject].join('|');
+                if (!chargedNeaSubjects.has(practicalSubjectKey)) {
+                    chargedNeaSubjects.add(practicalSubjectKey);
+                    t += Number(item.practical_endorsement_fee);
+                }
+            }
             if (item.mockExam)       { const f = mockExamFeeFor(item.qualification); if (f !== null) t += f; }
-            if (item.practicalChoice === 'frobel_nea') { const f = practicalFeeFor(item.qualification, item.board, item.subject, item); if (f !== null) t += f; }
             if (item.predictedGrades){ const f = predictedGradesFeeFor(item.qualification); if (f !== null) t += f; }
             return sum + t;
         }, 0);
@@ -1708,9 +1754,6 @@ $(document).ready(function() {
             const predInput = document.createElement('input');
             predInput.type = 'hidden'; predInput.name = 'predicted_grades_addon[]'; predInput.value = item.predictedGrades ? '1' : '0';
             basketInputs.appendChild(predInput);
-            const pracInput = document.createElement('input');
-            pracInput.type = 'hidden'; pracInput.name = 'practical_addon[]'; pracInput.value = item.practicalChoice || 'none';
-            basketInputs.appendChild(pracInput);
         });
     }
 
@@ -1746,10 +1789,22 @@ $(document).ready(function() {
         // nea_type comes from offered_subjects.nea_type set by admin.
         const neaTypeForSubject = selected.nea_type || 'N/A';
         if (neaTypeForSubject !== 'N/A' && currentNea === 'N/A') {
-            const neaLabel = neaTypeForSubject === 'Speaking' ? 'Speaking Exam (NEA)' : 'NEA (Coursework)';
+            let neaLabel;
+            if (neaTypeForSubject === 'Speaking')   neaLabel = 'Speaking Exam (NEA)';
+            else if (neaTypeForSubject === 'Practical') neaLabel = 'Practical Endorsement (NEA)';
+            else neaLabel = 'NEA (Coursework)';
             Swal.fire({ icon:'warning', title:'NEA selection required',
-                html:'This subject has a <b>' + neaLabel + '</b> component.<br><br>Please select either:<br><b>Carry forward existing NEA</b> — if you already have an approved NEA<br><b>Frobel\'s NEA support</b> — if you need NEA support from Frobel',
+                html:'This subject has a <b>' + neaLabel + '</b> component.<br><br>Please select an option from the NEA block.',
                 confirmButtonColor:'#1e60a7', confirmButtonText:'OK' });
+            return;
+        }
+        // Prevent selecting Frobel's NEA for a Practical subject and vice versa
+        if (neaTypeForSubject === 'Practical' && currentNea === "Frobel's NEA") {
+            Swal.fire({ icon:'warning', title:'Invalid NEA selection', text:"Frobel's NEA support is not available for Practical subjects. Please select Carry Forward or Buy Practical Endorsement.", confirmButtonColor:'#1e60a7' });
+            return;
+        }
+        if (neaTypeForSubject !== 'Practical' && neaTypeForSubject !== 'N/A' && currentNea === 'Buy Practical') {
+            Swal.fire({ icon:'warning', title:'Invalid NEA selection', text:'Buy Practical Endorsement is only available for Practical subjects.', confirmButtonColor:'#1e60a7' });
             return;
         }
         const rawAmount = selected.amount;
@@ -1757,7 +1812,7 @@ $(document).ready(function() {
         basket.push({ ...selected, amount, optionCode: currentOptionCode, historyPaper2: currentHistoryPaper2,
             tier: document.querySelector('input[name="lecTier"]:checked')?.value || 'N/A', nea: currentNea,
             nea_type: selected.nea_type || 'N/A',
-            mockExam: false, predictedGrades: false, practicalChoice: 'none' });
+            mockExam: false, predictedGrades: false });
         renderBasket();
         loadSessionOptions();
         // Reset tier (no default selected) and NEA after adding
@@ -2052,16 +2107,22 @@ $(document).ready(function() {
         emailError.style.display = 'none';
 
         // Result sheet gate for Practical Carry-Forward (Doc 2 §3)
-        const hasCarryForward = (window.basket || []).some(item => item.practicalChoice === 'carry_forward');
+        // Result sheet reminder for Carry Forward — soft reminder only, no blocking
+        const hasCarryForward = (window.basket || []).some(item => item.nea === 'Carry Forward');
         if (hasCarryForward) {
-            const resultFiles = document.getElementById('resultSheets')?.files;
+            const resultFiles  = document.getElementById('resultSheets')?.files;
             const emailConfirm = document.getElementById('resultSheetEmailConfirm');
-            const hasFiles = resultFiles && resultFiles.length > 0;
+            const hasFiles     = resultFiles && resultFiles.length > 0;
             if (!hasFiles && !emailConfirm?.checked) {
-                Swal.fire({ icon:'warning', title:'Result sheet required',
-                    text:'You selected Practical Endorsement (Carry Forward). Please upload your previous result sheet(s) or tick the box confirming you will email it to the Exams Team.',
-                    confirmButtonColor:'#F87A14' });
-                return;
+                // Show a non-blocking toast reminder — form still submits
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Reminder',
+                    text: 'You selected Carry Forward. Please email your previous result sheet(s) to the Exams Team after submitting.',
+                    confirmButtonColor: '#F87A14',
+                    confirmButtonText: 'OK, continue'
+                });
+                // Do NOT return — let the form proceed
             }
         }
 

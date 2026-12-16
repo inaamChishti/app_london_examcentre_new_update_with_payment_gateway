@@ -424,6 +424,7 @@
                                 <option value="N/A" {{ $nt === 'N/A' ? 'selected' : '' }}>N/A</option>
                                 <option value="Coursework" {{ $nt === 'Coursework' ? 'selected' : '' }}>Coursework</option>
                                 <option value="Speaking" {{ $nt === 'Speaking' ? 'selected' : '' }}>Speaking</option>
+                                <option value="Practical" {{ $nt === 'Practical' ? 'selected' : '' }}>Practical</option>
                             </select>
                         </td>
                         <td style="padding:6px 13px;">
@@ -432,7 +433,7 @@
                                 <input type="number" min="0" step="0.01" class="nea-fee-input amount-input"
                                     data-id="{{ $sub->id }}"
                                     value="{{ $sub->nea_fee !== null ? number_format((float)$sub->nea_fee,2,'.','') : '' }}"
-                                    placeholder="0.00" title="Fee charged only when Frobel's NEA support is selected" />
+                                    placeholder="0.00" title="Fee charged when candidate selects Frobel's NEA support" />
                                 <button type="button" class="save-nea-fee-btn save-amount-btn" data-id="{{ $sub->id }}" title="Save NEA fee"><i class="fas fa-save"></i><span>Save</span></button>
                             </div>
                         </td>
@@ -442,7 +443,7 @@
                                 <input type="number" min="0" step="0.01" class="practical-fee-input amount-input"
                                     data-id="{{ $sub->id }}"
                                     value="{{ $sub->practical_endorsement_fee !== null ? number_format((float)$sub->practical_endorsement_fee,2,'.','') : '' }}"
-                                    placeholder="0.00" title="Fee charged when candidate selects Frobel's NEA (Practical Endorsement)" />
+                                    placeholder="0.00" title="Fee charged when candidate selects Buy Practical Endorsement" />
                                 <button type="button" class="save-practical-fee-btn save-amount-btn" data-id="{{ $sub->id }}" title="Save Practical Endorsement fee"><i class="fas fa-save"></i><span>Save</span></button>
                             </div>
                         </td>
@@ -625,6 +626,7 @@
                         <option value="N/A">N/A — no NEA component</option>
                         <option value="Coursework">Coursework</option>
                         <option value="Speaking">Speaking (oral/spoken language)</option>
+                        <option value="Practical">Practical</option>
                     </select>
                 </div>
             </div>
@@ -697,6 +699,7 @@
                         <option value="N/A">N/A — no NEA component</option>
                         <option value="Coursework">Coursework</option>
                         <option value="Speaking">Speaking (oral/spoken language)</option>
+                        <option value="Practical">Practical</option>
                     </select>
                 </div>
             </div>
@@ -993,22 +996,23 @@ function buildRow(s, isEven) {
         </td>
         <td style="padding:8px 13px;text-align:center;">
             <select class="flag-select" data-id="${s.id}" data-field="nea_type">
-                <option value="N/A" ${(s.nea_type === 'Coursework' || s.nea_type === 'Speaking') ? '' : 'selected'}>N/A</option>
+                <option value="N/A" ${(s.nea_type === 'Coursework' || s.nea_type === 'Speaking' || s.nea_type === 'Practical') ? '' : 'selected'}>N/A</option>
                 <option value="Coursework" ${s.nea_type === 'Coursework' ? 'selected' : ''}>Coursework</option>
                 <option value="Speaking" ${s.nea_type === 'Speaking' ? 'selected' : ''}>Speaking</option>
+                <option value="Practical" ${s.nea_type === 'Practical' ? 'selected' : ''}>Practical</option>
             </select>
         </td>
         <td style="padding:6px 13px;">
             <div style="display:flex;align-items:center;gap:5px;">
                 <span style="color:#555;font-size:12px;">&#163;</span>
-                <input type="number" min="0" step="0.01" class="nea-fee-input amount-input" data-id="${s.id}" value="${s.nea_fee !== null && s.nea_fee !== undefined ? parseFloat(s.nea_fee).toFixed(2) : ''}" placeholder="0.00" title="Fee charged only when Frobel's NEA support is selected" />
+                <input type="number" min="0" step="0.01" class="nea-fee-input amount-input" data-id="${s.id}" value="${s.nea_fee !== null && s.nea_fee !== undefined ? parseFloat(s.nea_fee).toFixed(2) : ''}" placeholder="0.00" title="Fee charged when candidate selects Frobel's NEA support" />
                 <button type="button" class="save-nea-fee-btn save-amount-btn" data-id="${s.id}" title="Save NEA fee"><i class="fas fa-save"></i><span>Save</span></button>
             </div>
         </td>
         <td style="padding:6px 13px;">
             <div style="display:flex;align-items:center;gap:5px;">
                 <span style="color:#555;font-size:12px;">&#163;</span>
-                <input type="number" min="0" step="0.01" class="practical-fee-input amount-input" data-id="${s.id}" value="${s.practical_fee !== null && s.practical_fee !== undefined ? parseFloat(s.practical_fee).toFixed(2) : ''}" placeholder="0.00" title="Fee charged when candidate selects Frobel's NEA (Practical Endorsement)" />
+                <input type="number" min="0" step="0.01" class="practical-fee-input amount-input" data-id="${s.id}" value="${s.practical_fee !== null && s.practical_fee !== undefined ? parseFloat(s.practical_fee).toFixed(2) : ''}" placeholder="0.00" title="Fee charged when candidate selects Buy Practical Endorsement" />
                 <button type="button" class="save-practical-fee-btn save-amount-btn" data-id="${s.id}" title="Save Practical Endorsement fee"><i class="fas fa-save"></i><span>Save</span></button>
             </div>
         </td>

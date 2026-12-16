@@ -465,15 +465,11 @@
                                             </select>
                                         </td>
                                         <td>
-                                            <select class="form-select nea" name="nea[]">
-                                                <option value="N/A" {{ ($mappedNeas[$index] ?? 'N/A') === 'N/A' ? 'selected' : '' }}>N/A
-                                                </option>
-                                                <option value="course work"
-                                                    {{ ($mappedNeas[$index] ?? '') === 'course work' ? 'selected' : '' }}>Course Work
-                                                </option>
-                                                <option value="language"
-                                                    {{ ($mappedNeas[$index] ?? '') === 'language' ? 'selected' : '' }}>Speaking Exam
-                                                </option>
+                                            <select class="form-select nea" name="nea[]" data-nea-type="{{ $configuredNeaTypes[$index] ?? 'N/A' }}">
+                                                <option value="N/A" {{ ($mappedNeas[$index] ?? 'N/A') === 'N/A' ? 'selected' : '' }}>N/A</option>
+                                                <option value="course work" {{ ($mappedNeas[$index] ?? '') === 'course work' ? 'selected' : '' }}>Course Work</option>
+                                                <option value="language" {{ ($mappedNeas[$index] ?? '') === 'language' ? 'selected' : '' }}>Speaking Exam</option>
+                                                <option value="Practical" data-practical-option {{ ($mappedNeas[$index] ?? '') === 'Practical' ? 'selected' : '' }}>Practical</option>
                                             </select>
                                         </td>
                                         <td>
@@ -822,6 +818,25 @@
         const courseTypesByBoard = @json($data['courseTypesByBoard']);
         const subjectsByBoardAndCourse = @json($data['subjectsByBoardAndCourse']);
         const existingExams = @json($exams); // Pre-existing exams data
+    const neaTypesBySubject = @json($neaTypesBySubject ?? []);
+    function syncPracticalNeaOption(row, autoSelect = false) {
+        const board = row.querySelector('.exam-board')?.value || '';
+        const course = row.querySelector('.course-type')?.value || '';
+        const code = row.querySelector('.subject-code')?.value || '';
+        const subject = row.querySelector('.subject-name')?.value || '';
+        const fullKey = [board, course, code, subject].join('|');
+        const shortKey = [board, course, code].join('|');
+        const neaSelect = row.querySelector('.nea');
+        if (!neaSelect) return;
+        const neaType = neaSelect.dataset.neaType || neaTypesBySubject[fullKey] || neaTypesBySubject[shortKey] || 'N/A';
+        const practicalOption = neaSelect.querySelector('[data-practical-option]');
+        if (!practicalOption) return;
+        practicalOption.hidden = false;
+        practicalOption.disabled = false;
+        neaSelect.dataset.neaType = neaType;
+        if (autoSelect && neaType === 'Practical') neaSelect.value = 'Practical';
+        if (neaType !== 'Practical' && neaSelect.value === 'Practical') neaSelect.value = 'N/A';
+    }
 
         function toggleExplanation() {
             const select = document.getElementById('accessArrangement');
@@ -968,18 +983,22 @@
 
                 updateCourseTypes(row);
                 fetchExamsData(row, index);
+                syncPracticalNeaOption(row, false);
 
                 row.querySelector('.exam-board').addEventListener('change', () => {
                     updateCourseTypes(row);
                     fetchExamsData(row, index);
+                    syncPracticalNeaOption(row, true);
                 });
                 row.querySelector('.course-type').addEventListener('change', () => {
                     updateSubjects(row);
                     fetchExamsData(row, index);
+                    syncPracticalNeaOption(row, true);
                 });
                 row.querySelector('.subject-name').addEventListener('change', () => {
                     updateSubjectCode(row);
                     fetchExamsData(row, index);
+                    syncPracticalNeaOption(row, true);
                 });
             });
 
@@ -998,25 +1017,29 @@
                 </td>
                 <td><select class="form-select exams" name="exams[${rowCount}][]" multiple></select></td>
                 <td><select class="form-select tire" name="tire[]"><option value="N/A">N/A</option><option value="Foundation Tier">Foundation Tier</option><option value="Higher Tier">Higher Tier</option></select></td>
-                <td><select class="form-select nea" name="nea[]"><option value="N/A">N/A</option><option value="course work">Course Work</option><option value="language">Speaking Exam</option></select></td>
+                <td><select class="form-select nea" name="nea[]"><option value="N/A">N/A</option><option value="course work">Course Work</option><option value="language">Speaking Exam</option><option value="Practical" data-practical-option>Practical</option></select></td>
                 <td><button class="btn btn-danger delete-row-button" type="button" style="width: 100%; font-size: 11px; background-color: #e74c3c; border: none; padding: 8px; color: white;"><i class="fas fa-trash" style="margin-right: 5px;"></i>Delete</button></td>
             `;
                 tbody.appendChild(newRow);
 
                 updateCourseTypes(newRow);
                 fetchExamsData(newRow, rowCount);
+                syncPracticalNeaOption(newRow, false);
 
                 newRow.querySelector('.exam-board').addEventListener('change', () => {
                     updateCourseTypes(newRow);
                     fetchExamsData(newRow, rowCount);
+                    syncPracticalNeaOption(newRow, true);
                 });
                 newRow.querySelector('.course-type').addEventListener('change', () => {
                     updateSubjects(newRow);
                     fetchExamsData(newRow, rowCount);
+                    syncPracticalNeaOption(newRow, true);
                 });
                 newRow.querySelector('.subject-name').addEventListener('change', () => {
                     updateSubjectCode(newRow);
                     fetchExamsData(newRow, rowCount);
+                    syncPracticalNeaOption(newRow, true);
                 });
 
                 newRow.querySelector('.delete-row-button').addEventListener('click', function() {

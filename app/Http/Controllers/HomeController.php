@@ -1052,6 +1052,11 @@ class HomeController extends Controller
             : ($request->nea ?? []);
         $publicNeas = is_array($publicNeas) ? $publicNeas : [];
 
+        $storedNeaTypes = is_string($request->nea_type)
+            ? (json_decode($request->nea_type, true) ?? [])
+            : ($request->nea_type ?? []);
+        $storedNeaTypes = is_array($storedNeaTypes) ? $storedNeaTypes : [];
+
         // AQA subject code → NEA type map (Speaking → 'language', everything else → 'course work')
         // Codes with nea:false are not listed — they fall through to 'N/A'
         $aqaSpeakingCodes = [
@@ -1084,15 +1089,41 @@ class HomeController extends Controller
             '7401','7404','7407',
         ];
 
+        $offeredSubjectsForNea = OfferedSubject::where('session', session('current_session'))->get();
+        $configuredNeaTypes = [];
+
         $mappedNeas = [];
         foreach ($subjectCodes as $index => $rawCode) {
             $publicNea  = $publicNeas[$index] ?? 'N/A';
             $baseCode   = preg_replace('/[FH]$/', '', preg_replace('/[\/\s-].*$/', '', trim($rawCode)));
             $examBoard  = $examBoards[$index] ?? '';
+            $courseType = $courseTypes[$index] ?? '';
+            $subjectName = $subjectNames[$index] ?? '';
+
+            $neaOffering = $offeredSubjectsForNea->first(function ($offering) use ($examBoard, $courseType, $rawCode, $subjectName) {
+                return $offering->examboard === $examBoard
+                    && $offering->qualification === $courseType
+                    && $offering->code === trim($rawCode, '[]')
+                    && $offering->description === $subjectName;
+            });
+            if (!$neaOffering) {
+                $neaOffering = $offeredSubjectsForNea->first(function ($offering) use ($examBoard, $courseType, $rawCode) {
+                    return $offering->examboard === $examBoard
+                        && $offering->qualification === $courseType
+                        && $offering->code === trim($rawCode, '[]');
+                });
+            }
+            $configuredNeaTypes[$index] = $neaOffering->nea_type ?? ($storedNeaTypes[$index] ?? 'N/A');
 
             // If user chose N/A on public page → always N/A
             if ($publicNea === 'N/A' || $publicNea === '' || $publicNea === null) {
                 $mappedNeas[$index] = 'N/A';
+                continue;
+            }
+
+            // Practical is a separate final choice in the edit UI. Preserve free Carry Forward.
+            if (($configuredNeaTypes[$index] ?? '') === 'Practical') {
+                $mappedNeas[$index] = $publicNea === 'Carry Forward' ? 'Carry Forward' : 'Practical';
                 continue;
             }
 
@@ -1126,7 +1157,16 @@ class HomeController extends Controller
             || ($examBooking && in_array($examBooking->payment_method, ['bank_transfer', 'cash', 'offline'], true))
             || ($examBooking && $examBooking->payment_status === 'paid_awaiting_review');
 
-        return view('student.edit', compact('request', 'data', 'nextId', 'preSelectedSubjects', 'preSelectedTiers', 'mappedNeas', 'referrals', 'isOfflinePayment'));
+        $neaTypesBySubject = [];
+        foreach ($offeredSubjectsForNea as $offering) {
+            $type = $offering->nea_type ?? 'N/A';
+            $shortKey = implode('|', [$offering->examboard, $offering->qualification, $offering->code]);
+            $fullKey = implode('|', [$offering->examboard, $offering->qualification, $offering->code, $offering->description]);
+            $neaTypesBySubject[$shortKey] = $type;
+            $neaTypesBySubject[$fullKey] = $type;
+        }
+
+        return view('student.edit', compact('request', 'data', 'nextId', 'preSelectedSubjects', 'preSelectedTiers', 'mappedNeas', 'referrals', 'isOfflinePayment', 'configuredNeaTypes', 'neaTypesBySubject'));
     }
     // public function approveProceed(Request $request, $id)
     // {
@@ -1373,8 +1413,7 @@ class HomeController extends Controller
         // ── Result sheet gate for Practical Carry-Forward (Doc 1 §6/§7) ─────────
         // If the candidate chose "will email" (result_sheet_pending), approval is
         // blocked until staff either uploads the received sheet or marks it received.
-        $hasCarryForward = collect((array) ($studentRequest->practical_endorsement_addons ?? []))
-            ->contains(fn ($addon) => is_array($addon) && (($addon['nea_choice'] ?? '') === 'carry_forward'));
+        $hasCarryForward = in_array('Carry Forward', (array) ($studentRequest->nea ?? []), true);
 
         if ($hasCarryForward && $studentRequest->result_sheet_pending) {
             $staffUploaded = $request->hasFile('result_sheet_staff_upload');
@@ -1529,6 +1568,9 @@ class HomeController extends Controller
             $courseType = $request->courseType[$index] ?? null;
             $tire = $request->tire[$index] ?? null;
             $nea = $request->nea[$index] ?? null;
+            if ($nea === 'Practical') {
+                $nea = 'course work';
+            }
             $selectedExams = $request->exams[$index] ?? [];
 
             // Fetch subjectName and subjectCode directly from the request for this index
@@ -2763,6 +2805,29 @@ class HomeController extends Controller
             ];
         })->values()->toArray();
 
+        $offeredSubjectsForNea = OfferedSubject::where('session', session('current_session'))->get();
+        foreach ($groupedExams as &$groupedExam) {
+            $neaOffering = $offeredSubjectsForNea->first(function ($offering) use ($groupedExam) {
+                return $offering->examboard === ($groupedExam['exam_board'] ?? '')
+                    && $offering->qualification === ($groupedExam['course_type'] ?? '')
+                    && $offering->code === ($groupedExam['subject_code'] ?? '')
+                    && $offering->description === ($groupedExam['subject_name'] ?? '');
+            });
+            if (!$neaOffering) {
+                $neaOffering = $offeredSubjectsForNea->first(function ($offering) use ($groupedExam) {
+                    return $offering->examboard === ($groupedExam['exam_board'] ?? '')
+                        && $offering->qualification === ($groupedExam['course_type'] ?? '')
+                        && $offering->code === ($groupedExam['subject_code'] ?? '');
+                });
+            }
+            $groupedExam['nea_type'] = $neaOffering->nea_type ?? 'N/A';
+            if ($groupedExam['nea_type'] === 'Practical'
+                && !in_array($groupedExam['nea'] ?? 'N/A', ['N/A', 'Carry Forward'], true)) {
+                $groupedExam['nea'] = 'Practical';
+            }
+        }
+        unset($groupedExam);
+
         $subjectsData = Subjects::where('examSession', session('current_session'))->select('examBoard', 'courseType', 'subjectName', 'subjectCode', 'tier')
             ->orderBy('examBoard')
             ->orderBy('courseType')
@@ -3013,6 +3078,15 @@ class HomeController extends Controller
 
         $referrals = Referral::orderBy('name')->get();
 
+        $neaTypesBySubject = [];
+        foreach ($offeredSubjectsForNea as $offering) {
+            $type = $offering->nea_type ?? 'N/A';
+            $shortKey = implode('|', [$offering->examboard, $offering->qualification, $offering->code]);
+            $fullKey = implode('|', [$offering->examboard, $offering->qualification, $offering->code, $offering->description]);
+            $neaTypesBySubject[$shortKey] = $type;
+            $neaTypesBySubject[$fullKey] = $type;
+        }
+
         return view('student.modifyApprovedStudent', [
             'studentDataArray' => $groupedExams,
             'restDetails' => $restDetails,
@@ -3022,6 +3096,7 @@ class HomeController extends Controller
             'preSelectedSubjects' => $preSelectedSubjects,
             'preSelectedTiers' => $preSelectedTiers,
             'referrals' => $referrals,
+            'neaTypesBySubject' => $neaTypesBySubject,
         ]);
     }
 
@@ -3107,6 +3182,9 @@ class HomeController extends Controller
             $courseType = $request->courseType[$index] ?? null;
             $tire = $request->tire[$index] ?? null;
             $nea = $request->nea[$index] ?? null;
+            if ($nea === 'Practical') {
+                $nea = 'course work';
+            }
             $selectedExams = $request->exams[$index] ?? [];
 
             $subjectName = $request->subjectName[$index] ?? null;
@@ -6940,7 +7018,7 @@ EOD;
     {
         $data = $request->validate([
             'has_tier' => 'sometimes|nullable|boolean',
-            'nea_type' => 'sometimes|nullable|in:N/A,Coursework,Speaking',
+            'nea_type' => 'sometimes|nullable|in:N/A,Coursework,Speaking,Practical',
         ]);
 
         $subject = OfferedSubject::findOrFail($id);
@@ -6977,7 +7055,7 @@ EOD;
             'session'       => 'nullable|string|max:100',
             'amount'        => 'nullable|numeric|min:0',
             'has_tier'      => 'nullable|boolean',
-            'nea_type'      => 'nullable|in:N/A,Coursework,Speaking',
+            'nea_type'      => 'nullable|in:N/A,Coursework,Speaking,Practical',
         ]);
 
         // A-Level and AS-Level can never have tier — enforce server-side
@@ -7005,7 +7083,7 @@ EOD;
             'session'       => 'nullable|string|max:100',
             'amount'        => 'nullable|numeric|min:0',
             'has_tier'      => 'nullable|boolean',
-            'nea_type'      => 'nullable|in:N/A,Coursework,Speaking',
+            'nea_type'      => 'nullable|in:N/A,Coursework,Speaking,Practical',
         ]);
 
         // A-Level and AS-Level can never have tier — enforce server-side
@@ -7147,24 +7225,20 @@ EOD;
     {
         $currentSession = session('current_session');
 
-        // Pull all unapproved requests that have practical_endorsement_addons set
-        $allRequests = StudentRequest::whereNotNull('practical_endorsement_addons')
-            ->where('practical_endorsement_addons', '!=', 'null')
-            ->where('practical_endorsement_addons', '!=', '[]')
-            ->where('exam_session', $currentSession)
+        $allRequests = StudentRequest::where('exam_session', $currentSession)
             ->where('is_approved', 0)
             ->orderByDesc('created_at')
             ->get();
 
-        // Filter to only those with at least one frobel_nea choice
+        // Show candidates who selected a paid NEA service in the unified NEA field.
         $neaRequests = $allRequests->filter(function ($req) {
-            $addons = $req->practical_endorsement_addons ?? [];
-            foreach ($addons as $addon) {
-                if (is_array($addon) && ($addon['nea_choice'] ?? '') === 'frobel_nea') {
-                    return true;
-                }
-            }
-            return false;
+            $hasUnifiedPaidNea = collect((array) ($req->nea ?? []))->contains(
+                fn ($choice) => in_array($choice, ["Frobel's NEA", 'Buy Practical'], true)
+            );
+            $hasLegacyPaidNea = collect((array) ($req->practical_endorsement_addons ?? []))->contains(
+                fn ($addon) => is_array($addon) && ($addon['nea_choice'] ?? '') === 'frobel_nea'
+            );
+            return $hasUnifiedPaidNea || $hasLegacyPaidNea;
         })->values();
 
         return view('notifications.nea', compact('neaRequests', 'currentSession'));
@@ -7176,20 +7250,14 @@ EOD;
         $currentSession = session('current_session');
         if (!$currentSession) return 0;
 
-        $requests = StudentRequest::whereNotNull('practical_endorsement_addons')
-            ->where('practical_endorsement_addons', '!=', 'null')
-            ->where('practical_endorsement_addons', '!=', '[]')
-            ->where('exam_session', $currentSession)
+        $requests = StudentRequest::where('exam_session', $currentSession)
             ->where('is_approved', 0)
             ->get();
 
         return $requests->filter(function ($req) {
-            foreach ($req->practical_endorsement_addons ?? [] as $addon) {
-                if (is_array($addon) && ($addon['nea_choice'] ?? '') === 'frobel_nea') {
-                    return true;
-                }
-            }
-            return false;
+            return collect((array) ($req->nea ?? []))->contains(
+                fn ($choice) => in_array($choice, ["Frobel's NEA", 'Buy Practical'], true)
+            );
         })->count();
     }
 

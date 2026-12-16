@@ -373,9 +373,13 @@
                                     style="width:100%; padding:8px 10px; border:1px solid #b0e0e6;
                                     border-radius:4px; background:#fff; font-size:0.85rem;">
                                 <option value="">-- Select --</option>
-                                <option value="LondonExamCentre" {{ ($neas[$i] ?? '') == 'LondonExamCentre' ? 'selected' : '' }}>London Exam Centre's</option>
-                                <option value="carry_forward"    {{ ($neas[$i] ?? '') == 'carry_forward'    ? 'selected' : '' }}>Carry Forward</option>
-                                <option value="not_required"     {{ ($neas[$i] ?? '') == 'not_required'     ? 'selected' : '' }}>Not Required</option>
+                                <option value="N/A"           {{ ($neas[$i] ?? '') == 'N/A'           ? 'selected' : '' }}>N/A</option>
+                                <option value="Carry Forward" {{ ($neas[$i] ?? '') == 'Carry Forward' ? 'selected' : '' }}>Carry Forward</option>
+                                <option value="Frobel's NEA"  {{ ($neas[$i] ?? '') == "Frobel's NEA"  ? 'selected' : '' }}>Frobel's NEA Support</option>
+                                <option value="Buy Practical" {{ ($neas[$i] ?? '') == 'Buy Practical' ? 'selected' : '' }}>Buy Practical Endorsement</option>
+                                <option value="LondonExamCentre" {{ ($neas[$i] ?? '') == 'LondonExamCentre' ? 'selected' : '' }}>London Exam Centre's (legacy)</option>
+                                <option value="carry_forward"    {{ ($neas[$i] ?? '') == 'carry_forward'    ? 'selected' : '' }}>Carry Forward (legacy)</option>
+                                <option value="not_required"     {{ ($neas[$i] ?? '') == 'not_required'     ? 'selected' : '' }}>Not Required (legacy)</option>
                             </select>
                         </div>
 
@@ -471,9 +475,13 @@ function addSubjectRow() {
                 <select name="nea[]"
                         style="width:100%; padding:8px 10px; border:1px solid #b0e0e6; border-radius:4px; background:#fff; font-size:0.85rem;">
                     <option value="">-- Select --</option>
-                    <option value="LondonExamCentre">London Exam Centre's</option>
-                    <option value="carry_forward">Carry Forward</option>
-                    <option value="not_required">Not Required</option>
+                    <option value="N/A">N/A</option>
+                    <option value="Carry Forward">Carry Forward</option>
+                    <option value="Frobel's NEA">Frobel's NEA Support</option>
+                    <option value="Buy Practical">Buy Practical Endorsement</option>
+                    <option value="LondonExamCentre">London Exam Centre's (legacy)</option>
+                    <option value="carry_forward">Carry Forward (legacy)</option>
+                    <option value="not_required">Not Required (legacy)</option>
                 </select>
             </div>
         </div>

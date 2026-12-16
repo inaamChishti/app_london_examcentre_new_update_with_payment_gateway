@@ -190,6 +190,20 @@ class PublicController extends Controller
                     $subjectLines[] = "Frobel's NEA support — " . ($subjects[$i] ?? '') . ' — £' . number_format($neaFee, 2);
                 }
             }
+
+            if (($student->nea[$i] ?? 'N/A') === 'Buy Practical') {
+                $pracSubjectKey = implode('|', [$boards[$i] ?? '', $qualifications[$i] ?? '', $codes[$i] ?? '', $subjects[$i] ?? '']);
+                if (!isset($chargedNeaSubjects[$pracSubjectKey])) {
+                    $chargedNeaSubjects[$pracSubjectKey] = true;
+                    $pracFee = ($offering && is_numeric($offering->practical_endorsement_fee))
+                        ? (float) $offering->practical_endorsement_fee
+                        : 0.0;
+                    if ($pracFee > 0) {
+                        $totalPence += (int) round($pracFee * 100);
+                        $subjectLines[] = 'Practical Endorsement — ' . ($subjects[$i] ?? '') . ' — £' . number_format($pracFee, 2);
+                    }
+                }
+            }
         }
 
         // Add-ons
@@ -197,12 +211,6 @@ class PublicController extends Controller
             if (!is_array($addon) || empty($addon)) continue;
             $fee = AddonFee::mockExamFeeMap()[$addon['qualification_group'] ?? ''] ?? null;
             if ($fee) { $totalPence += (int) round((float) $fee * 100); $subjectLines[] = 'Mock exam — ' . ($addon['subject_name'] ?? ''); }
-        }
-        foreach ((array) ($student->practical_endorsement_addons ?? []) as $addon) {
-            if (!is_array($addon) || empty($addon) || ($addon['nea_choice'] ?? '') !== 'frobel_nea') continue;
-            // Use the per-subject fee stored at registration time (from offered_subjects.practical_endorsement_fee)
-            $fee = isset($addon['fee']) && is_numeric($addon['fee']) ? (float) $addon['fee'] : null;
-            if ($fee && $fee > 0) { $totalPence += (int) round($fee * 100); $subjectLines[] = 'Practical endorsement — ' . ($addon['subject_name'] ?? ''); }
         }
         foreach ((array) ($student->predicted_grades_addons ?? []) as $addon) {
             if (!is_array($addon) || empty($addon)) continue;
@@ -412,7 +420,7 @@ class PublicController extends Controller
             'tire' => 'required|array|min:1',
             'tire.*' => 'nullable|in:N/A,Foundation Tier,Higher Tier',
             'nea' => 'required|array|min:1',
-            'nea.*' => "nullable|in:N/A,Carry Forward,Frobel's NEA",
+            'nea.*' => "nullable|in:N/A,Carry Forward,Frobel's NEA,Buy Practical",
             // ── File uploads — MIME type + size (Doc 2 §5) ───────────────────
             // mimes: checks actual file bytes, not just extension (prevents spoofing).
             // max: in kilobytes.
@@ -504,13 +512,22 @@ class PublicController extends Controller
                         'One of your selected exams is not available for this session or does not have an approved price.'
                     );
                 } elseif (($offering->nea_type ?? 'N/A') !== 'N/A' && ($neas[$index] ?? 'N/A') === 'N/A') {
-                    $validator->errors()->add("nea.{$index}", 'Please choose Carry Forward or Frobel\'s NEA support for this subject.');
+                    $validator->errors()->add("nea.{$index}", 'Please choose a NEA option for this subject.');
                 } elseif (($neas[$index] ?? 'N/A') !== 'N/A' && ($offering->nea_type ?? 'N/A') === 'N/A') {
                     $validator->errors()->add("nea.{$index}", 'NEA support is not available for the selected subject.');
+                } elseif (($neas[$index] ?? 'N/A') === "Frobel's NEA" && ($offering->nea_type ?? 'N/A') === 'Practical') {
+                    $validator->errors()->add("nea.{$index}", "Frobel's NEA support is not available for Practical subjects. Please choose Carry Forward or Buy Practical Endorsement.");
                 } elseif (($neas[$index] ?? 'N/A') === "Frobel's NEA" && (!is_numeric($offering->nea_fee) || (float) $offering->nea_fee <= 0)) {
                     $validator->errors()->add(
                         "nea.{$index}",
                         "The Frobel's NEA support fee has not been configured for {$subjects[$index]}. Please contact the Exams Team."
+                    );
+                } elseif (($neas[$index] ?? 'N/A') === 'Buy Practical' && ($offering->nea_type ?? 'N/A') !== 'Practical') {
+                    $validator->errors()->add("nea.{$index}", 'Buy Practical is not available for the selected subject.');
+                } elseif (($neas[$index] ?? 'N/A') === 'Buy Practical' && (!is_numeric($offering->practical_endorsement_fee) || (float) $offering->practical_endorsement_fee <= 0)) {
+                    $validator->errors()->add(
+                        "nea.{$index}",
+                        "The Practical Endorsement fee has not been configured for {$subjects[$index]}. Please contact the Exams Team."
                     );
                 }
             }
@@ -562,52 +579,10 @@ class PublicController extends Controller
         }
         // ─────────────────────────────────────────────────────────────────────
 
-        // ── Practical endorsement add-on server-side resolution ───────────────
-        // The browser sends practical_addon[] as 'none'|'carry_forward'|'frobel_nea' per subject.
-        // For 'frobel_nea' the fee is sourced from offered_subjects.practical_endorsement_fee
-        // (per-subject), not the global addon_fees table.
-        // For 'carry_forward' fee is null (no charge). For 'none' the entry is null.
-        $practicalAddonFlags = $request->input('practical_addon', []);
-
+        // Practical is now a NEA type, not a separate add-on workflow.
+        // Keep the legacy JSON field empty for new registrations; existing historical
+        // records remain readable by the legacy admin screens.
         $practicalEndorsementAddons = [];
-        foreach ($qualificationsInput as $i => $qualification) {
-            $choice = $practicalAddonFlags[$i] ?? 'none';
-
-            if (!in_array($choice, ['carry_forward', 'frobel_nea'], true)) {
-                $practicalEndorsementAddons[] = null; // not selected
-                continue;
-            }
-
-            $subjectName = $subjectNamesInput[$i] ?? '';
-            $board       = $boardsInput[$i] ?? '';
-
-            $fee = null;
-            if ($choice === 'frobel_nea') {
-                // Re-fetch from DB — browser price is never trusted
-                $offering = OfferedSubject::where('session',       $request->input('session'))
-                    ->where('examboard',     $board)
-                    ->where('qualification', $qualification)
-                    ->where('code',          $codesInput[$i] ?? '')
-                    ->where('description',   $subjectName)
-                    ->first();
-
-                $fee = ($offering && is_numeric($offering->practical_endorsement_fee) && (float) $offering->practical_endorsement_fee > 0)
-                    ? (float) $offering->practical_endorsement_fee
-                    : null;
-            }
-
-            $practicalEndorsementAddons[] = [
-                'subject_index'       => $i,
-                'addon_type'          => 'practical_fee',
-                'nea_choice'          => $choice,          // 'carry_forward' | 'frobel_nea'
-                'qualification_group' => \App\Models\AddonFee::groupFor((string) $qualification),
-                'subject_name'        => $subjectName,
-                'subject_code'        => $codesInput[$i] ?? null,
-                'exam_board'          => $board,
-                'fee'                 => $fee, // null for carry_forward or unconfigured
-            ];
-        }
-        // ─────────────────────────────────────────────────────────────────────
 
         // ── Predicted Grades & UCAS Reference add-on server-side resolution ──
         // Two paths:
@@ -651,28 +626,13 @@ class PublicController extends Controller
         }
         // ─────────────────────────────────────────────────────────────────────
 
-        // ── Result sheet for Practical carry-forward (Doc 2 §3) ────────────────
-        // If any subject uses carry_forward, the candidate MUST either upload
-        // their previous result sheet(s) or confirm they will email them.
-        $hasCarryForward = collect($practicalEndorsementAddons)
-            ->contains(fn ($addon) => is_array($addon) && ($addon['nea_choice'] ?? '') === 'carry_forward');
-
-        $emailConfirmed = $request->boolean('result_sheet_email_confirm');
-
-        if ($hasCarryForward) {
-            $hasUploadedSheets = $request->hasFile('result_sheets');
-
-            if (!$hasUploadedSheets && !$emailConfirmed) {
-                return response()->json([
-                    'message' => 'You selected Practical Endorsement (Carry Forward). Please upload your previous result sheet or confirm you will email it to the Exams Team.',
-                ], 422);
-            }
-        }
-
-        $resultSheetPaths = [];
-        $emailConfirmed = $hasCarryForward && $emailConfirmed; // only meaningful with carry-forward
-        // Pending = carry-forward chosen and sheets not uploaded (candidate will email).
-        $resultSheetPending = $hasCarryForward; // cleared below if files are saved
+        // Result sheets for Carry Forward — optional upload, no hard validation.
+        $hasCarryForward = in_array('Carry Forward', (array) $request->input('nea', []), true);
+        $emailConfirmed  = $request->boolean('result_sheet_email_confirm');
+        $emailConfirmed  = $hasCarryForward && $emailConfirmed;
+        // Pending if carry-forward chosen but no sheets uploaded yet
+        $resultSheetPending = $hasCarryForward;
+        $resultSheetPaths   = [];
         // ─────────────────────────────────────────────────────────────────────
 
         $activeSession = Session::where('status', 'active')->first();
@@ -930,7 +890,7 @@ class PublicController extends Controller
             $addonRows = '';
             $listedNeaSubjects = [];
             foreach ($neas as $neaIndex => $neaChoice) {
-                if ($neaChoice !== "Frobel's NEA") {
+                if (!in_array($neaChoice, ["Frobel's NEA", 'Buy Practical'], true)) {
                     continue;
                 }
                 $neaSubjectKey = implode('|', [
@@ -950,8 +910,13 @@ class PublicController extends Controller
                     ->where('code', $subjectCodes[$neaIndex] ?? null)
                     ->where('description', $subjectNames[$neaIndex] ?? null)
                     ->first();
-                $neaFee = $neaOffering && is_numeric($neaOffering->nea_fee) ? (float) $neaOffering->nea_fee : null;
-                $addonRows .= '<tr><td>Frobel\'s NEA Support</td>'
+                $isPracticalPurchase = $neaChoice === 'Buy Practical';
+                $neaFee = $neaOffering
+                    ? (is_numeric($isPracticalPurchase ? $neaOffering->practical_endorsement_fee : $neaOffering->nea_fee)
+                        ? (float) ($isPracticalPurchase ? $neaOffering->practical_endorsement_fee : $neaOffering->nea_fee) : null)
+                    : null;
+                $neaLabel = $isPracticalPurchase ? 'Buy Practical Endorsement' : "Frobel's NEA Support";
+                $addonRows .= '<tr><td>' . htmlspecialchars($neaLabel) . '</td>'
                     . '<td>' . htmlspecialchars($subjectNames[$neaIndex] ?? '—') . '</td>'
                     . '<td>' . htmlspecialchars($subjectCodes[$neaIndex] ?? '—') . '</td>'
                     . '<td>' . htmlspecialchars($examBoards[$neaIndex] ?? '—') . '</td>'
@@ -1128,18 +1093,20 @@ class PublicController extends Controller
                     $totalPence += (int) round((float) $offering->nea_fee * 100);
                 }
             }
+
+            if (($student->nea[$i] ?? 'N/A') === 'Buy Practical' && $offering && is_numeric($offering->practical_endorsement_fee) && (float) $offering->practical_endorsement_fee > 0) {
+                $pracSubjectKey = implode('|', [$boards[$i] ?? '', $qualifications[$i] ?? '', $codes[$i] ?? '', $subjects[$i] ?? '']);
+                if (!isset($chargedNeaSubjects[$pracSubjectKey])) {
+                    $chargedNeaSubjects[$pracSubjectKey] = true;
+                    $totalPence += (int) round((float) $offering->practical_endorsement_fee * 100);
+                }
+            }
         }
 
         foreach ((array) ($student->mock_exam_addons ?? []) as $addon) {
             if (!is_array($addon) || empty($addon)) continue;
             $fee = AddonFee::mockExamFeeMap()[$addon['qualification_group'] ?? ''] ?? null;
             if ($fee) { $totalPence += (int) round((float) $fee * 100); }
-        }
-        foreach ((array) ($student->practical_endorsement_addons ?? []) as $addon) {
-            if (!is_array($addon) || empty($addon) || ($addon['nea_choice'] ?? '') !== 'frobel_nea') continue;
-            // Use the per-subject fee stored at registration time (from offered_subjects.practical_endorsement_fee)
-            $fee = isset($addon['fee']) && is_numeric($addon['fee']) ? (float) $addon['fee'] : null;
-            if ($fee && $fee > 0) { $totalPence += (int) round($fee * 100); }
         }
         foreach ((array) ($student->predicted_grades_addons ?? []) as $addon) {
             if (!is_array($addon) || empty($addon)) continue;

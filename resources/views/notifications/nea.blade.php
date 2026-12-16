@@ -178,14 +178,14 @@
             <div class="nea-hero-icon"><i class="fas fa-flask"></i></div>
             <div>
                 <h1>
-                    Frobel NEA Requests
+                    NEA Support Requests
                     @if($neaRequests->count() > 0)
                         <span style="background:#ff5252;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;vertical-align:middle;margin-left:5px;">
                             {{ $neaRequests->count() }} pending
                         </span>
                     @endif
                 </h1>
-                <p>Candidates who selected "Frobel's NEA" for practical endorsement</p>
+                <p>Candidates who selected a paid NEA option</p>
             </div>
         </div>
         <span class="nea-chip"><i class="fas fa-calendar-alt"></i> Session: {{ $currentSession }}</span>
@@ -194,9 +194,12 @@
     {{-- Stat cards --}}
     @php
         $totalSubjects = $neaRequests->sum(function ($r) {
-            return collect($r->practical_endorsement_addons ?? [])
-                ->filter(fn($a) => is_array($a) && ($a['nea_choice'] ?? '') === 'frobel_nea')
-                ->count();
+            return collect((array) ($r->nea ?? []))
+                ->filter(fn($choice) => in_array($choice, ["Frobel's NEA", 'Buy Practical'], true))
+                ->count()
+                + collect((array) ($r->practical_endorsement_addons ?? []))
+                    ->filter(fn($addon) => is_array($addon) && ($addon['nea_choice'] ?? '') === 'frobel_nea')
+                    ->count();
         });
     @endphp
     <div class="nea-stats">
@@ -233,7 +236,7 @@
         @if($neaRequests->count() === 0)
             <div class="empty-state">
                 <div class="ico-wrap"><i class="fas fa-check-circle"></i></div>
-                <strong style="font-size:16px;color:#2a3040;">No pending Frobel NEA requests</strong>
+                <strong style="font-size:16px;color:#2a3040;">No pending NEA support requests</strong>
                 <p style="margin:8px 0 0;font-size:13px;color:#8a90a2;">All clear for session {{ $currentSession }}</p>
             </div>
         @else
@@ -258,8 +261,29 @@
                     <tbody>
                         @foreach($neaRequests as $req)
                             @php
-                                $neaSubjects = collect($req->practical_endorsement_addons ?? [])
-                                    ->filter(fn($a) => is_array($a) && ($a['nea_choice'] ?? '') === 'frobel_nea');
+                                $neaSubjects = collect((array) ($req->nea ?? []))
+                                    ->filter(fn($choice) => in_array($choice, ["Frobel's NEA", 'Buy Practical'], true))
+                                    ->map(function ($choice, $index) use ($req) {
+                                        return [
+                                            'board' => $req->exam_board[$index] ?? '',
+                                            'qualification' => $req->course_type[$index] ?? '',
+                                            'subject' => $req->subject_name[$index] ?? '',
+                                            'choice' => $choice,
+                                        ];
+                                    });
+
+                                // Preserve visibility of historical requests created before Practical
+                                // was merged into the main NEA selection.
+                                if ($neaSubjects->isEmpty()) {
+                                    $neaSubjects = collect((array) ($req->practical_endorsement_addons ?? []))
+                                        ->filter(fn($addon) => is_array($addon) && ($addon['nea_choice'] ?? '') === 'frobel_nea')
+                                        ->map(fn($addon) => [
+                                            'board' => $addon['exam_board'] ?? '',
+                                            'qualification' => $addon['qualification_group'] ?? '',
+                                            'subject' => $addon['subject_name'] ?? '',
+                                            'choice' => "Frobel's NEA",
+                                        ]);
+                                }
                                 $initials = strtoupper(substr($req->first_name ?? '', 0, 1) . substr($req->surname ?? '', 0, 1));
                             @endphp
                             <tr>
@@ -280,14 +304,12 @@
                                     </a>
                                 </td>
                                 <td>
-                                    @foreach($neaSubjects as $addon)
+                                    @foreach($neaSubjects as $subject)
                                         <div class="subj-pill">
                                             <span class="s-board">
-                                                {{ $addon['exam_board'] ?? '' }} {{ $addon['qualification_group'] ?? '' }} — {{ $addon['subject_name'] ?? '' }}
+                                                {{ $subject['board'] }} {{ $subject['qualification'] }} — {{ $subject['subject'] }}
+                                                ({{ $subject['choice'] === 'Buy Practical' ? 'Practical Endorsement' : "Frobel's NEA support" }})
                                             </span>
-                                            @if(!empty($addon['fee']))
-                                                <span class="s-fee">Fee: £{{ number_format($addon['fee'], 2) }}</span>
-                                            @endif
                                         </div>
                                     @endforeach
                                 </td>
@@ -310,7 +332,7 @@
 
     <p style="margin-top:12px;color:#8a90a2;font-size:10.5px;text-align:center;">
         <i class="fas fa-info-circle" style="color:#1976D2;margin-right:4px;"></i>
-        Only unapproved requests with Frobel NEA selection are shown here. Once approved, they are removed from this list.
+        Only unapproved requests with a paid NEA service selection are shown here. Once approved, they are removed from this list.
     </p>
 
 </div>
