@@ -189,12 +189,12 @@ class StripeCheckoutController extends Controller
         // ── Practical endorsement add-on line items ───────────────────────────
         // practical_endorsement_addons is a JSON array on StudentRequest.
         // Only 'frobel_nea' choice generates a charge; 'carry_forward' is free (null fee).
-        // We re-verify the fee from the live addon_fees table as a second gate.
+        // We re-query offered_subjects.practical_endorsement_fee at checkout time (second
+        // gate) so a fee change made between registration and payment is always applied —
+        // consistent with how mock exam and predicted grades fees are double-verified.
         $practicalAddons = (array) ($student->practical_endorsement_addons ?? []);
 
         if (!empty($practicalAddons)) {
-            $livePracticalFees = \App\Models\AddonFee::practicalFeeMap();
-
             foreach ($practicalAddons as $addon) {
                 if (empty($addon) || !is_array($addon)) {
                     continue; // null = not selected for this subject
@@ -202,51 +202,44 @@ class StripeCheckoutController extends Controller
 
                 $neaChoice = $addon['nea_choice'] ?? 'none';
 
-                // Carry forward has no charge — skip to next
                 if ($neaChoice === 'carry_forward') {
-                    continue;
+                    continue; // carry forward has no charge
                 }
 
-                // Only frobel_nea triggers a Stripe line item
                 if ($neaChoice !== 'frobel_nea') {
                     continue;
                 }
 
-                $group    = $addon['qualification_group'] ?? null;
-                $board    = $addon['exam_board']          ?? '';
-                $subject  = $addon['subject_name']        ?? '';
+                $group       = $addon['qualification_group'] ?? '';
+                $board       = $addon['exam_board']          ?? '';
+                $subject     = $addon['subject_name']        ?? '';
+                $code        = $addon['subject_code']        ?? '';
 
-                if (!$group) {
-                    continue;
-                }
+                // Re-fetch the current fee from offered_subjects — same pattern as mock exam
+                $practicalOffering = OfferedSubject::where('session',       $student->exam_session)
+                    ->where('examboard',     $board)
+                    ->where('code',          $code)
+                    ->where('description',   $subject)
+                    ->first();
 
-                // Re-resolve from DB — handles AQA Physics override
-                $liveFee = \App\Models\AddonFee::practicalFeeFor(
-                    $group,   // groupFor() already resolved on save, pass as-is
-                    $board,
-                    $subject,
-                    $livePracticalFees
-                );
+                $liveFee = ($practicalOffering && is_numeric($practicalOffering->practical_endorsement_fee))
+                    ? (float) $practicalOffering->practical_endorsement_fee
+                    : null;
 
-                // Also try direct group lookup as fallback
-                if ($liveFee === null) {
-                    $liveFee = $livePracticalFees[$group] ?? null;
-                }
-
-                if ($liveFee === null || (float) $liveFee <= 0) {
+                if ($liveFee === null || $liveFee <= 0) {
                     return response()->json([
                         'registration_reference' => $student->registration_reference,
-                        'message' => 'The practical endorsement fee for one of your subjects has not been configured. '
+                        'message' => 'The practical endorsement fee for ' . $subject . ' has not been configured. '
                             . 'Your registration has been saved as ' . $student->registration_reference
                             . '. Please contact the Exams Team.',
                     ], 422);
                 }
 
-                $addonPence  = (int) round((float) $liveFee * 100);
+                $addonPence  = (int) round($liveFee * 100);
                 $totalPence += $addonPence;
 
                 $subjectLabel = trim($board . ' — ' . $group . ' — ' . $subject);
-                $lineItems[] = [
+                $lineItems[]  = [
                     'price_data' => [
                         'currency'     => strtolower(config('services.stripe.currency', 'gbp')),
                         'product_data' => [

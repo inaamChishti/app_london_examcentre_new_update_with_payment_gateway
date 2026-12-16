@@ -141,7 +141,7 @@
         <div class="af-hero-icon"><i class="fas fa-coins"></i></div>
         <div>
             <h1>Add-on Fees</h1>
-            <p>Configure mock exam and practical endorsement charges applied at booking</p>
+            <p>Configure mock exam and predicted grades charges applied at booking</p>
         </div>
     </div>
 
@@ -176,24 +176,24 @@
         </div>
     </div>
 
-    {{-- ── SECTION 2: Practical Endorsement Fees ──────────────────── --}}
+    {{-- ── SECTION 2: Predicted Grades & UCAS Reference Fees ──────── --}}
     <div class="af-section">
         <div class="af-card">
             <div class="af-card-head blue">
                 <div class="d-flex align-items-center gap-3">
-                    <div class="ic"><i class="fas fa-flask"></i></div>
+                    <div class="ic"><i class="fas fa-chart-line"></i></div>
                     <div>
-                        <h4>Practical Endorsement Fees</h4>
-                        <p>Fee charged when a candidate selects "Frobel's NEA" for Biology, Chemistry or Physics. Carry Forward has no fee — only "Frobel's NEA" triggers a charge.</p>
+                        <h4>Predicted Grades &amp; UCAS Reference Fees</h4>
+                        <p>Fee charged per subject when a candidate opts in for Predicted Grades &amp; UCAS Reference support.</p>
                     </div>
                 </div>
-                <span class="af-chip">{{ $practicalFees->count() }} groups</span>
+                <span class="af-chip">{{ $predictedGradesFees->count() }} groups</span>
             </div>
             <div class="af-card-body">
-                @include('admin._addonFeeTable', ['fees' => $practicalFees])
+                @include('admin._addonFeeTable', ['fees' => $predictedGradesFees])
                 <p class="af-note">
                     <i class="fas fa-info-circle" style="color:#1976D2;margin-right:4px;"></i>
-                    GCSE/IGCSE science: £499. A-Level science: £899. AQA A-Level Physics specifically: £1,200 (as per specification).
+                    Fee is charged once per subject selected. Toggle Active off to hide the option from candidates.
                 </p>
             </div>
         </div>

@@ -18,10 +18,12 @@ class OfferedSubject extends Model
         'has_tier',
         'nea_type',
         'nea_fee',
+        'practical_endorsement_fee',
     ];
 
     protected $casts = [
-        'has_tier' => 'boolean',
-        'nea_fee' => 'decimal:2',
+        'has_tier'                 => 'boolean',
+        'nea_fee'                  => 'decimal:2',
+        'practical_endorsement_fee'=> 'decimal:2',
     ];
 }

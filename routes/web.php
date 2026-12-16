@@ -465,6 +465,7 @@ Route::post('/tools/merge-columns', function (Illuminate\Http\Request $request) 
 Route::get('/admin/offered-subjects', [App\Http\Controllers\HomeController::class, 'viewOfferedSubjects'])->name('admin.offered-subjects');
 Route::patch('/admin/offered-subjects/{id}/amount', [App\Http\Controllers\HomeController::class, 'updateOfferedSubjectAmount'])->name('admin.offered-subjects.amount');
 Route::patch('/admin/offered-subjects/{id}/nea-fee', [App\Http\Controllers\HomeController::class, 'updateOfferedSubjectNeaFee'])->name('admin.offered-subjects.nea-fee');
+Route::patch('/admin/offered-subjects/{id}/practical-fee', [App\Http\Controllers\HomeController::class, 'updateOfferedSubjectPracticalFee'])->name('admin.offered-subjects.practical-fee');
 Route::patch('/admin/offered-subjects/{id}/flags', [App\Http\Controllers\HomeController::class, 'updateOfferedSubjectFlags'])->name('admin.offered-subjects.flags');
 Route::post('/admin/offered-subjects', [App\Http\Controllers\HomeController::class, 'storeOfferedSubject'])->name('admin.offered-subjects.store');
 Route::post('/admin/offered-subjects/{id}/update', [App\Http\Controllers\HomeController::class, 'updateOfferedSubject'])->name('admin.offered-subjects.update');
@@ -1297,9 +1298,10 @@ Route::get('/debug/webhook-logs', [App\Http\Controllers\PaymentDiagnosticsContro
     Route::get('/run-nea-fee-migration', function () {
     try {
         Artisan::call('migrate', [
-            '--path'  => 'database/migrations/2026_12_15_000003_add_nea_fee_to_offered_subjects_table.php',
+            '--path'  => 'database/migrations/2026_12_16_000001_add_practical_endorsement_fee_to_offered_subjects_table.php',
             '--force' => true,
         ]);
+
 
         return response()->json([
             'status' => 'success',

@@ -64,7 +64,7 @@ class PublicController extends Controller
         $activeSession = Session::where('session_name', 'Summer 2027')->first();
 
         // Fetch subjects data for Summer 2027
-        $subjectsData = OfferedSubject::select('examboard as examBoard', 'qualification as courseType', 'description as subjectName', 'code as subjectCode', 'session', 'amount', 'has_tier', 'nea_type', 'nea_fee')
+        $subjectsData = OfferedSubject::select('examboard as examBoard', 'qualification as courseType', 'description as subjectName', 'code as subjectCode', 'session', 'amount', 'has_tier', 'nea_type', 'nea_fee', 'practical_endorsement_fee')
             ->whereIn('session', ['Summer 2027'])
             ->orderBy('examboard')
             ->orderBy('qualification')
@@ -85,9 +85,6 @@ class PublicController extends Controller
         // Mock exam fee map keyed by qualification group: {GCSE: 140, IGCSE: 140, AS: 160, 'A-Level': 310}
         $mockExamFeeMap = \App\Models\AddonFee::mockExamFeeMap();
 
-        // Practical fee map keyed by qualification group: {GCSE: 499, IGCSE: 499, 'A-Level': 899, 'A-Level-AQA-Physics': 1200}
-        $practicalFeeMap = \App\Models\AddonFee::practicalFeeMap();
-
         // Predicted grades & UCAS reference fee map keyed by qualification group
         $predictedGradesFeeMap = \App\Models\AddonFee::predictedGradesFeeMap();
 
@@ -96,7 +93,6 @@ class PublicController extends Controller
             'activeSession' => $activeSession,
             'optionCodesMap' => $optionCodesMap,
             'mockExamFeeMap' => $mockExamFeeMap,
-            'practicalFeeMap' => $practicalFeeMap,
             'predictedGradesFeeMap' => $predictedGradesFeeMap,
             'subjectsBySession' => $subjectsData->map(function ($sessionSubjects) {
                 return [
@@ -116,11 +112,12 @@ class PublicController extends Controller
                                     $hasTier = false;
                                 }
                                 return [$item->subjectName => [
-                                    'code'     => $item->subjectCode,
-                                    'amount'   => $item->amount,
-                                    'has_tier' => $hasTier,
-                                    'nea_type' => $item->nea_type ?? 'N/A',
-                                    'nea_fee'  => $item->nea_fee !== null ? (float) $item->nea_fee : null,
+                                    'code'                   => $item->subjectCode,
+                                    'amount'                 => $item->amount,
+                                    'has_tier'               => $hasTier,
+                                    'nea_type'               => $item->nea_type ?? 'N/A',
+                                    'nea_fee'                => $item->nea_fee !== null ? (float) $item->nea_fee : null,
+                                    'practical_endorsement_fee' => $item->practical_endorsement_fee !== null ? (float) $item->practical_endorsement_fee : null,
                                 ]];
                             });
                         });
@@ -203,8 +200,9 @@ class PublicController extends Controller
         }
         foreach ((array) ($student->practical_endorsement_addons ?? []) as $addon) {
             if (!is_array($addon) || empty($addon) || ($addon['nea_choice'] ?? '') !== 'frobel_nea') continue;
-            $fee = AddonFee::practicalFeeFor((string) ($addon['qualification_group'] ?? ''), (string) ($addon['exam_board'] ?? ''), (string) ($addon['subject_name'] ?? ''));
-            if ($fee) { $totalPence += (int) round((float) $fee * 100); $subjectLines[] = 'Practical endorsement — ' . ($addon['subject_name'] ?? ''); }
+            // Use the per-subject fee stored at registration time (from offered_subjects.practical_endorsement_fee)
+            $fee = isset($addon['fee']) && is_numeric($addon['fee']) ? (float) $addon['fee'] : null;
+            if ($fee && $fee > 0) { $totalPence += (int) round($fee * 100); $subjectLines[] = 'Practical endorsement — ' . ($addon['subject_name'] ?? ''); }
         }
         foreach ((array) ($student->predicted_grades_addons ?? []) as $addon) {
             if (!is_array($addon) || empty($addon)) continue;
@@ -566,10 +564,10 @@ class PublicController extends Controller
 
         // ── Practical endorsement add-on server-side resolution ───────────────
         // The browser sends practical_addon[] as 'none'|'carry_forward'|'frobel_nea' per subject.
-        // For 'frobel_nea' we re-resolve the fee from the DB (browser price not trusted).
+        // For 'frobel_nea' the fee is sourced from offered_subjects.practical_endorsement_fee
+        // (per-subject), not the global addon_fees table.
         // For 'carry_forward' fee is null (no charge). For 'none' the entry is null.
-        $practicalAddonFlags  = $request->input('practical_addon', []);
-        $livePracticalFeeMap  = \App\Models\AddonFee::practicalFeeMap();
+        $practicalAddonFlags = $request->input('practical_addon', []);
 
         $practicalEndorsementAddons = [];
         foreach ($qualificationsInput as $i => $qualification) {
@@ -585,12 +583,17 @@ class PublicController extends Controller
 
             $fee = null;
             if ($choice === 'frobel_nea') {
-                $fee = \App\Models\AddonFee::practicalFeeFor(
-                    (string) $qualification,
-                    (string) $board,
-                    (string) $subjectName,
-                    $livePracticalFeeMap
-                );
+                // Re-fetch from DB — browser price is never trusted
+                $offering = OfferedSubject::where('session',       $request->input('session'))
+                    ->where('examboard',     $board)
+                    ->where('qualification', $qualification)
+                    ->where('code',          $codesInput[$i] ?? '')
+                    ->where('description',   $subjectName)
+                    ->first();
+
+                $fee = ($offering && is_numeric($offering->practical_endorsement_fee) && (float) $offering->practical_endorsement_fee > 0)
+                    ? (float) $offering->practical_endorsement_fee
+                    : null;
             }
 
             $practicalEndorsementAddons[] = [
@@ -1134,8 +1137,9 @@ class PublicController extends Controller
         }
         foreach ((array) ($student->practical_endorsement_addons ?? []) as $addon) {
             if (!is_array($addon) || empty($addon) || ($addon['nea_choice'] ?? '') !== 'frobel_nea') continue;
-            $fee = AddonFee::practicalFeeFor((string) ($addon['qualification_group'] ?? ''), (string) ($addon['exam_board'] ?? ''), (string) ($addon['subject_name'] ?? ''));
-            if ($fee) { $totalPence += (int) round((float) $fee * 100); }
+            // Use the per-subject fee stored at registration time (from offered_subjects.practical_endorsement_fee)
+            $fee = isset($addon['fee']) && is_numeric($addon['fee']) ? (float) $addon['fee'] : null;
+            if ($fee && $fee > 0) { $totalPence += (int) round($fee * 100); }
         }
         foreach ((array) ($student->predicted_grades_addons ?? []) as $addon) {
             if (!is_array($addon) || empty($addon)) continue;

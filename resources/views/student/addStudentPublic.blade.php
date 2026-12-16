@@ -1275,7 +1275,6 @@ $(document).ready(function() {
     const subjectsBySession = @json($subjectsBySession);
     const optionCodesMap    = @json($optionCodesMap);
     const lecMockExamFees   = @json($mockExamFeeMap);
-    const lecPracticalFees  = @json($practicalFeeMap);
     const lecPredictedFees  = @json($predictedGradesFeeMap);
 
     let sessionData = {};
@@ -1466,7 +1465,7 @@ $(document).ready(function() {
         const board         = boardSelect.value;
         const subject       = subjectSelect.value;
         const details = sessionData.subjectsByQualificationAndBoard?.[qualification]?.[board]?.[subject];
-        return details ? { qualification, board, subject, code: details.code, amount: details.amount, nea_fee: details.nea_fee ?? null } : null;
+        return details ? { qualification, board, subject, code: details.code, amount: details.amount, has_tier: details.has_tier, nea_type: details.nea_type ?? 'N/A', nea_fee: details.nea_fee ?? null, practical_endorsement_fee: details.practical_endorsement_fee ?? null } : null;
     }
 
     function money(value) {
@@ -1540,18 +1539,13 @@ $(document).ready(function() {
         return s.includes('biology') || s.includes('chemistry') || s.includes('physics');
     }
 
-    function practicalFeeFor(qualification, board, subjectName) {
-        const q = (qualification || '').toLowerCase().trim();
-        const s = (subjectName  || '').toLowerCase().trim();
-        const b = (board        || '').toLowerCase().trim();
-        let group;
-        if (q.includes('igcse') || q.includes('international gcse')) group = 'IGCSE';
-        else if (q.includes('gcse')) group = 'GCSE';
-        else if (q.includes('a level') || q.includes('a-level') || q === 'a2') {
-            group = (b === 'aqa' && s.includes('physics')) ? 'A-Level-AQA-Physics' : 'A-Level';
-        } else return null;
-        const fee = lecPracticalFees[group];
-        return (fee !== undefined && fee !== null) ? Number(fee) : null;
+    function practicalFeeFor(qualification, board, subjectName, item) {
+        // Per-subject fee set by admin on /admin/subjects-fees.
+        // item.practical_endorsement_fee is null when not configured.
+        if (item && item.practical_endorsement_fee !== null && item.practical_endorsement_fee !== undefined) {
+            return Number(item.practical_endorsement_fee);
+        }
+        return null;
     }
 
     function renderBasket() {
@@ -1584,7 +1578,7 @@ $(document).ready(function() {
             const predictedGradesHtml = `<div class="lec-mock-addon" style="margin-top:6px;padding:7px 9px;background:#f0f8ff;border:1px solid #c0d8f0;border-radius:5px;font-size:11px;"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;"><input type="checkbox" data-index="${index}" class="lec-predicted-checkbox" ${predChecked?'checked':''} style="accent-color:#1976D2;width:14px;height:14px;cursor:pointer;flex-shrink:0;"><span><strong style="color:#0d5a9e;">Predicted Grades &amp; UCAS Reference</strong><span style="color:#888;margin-left:4px;">+ ${predFeeLabel}</span><span style="color:#aaa;font-size:10px;margin-left:6px;">(optional — per subject)</span></span></label></div>`;
             let practicalHtml = '';
             if (isPracticalEligible(item.qualification, item.subject)) {
-                const pracFee      = practicalFeeFor(item.qualification, item.board, item.subject);
+                const pracFee      = practicalFeeFor(item.qualification, item.board, item.subject, item);
                 const pracFeeLabel = pracFee !== null ? money(pracFee) : 'Price TBC';
                 const pracChoice   = item.practicalChoice || 'none';
                 practicalHtml = `<div class="lec-practical-addon" style="margin-top:7px;padding:9px 10px;background:#f0f4ff;border:1px solid #c5d4f5;border-radius:5px;font-size:11px;"><div style="font-weight:700;color:#1976D2;margin-bottom:7px;"><i class="fas fa-flask" style="margin-right:5px;"></i>Practical Endorsement <span style="font-weight:400;color:#888;margin-left:5px;">(optional — science subjects)</span></div><label style="display:flex;align-items:center;gap:7px;cursor:pointer;margin:0 0 5px;padding:5px 7px;border-radius:4px;border:1px solid ${pracChoice==='carry_forward'?'#1976D2':'#dde4f5'};background:${pracChoice==='carry_forward'?'#e8effd':'#fff'};"><input type="radio" name="lecPractical_${index}" value="carry_forward" data-index="${index}" class="lec-practical-radio" ${pracChoice==='carry_forward'?'checked':''} style="accent-color:#1976D2;width:13px;height:13px;cursor:pointer;"><span><strong style="color:#1976D2;">Carry Forward</strong><span style="color:#888;margin-left:4px;">No fee — existing endorsement</span></span></label><label style="display:flex;align-items:center;gap:7px;cursor:pointer;margin:0;padding:5px 7px;border-radius:4px;border:1px solid ${pracChoice==='frobel_nea'?'#1976D2':'#dde4f5'};background:${pracChoice==='frobel_nea'?'#e8effd':'#fff'};"><input type="radio" name="lecPractical_${index}" value="frobel_nea" data-index="${index}" class="lec-practical-radio" ${pracChoice==='frobel_nea'?'checked':''} style="accent-color:#1976D2;width:13px;height:13px;cursor:pointer;"><span><strong style="color:#1976D2;">Frobel's NEA</strong><span style="color:#888;margin-left:4px;">+ ${pracFeeLabel}</span></span></label>${pracChoice==='carry_forward'?`<p style="margin:7px 0 0;color:#555;font-size:10px;"><i class="fas fa-info-circle" style="color:#1976D2;margin-right:3px;"></i>You will need to upload or email your previous result sheet to the Exams Team.</p>`:''}${pracChoice!=='none'?`<button type="button" class="lec-practical-clear" data-index="${index}" style="margin-top:7px;padding:3px 10px;background:transparent;border:1px solid #aab4c8;border-radius:4px;color:#666;font-size:10px;cursor:pointer;"><i class="fas fa-times"></i> Clear selection</button>`:''}</div>`;
@@ -1649,7 +1643,7 @@ $(document).ready(function() {
         const hasUnknownBase    = basket.some(item => item.amount === null);
         const hasUnknownNea     = basket.some(item => item.nea === "Frobel's NEA" && (item.nea_fee === null || Number(item.nea_fee) <= 0));
         const hasMockTBC        = basket.some(item => item.mockExam && mockExamFeeFor(item.qualification) === null);
-        const hasPracticalTBC   = basket.some(item => item.practicalChoice === 'frobel_nea' && practicalFeeFor(item.qualification, item.board, item.subject) === null);
+        const hasPracticalTBC   = basket.some(item => item.practicalChoice === 'frobel_nea' && practicalFeeFor(item.qualification, item.board, item.subject, item) === null);
         const hasPredictedTBC   = basket.some(item => item.predictedGrades && predictedGradesFeeFor(item.qualification) === null);
         const chargedNeaSubjects = new Set();
         const knownTotal = basket.reduce((sum, item) => {
@@ -1662,7 +1656,7 @@ $(document).ready(function() {
                 }
             }
             if (item.mockExam)       { const f = mockExamFeeFor(item.qualification); if (f !== null) t += f; }
-            if (item.practicalChoice === 'frobel_nea') { const f = practicalFeeFor(item.qualification, item.board, item.subject); if (f !== null) t += f; }
+            if (item.practicalChoice === 'frobel_nea') { const f = practicalFeeFor(item.qualification, item.board, item.subject, item); if (f !== null) t += f; }
             if (item.predictedGrades){ const f = predictedGradesFeeFor(item.qualification); if (f !== null) t += f; }
             return sum + t;
         }, 0);
@@ -1692,7 +1686,7 @@ $(document).ready(function() {
     window.lecRenderBasket = renderBasket; // used by the save/resume draft facility
     // Expose fee helpers for the Step 3 review basket charge breakdown
     window.lecMockExamFeeFor        = mockExamFeeFor;
-    window.lecPracticalFeeFor       = practicalFeeFor;
+    window.lecPracticalFeeFor       = (qual, board, subj, item) => practicalFeeFor(qual, board, subj, item);
     window.lecPredictedGradesFeeFor = predictedGradesFeeFor;
 
     function rebuildBasketInputs() {

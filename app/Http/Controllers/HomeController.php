@@ -6911,6 +6911,28 @@ EOD;
     }
 
     /**
+     * Inline update of the Practical Endorsement Fee straight from the subjects table row.
+     * Only valid for Biology, Chemistry and Physics subjects — but we do not enforce
+     * the subject-name check here; the admin table already shows the column only where
+     * relevant, and a nullable value is harmless on other rows.
+     */
+    public function updateOfferedSubjectPracticalFee(Request $request, $id)
+    {
+        $data = $request->validate([
+            'practical_endorsement_fee' => 'nullable|numeric|min:0|max:9999.99',
+        ]);
+
+        $subject = OfferedSubject::findOrFail($id);
+        $subject->practical_endorsement_fee = ($data['practical_endorsement_fee'] ?? null) === '' ? null : ($data['practical_endorsement_fee'] ?? null);
+        $subject->save();
+
+        return response()->json([
+            'success'                  => true,
+            'practical_endorsement_fee'=> $subject->practical_endorsement_fee,
+        ]);
+    }
+
+    /**
      * Inline update of the Tier flag and/or NEA type straight from the table row.
      * Only the provided field(s) are changed so the row can be edited without a modal.
      */
@@ -7174,7 +7196,7 @@ EOD;
     // ── Add-on Fees Management ────────────────────────────────────────────────
 
     /**
-     * Show the mock exam add-on fees configuration page.
+     * Show the mock exam and predicted grades add-on fees configuration page.
      */
     public function viewAddonFees()
     {
@@ -7182,11 +7204,11 @@ EOD;
             ->orderByRaw("FIELD(qualification_group, 'GCSE', 'IGCSE', 'AS', 'A-Level')")
             ->get();
 
-        $practicalFees = AddonFee::where('addon_type', 'practical_fee')
-            ->orderByRaw("FIELD(qualification_group, 'GCSE', 'IGCSE', 'A-Level', 'A-Level-AQA-Physics')")
+        $predictedGradesFees = AddonFee::where('addon_type', 'predicted_grades')
+            ->orderByRaw("FIELD(qualification_group, 'GCSE', 'IGCSE', 'AS', 'A-Level')")
             ->get();
 
-        return view('admin.addonFees', compact('mockExamFees', 'practicalFees'));
+        return view('admin.addonFees', compact('mockExamFees', 'predictedGradesFees'));
     }
 
     /**
