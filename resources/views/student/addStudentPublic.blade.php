@@ -126,8 +126,8 @@
 .lec-item-price{float:right;margin-left:7px;color:var(--lec-primary);font-size:12px;font-weight:800}
 .lec-remove-item{position:absolute;top:9px;right:1px;border:0;background:transparent;color:#777787;font-size:13px;cursor:pointer}
 .lec-remove-item:hover{color:#c0392b}
-.lec-basket-total{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 10px;padding:10px;border-radius:5px;background:var(--lec-tint);color:#38384b;font-weight:700}
-.lec-basket-total strong{font-size:18px;color:var(--lec-primary);white-space:nowrap}
+.lec-basket-total{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:8px 0 10px;padding:10px;border-radius:5px;background:var(--lec-tint);color:#38384b;font-weight:700;flex-wrap:wrap}
+.lec-basket-total strong{font-size:16px;color:var(--lec-primary);word-break:break-word;text-align:right;flex-shrink:1}
 .lec-basket-note{margin:0 0 10px;color:#777787;font-size:10px;line-height:1.5}
 .lec-continue-btn{display:block;width:100%;padding:11px 14px}
 
@@ -414,14 +414,73 @@
                     </aside>
                 </div>
                 <div id="lecBasketInputs" style="display:none;"></div>
-                {{-- Flat-fee Predicted Grades & UCAS Reference (Step 2 question) --}}
                 <input type="hidden" id="predictedGradesFlatInput" name="predicted_grades_flat" value="0">
             </section>
 
-            {{-- Additional service questions removed per Doc 2 §5 / §7 test 5:
-                 "Move the existing Do you need to take mock exams? and Practical Endorsement
-                 controls out of Candidate Details. No general mock/practical question remains."
-                 Both are now per-subject checkboxes inside the basket card. --}}
+            {{-- ── Predicted Grades & UCAS Reference — once-per-candidate flat fee ── --}}
+            <div id="predictedGradesFlatCard" style="
+                background: linear-gradient(135deg, #e8f4fd 0%, #ddeeff 100%);
+                border: 2px solid #1976D2;
+                border-radius: 12px;
+                padding: 20px 24px;
+                margin: 18px 0 6px;
+                display: flex;
+                align-items: flex-start;
+                gap: 18px;
+                box-shadow: 0 2px 10px rgba(25,118,210,0.10);
+            ">
+                <div style="flex-shrink:0;margin-top:2px;">
+                    <span style="
+                        display:inline-flex;align-items:center;justify-content:center;
+                        width:46px;height:46px;border-radius:50%;
+                        background:#1976D2;color:#fff;font-size:21px;
+                    "><i class="fas fa-graduation-cap"></i></span>
+                </div>
+                <div style="flex:1;">
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+                        <strong style="font-size:16px;color:#0d47a1;">Predicted Grades &amp; UCAS Reference</strong>
+                        <span style="
+                            background:#1976D2;color:#fff;font-size:11px;font-weight:700;
+                            padding:2px 10px;border-radius:20px;letter-spacing:.4px;
+                        ">ONE-TIME FEE</span>
+                    </div>
+                    <p style="margin:0 0 12px;font-size:13px;color:#374766;line-height:1.5;">
+                        We provide a predicted grade letter and UCAS reference for all your registered subjects.
+                        This is a <strong>single flat fee per candidate</strong> — not charged per subject.
+                    </p>
+                    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                        <div style="display:flex;gap:8px;">
+                            <label style="
+                                display:flex;align-items:center;gap:7px;cursor:pointer;
+                                background:#fff;border:2px solid #1976D2;border-radius:8px;
+                                padding:8px 16px;font-size:14px;font-weight:600;color:#0d47a1;
+                                transition:background .15s;
+                            " id="predFlatYesLabel">
+                                <input type="radio" name="predictedGradesFlatChoice" id="predFlatYes" value="yes"
+                                    style="accent-color:#1976D2;width:16px;height:16px;">
+                                Yes, I need this
+                            </label>
+                            <label style="
+                                display:flex;align-items:center;gap:7px;cursor:pointer;
+                                background:#fff;border:2px solid #b0bec5;border-radius:8px;
+                                padding:8px 16px;font-size:14px;font-weight:600;color:#546e7a;
+                                transition:background .15s;
+                            " id="predFlatNoLabel">
+                                <input type="radio" name="predictedGradesFlatChoice" id="predFlatNo" value="no" checked
+                                    style="accent-color:#90a4ae;width:16px;height:16px;">
+                                No, skip this
+                            </label>
+                        </div>
+                        <div id="predFlatFeeDisplay" style="display:none;
+                            background:#1976D2;color:#fff;font-size:15px;font-weight:700;
+                            padding:8px 18px;border-radius:8px;letter-spacing:.3px;
+                        ">
+                            + <span id="predFlatFeeAmount">£150.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {{-- /predicted grades flat card --}}
 
             <div class="lec-nav-row">
                 <button type="button" class="lec-btn lec-btn-secondary lec-save-draft" title="Save your progress on this device and finish later">
@@ -595,27 +654,6 @@
                 </div>
             </div>
 
-            {{-- Predicted Grades & UCAS Reference — hidden for now --}}
-            {{-- <div class="lec-form-row cols-1">
-                <div class="lec-field-group">
-                    <label class="lec-label"><i class="fas fa-chart-line sessionFAS"></i> Do you need predicted grades and UCAS reference?</label>
-                    <select class="lec-select" id="predictedGradesQuestion" name="predicted_grades_question" onchange="togglePredictedGrades()">
-                        <option value="" disabled selected>Select an option</option>
-                        <option value="no">No</option>
-                        <option value="yes">Yes</option>
-                    </select>
-                    <div class="lec-sub-field" id="predictedGradesArea" style="display:none;">
-                        <p style="margin:0;font-size:12px;color:#55556a;">
-                            <i class="fas fa-info-circle" style="color:#3b82f6;margin-right:5px;"></i>
-                            Predicted grades and UCAS reference service will be added to your booking.
-                            A fee of <strong>£150.00</strong> will be added to your total.
-                        </p>
-                    </div>
-                </div>
-            </div> --}}
-            {{-- Hidden input so predicted_grades_question is always submitted as 'no' while section is hidden --}}
-            <input type="hidden" id="predictedGradesQuestion" name="predicted_grades_question" value="no">
-
             {{-- Medical / Safeguarding --}}
             <div class="lec-form-row cols-1">
                 <div class="lec-field-group">
@@ -680,10 +718,8 @@
                 <div class="lec-review-basket" id="lecReviewBasket" style="margin-bottom:0;">
                     <p style="color:#8090a0;font-size:13px;text-align:center;margin:0;">No subjects added yet.</p>
                 </div>
-                <div class="lec-review-total" id="lecReviewTotalRow">
-                    <span>Total charges</span>
-                    <strong id="lecReviewTotal">£0.00</strong>
-                </div>
+                {{-- lecReviewTotal kept as hidden sync target for rebuildBasketTotal --}}
+                <span id="lecReviewTotal" style="display:none;"></span>
             </div>
 
             {{-- Document checklist --}}
@@ -721,7 +757,7 @@
             {{-- Result Sheets for Practical Carry-Forward (shown only when a carry-forward subject is in the basket) --}}
             <div class="lec-doc-row" style="margin-bottom:10px;display:none;" id="resultSheetSection">
                 <i class="fas fa-file-export sessionFAS"></i>
-                <span class="lec-doc-row-label">Previous Result Sheet(s) <span style="font-weight:400;color:#8090a0;font-size:11px;">(required — Practical Endorsement Carry Forward)</span></span>
+                <span class="lec-doc-row-label">Previous Result Sheet(s) <span style="font-weight:400;color:#8090a0;font-size:11px;">(optional — Practical Endorsement Carry Forward)</span></span>
                 <input type="file" class="lec-input" style="max-width:280px;" id="resultSheets" name="result_sheets[]" multiple accept=".pdf,.jpg,.jpeg,.png">
             </div>
             <div id="resultSheetEmailRow" style="display:none;margin:0 0 14px;">
@@ -1224,9 +1260,9 @@ document.addEventListener('DOMContentLoaded', function() {
         if (val('prevUkExams') === 'yes' && val('uciNumber')) html += reviewField('UCI number', val('uciNumber'));
         html += reviewField('Access arrangements', aaText);
         html += reviewField('Medical / safeguarding', medText);
-        // Predicted Grades & UCAS Reference flat fee
-        var pgSel = document.getElementById('predictedGradesQuestion');
-        if (pgSel && pgSel.value === 'yes') html += reviewField('Predicted Grades & UCAS Reference', 'Yes — £150.00 flat fee');
+        // Predicted Grades & UCAS Reference flat fee (Step 1 card)
+        var predYes = document.getElementById('predFlatYes');
+        if (predYes && predYes.checked) html += reviewField('Predicted Grades &amp; UCAS Reference', 'Yes — £150.00 flat fee (once per candidate)');
         container.innerHTML = html;
     };
 
@@ -1239,22 +1275,103 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         var html = '';
+        var grandTotal = 0;
+        var hasTBC = false;
+        var chargedNeaKeys = {};
+
+        // ── Helper: format pence to £ string ──────────────────────────────────
+        function fmt(n) {
+            return '£' + Number(n).toLocaleString('en-GB', {minimumFractionDigits:2, maximumFractionDigits:2});
+        }
+
+        // ── Helper: build one line row ─────────────────────────────────────────
+        function lineRow(label, sublabel, priceStr, isTBC, isAddon) {
+            var labelColor  = isAddon ? '#374766'       : '#1e2a3a';
+            var labelWeight = isAddon ? '600'           : '700';
+            var priceColor  = isTBC   ? '#e67e22'       : (isAddon ? '#1976D2' : 'var(--lec-brand,#F87A14)');
+            var iconHtml    = isAddon ? '<span style="color:#1976D2;margin-right:5px;font-size:11px;">↳</span>' : '';
+            return '<div class="lec-review-item" style="' + (isAddon ? 'padding:5px 0 5px 16px;border-bottom:1px dashed #dde3f0;' : '') + '">' +
+                '<div style="flex:1;min-width:0;">' +
+                    '<div style="font-size:' + (isAddon?'12px':'13px') + ';font-weight:' + labelWeight + ';color:' + labelColor + ';">' + iconHtml + label + '</div>' +
+                    (sublabel ? '<div style="font-size:11px;color:#8090a0;margin-top:2px;">' + sublabel + '</div>' : '') +
+                '</div>' +
+                '<div style="font-size:' + (isAddon?'12px':'14px') + ';font-weight:800;color:' + priceColor + ';white-space:nowrap;padding-left:10px;">' + priceStr + '</div>' +
+            '</div>';
+        }
+
         basket.forEach(function(item) {
-            var priceText = item.amount === null ? 'Price TBC' : '£'+Number(item.amount).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
-            html += '<div class="lec-review-item">' +
-                '<div><div class="lec-review-item-name">'+(item.qualification||'')+' — '+(item.subject||'')+'</div>' +
-                '<div class="lec-review-item-meta">'+(item.board||'')+' &middot; '+(item.code||'')+
-                (item.optionCode?' &middot; Option: '+item.optionCode:'')+
-                (item.historyPaper2?' &middot; Paper 2: '+item.historyPaper2.split(':')[0]:'')+
-                ' &middot; Tier: '+(item.tier||'N/A')+' &middot; NEA: '+(item.nea||'N/A')+
-                (item.mockExam?' &middot; <strong>Mock exam</strong>':'')+
-                (item.predictedGrades?' &middot; <strong>Predicted grades</strong>':'')+
-                (item.practicalChoice && item.practicalChoice !== 'none' ? ' &middot; Practical: '+item.practicalChoice : '')+
-                '</div></div>'+
-                '<div class="lec-review-item-price">'+priceText+'</div></div>';
+            // ── Base subject fee ───────────────────────────────────────────────
+            var baseAmt = item.amount;
+            var basePriceStr = baseAmt === null ? 'Price TBC' : fmt(baseAmt);
+            if (baseAmt === null) hasTBC = true; else grandTotal += Number(baseAmt);
+
+            var subLabel = (item.board||'') + ' &middot; ' + (item.code||'');
+            if (item.optionCode)    subLabel += ' &middot; Option: ' + item.optionCode;
+            if (item.historyPaper2) subLabel += ' &middot; Paper 2: ' + item.historyPaper2.split(':')[0];
+            subLabel += ' &middot; Tier: ' + (item.tier||'N/A') + ' &middot; NEA: ' + (item.nea||'N/A');
+
+            html += lineRow((item.qualification||'') + ' &mdash; ' + (item.subject||''), subLabel, basePriceStr, baseAmt===null, false);
+
+            // ── NEA (Frobel's) fee — charged once per unique subject ───────────
+            if (item.nea === "Frobel's NEA" && item.nea_fee !== null && Number(item.nea_fee) > 0) {
+                var neaKey = [item.board, item.qualification, item.code, item.subject].join('|');
+                if (!chargedNeaKeys[neaKey]) {
+                    chargedNeaKeys[neaKey] = true;
+                    grandTotal += Number(item.nea_fee);
+                    html += lineRow("Frobel's NEA Support", null, fmt(item.nea_fee), false, true);
+                }
+            }
+
+            // ── Practical Endorsement fee — charged once per unique subject ────
+            if (item.nea === 'Buy Practical' && item.practical_endorsement_fee !== null && Number(item.practical_endorsement_fee) > 0) {
+                var pracKey = [item.board, item.qualification, item.code, item.subject].join('|');
+                if (!chargedNeaKeys[pracKey]) {
+                    chargedNeaKeys[pracKey] = true;
+                    grandTotal += Number(item.practical_endorsement_fee);
+                    html += lineRow('Practical Endorsement', null, fmt(item.practical_endorsement_fee), false, true);
+                }
+            }
+
+            // ── Mock exam fee ──────────────────────────────────────────────────
+            if (item.mockExam) {
+                var mf = typeof window.lecMockExamFeeFor === 'function' ? window.lecMockExamFeeFor(item.qualification) : null;
+                if (mf !== null) { grandTotal += mf; html += lineRow('Mock Exam', null, fmt(mf), false, true); }
+                else             { hasTBC = true;    html += lineRow('Mock Exam', null, 'Price TBC', true, true); }
+            }
         });
+
+        // ── Predicted Grades flat fee (once per candidate) ─────────────────────
+        var predYes = document.getElementById('predFlatYes');
+        if (predYes && predYes.checked) {
+            grandTotal += 150.00;
+            html += '<div class="lec-review-item" style="padding:7px 0;border-bottom:1px dashed #dde3f0;">' +
+                '<div style="flex:1;min-width:0;">' +
+                    '<div style="font-size:12px;font-weight:600;color:#374766;">' +
+                        '<span style="color:#1976D2;margin-right:5px;font-size:11px;">↳</span>' +
+                        'Predicted Grades &amp; UCAS Reference' +
+                    '</div>' +
+                    '<div style="font-size:11px;color:#8090a0;margin-top:2px;">Once per candidate — flat fee</div>' +
+                '</div>' +
+                '<div style="font-size:12px;font-weight:800;color:#1976D2;white-space:nowrap;padding-left:10px;">' + fmt(150.00) + '</div>' +
+            '</div>';
+        }
+
+        // ── Subtotal divider + grand total row ────────────────────────────────
+        html += '<div style="display:flex;align-items:center;justify-content:space-between;' +
+            'margin-top:14px;padding:11px 14px;border-radius:8px;' +
+            'background:color-mix(in srgb,var(--lec-brand,#F87A14) 8%,white);font-weight:700;color:#1e2a3a;">' +
+            '<span style="font-size:13px;">Subtotal</span>' +
+            '<strong style="font-size:17px;color:var(--lec-brand,#F87A14);">' +
+                (hasTBC ? 'Price TBC' : fmt(grandTotal)) +
+            '</strong>' +
+        '</div>';
+
         container.innerHTML = html;
-        // Total (incl. add-ons) is maintained by the basket script — recalculate now
+
+        // Keep the review total badge in sync
+        var reviewTotalEl = document.getElementById('lecReviewTotal');
+        if (reviewTotalEl) reviewTotalEl.textContent = hasTBC ? 'Price TBC' : fmt(grandTotal);
+        // Also sync the basket total
         if (typeof window.rebuildBasketTotal === 'function') window.rebuildBasketTotal();
     }
 });
@@ -1621,7 +1738,7 @@ $(document).ready(function() {
                     : ' (NEA fee counted once)';
             } else if (item.nea === 'Buy Practical') {
                 extraText = isFirstPracticalSubject
-                    ? (pracFeeValue !== null ? ' + ' + money(pracFeeValue) + ' Practical fee (once per subject)' : ' + Practical fee TBC')
+                    ? (pracFeeValue !== null ? ' + ' + money(pracFeeValue) + ' Practical fee' : ' + Practical fee TBC')
                     : ' (Practical fee counted once)';
             } else if (item.nea === 'Carry Forward') {
                 extraText = ' (Carry Forward — no fee)';
@@ -1630,10 +1747,7 @@ $(document).ready(function() {
             const mockChecked  = item.mockExam === true;
             const mockFeeLabel = mockFee !== null ? money(mockFee) : 'Price TBC';
             const mockExamHtml = `<div class="lec-mock-addon" style="margin-top:8px;padding:7px 9px;background:#fff8f0;border:1px solid #fce0c0;border-radius:5px;font-size:11px;"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;"><input type="checkbox" data-index="${index}" class="lec-mock-checkbox" ${mockChecked?'checked':''} style="accent-color:#F87A14;width:14px;height:14px;cursor:pointer;flex-shrink:0;"><span><strong style="color:#c95f00;">Mock Exam</strong><span style="color:#888;margin-left:4px;">+ ${mockFeeLabel}</span><span style="color:#aaa;font-size:10px;margin-left:6px;">(optional — per subject)</span></span></label></div>`;
-            const predFee      = predictedGradesFeeFor(item.qualification);
-            const predChecked  = item.predictedGrades === true;
-            const predFeeLabel = predFee !== null ? money(predFee) : 'Price TBC';
-            const predictedGradesHtml = `<div class="lec-mock-addon" style="margin-top:6px;padding:7px 9px;background:#f0f8ff;border:1px solid #c0d8f0;border-radius:5px;font-size:11px;"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;"><input type="checkbox" data-index="${index}" class="lec-predicted-checkbox" ${predChecked?'checked':''} style="accent-color:#1976D2;width:14px;height:14px;cursor:pointer;flex-shrink:0;"><span><strong style="color:#0d5a9e;">Predicted Grades &amp; UCAS Reference</strong><span style="color:#888;margin-left:4px;">+ ${predFeeLabel}</span><span style="color:#aaa;font-size:10px;margin-left:6px;">(optional — per subject)</span></span></label></div>`;
+            const predictedGradesHtml = '';
             let practicalHtml = '';
             const card = document.createElement('div');
             card.className = 'lec-basket-item';
@@ -1651,12 +1765,6 @@ $(document).ready(function() {
         basketItems.querySelectorAll('.lec-mock-checkbox').forEach(checkbox => {
             checkbox.addEventListener('change', function () {
                 basket[Number(this.dataset.index)].mockExam = this.checked;
-                rebuildBasketTotal(); rebuildBasketInputs();
-            });
-        });
-        basketItems.querySelectorAll('.lec-predicted-checkbox').forEach(checkbox => {
-            checkbox.addEventListener('change', function () {
-                basket[Number(this.dataset.index)].predictedGrades = this.checked;
                 rebuildBasketTotal(); rebuildBasketInputs();
             });
         });
@@ -1684,7 +1792,6 @@ $(document).ready(function() {
         const hasUnknownNea     = basket.some(item => item.nea === "Frobel's NEA" && (item.nea_fee === null || Number(item.nea_fee) <= 0));
         const hasMockTBC        = basket.some(item => item.mockExam && mockExamFeeFor(item.qualification) === null);
         const hasPracticalTBC   = basket.some(item => item.nea === 'Buy Practical' && (item.practical_endorsement_fee === null || Number(item.practical_endorsement_fee) <= 0));
-        const hasPredictedTBC   = basket.some(item => item.predictedGrades && predictedGradesFeeFor(item.qualification) === null);
         const chargedNeaSubjects = new Set();
         const knownTotal = basket.reduce((sum, item) => {
             let t = item.amount === null ? 0 : item.amount;
@@ -1702,29 +1809,28 @@ $(document).ready(function() {
                     t += Number(item.practical_endorsement_fee);
                 }
             }
-            if (item.mockExam)       { const f = mockExamFeeFor(item.qualification); if (f !== null) t += f; }
-            if (item.predictedGrades){ const f = predictedGradesFeeFor(item.qualification); if (f !== null) t += f; }
+            if (item.mockExam) { const f = mockExamFeeFor(item.qualification); if (f !== null) t += f; }
             return sum + t;
         }, 0);
         let totalText = money(knownTotal);
-        if (hasUnknownBase)         totalText = 'Price TBC';
-        else if (hasMockTBC)        totalText += ' + mock TBC';
-        else if (hasPracticalTBC)   totalText += ' + practical TBC';
-        else if (hasPredictedTBC)   totalText += ' + predicted TBC';
-        else if (hasUnknownNea)     totalText += ' + NEA fee TBC';
+        if (hasUnknownBase)       totalText = 'Price TBC';
+        else if (hasMockTBC)      totalText += ' + mock TBC';
+        else if (hasPracticalTBC) totalText += ' + practical TBC';
+        else if (hasUnknownNea)   totalText += ' + NEA fee TBC';
         document.getElementById('lecBasketTotal').textContent = count ? totalText : '£0.00';
-        // Add flat £150 predicted grades fee if selected in Step 2
-        const predFlatSel = document.getElementById('predictedGradesQuestion');
-        if (predFlatSel && predFlatSel.value === 'yes' && count > 0) {
+        // ── Flat once-per-candidate predicted grades fee (Step 1 card) ──────
+        const predFlatYes = document.getElementById('predFlatYes');
+        if (predFlatYes && predFlatYes.checked && count > 0) {
+            const flatFee = 150.00;
             if (!hasUnknownBase) {
-                const grand = knownTotal + 150.00;
-                totalText = '£' + grand.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' (incl. Predicted Grades £150)';
+                const grand = knownTotal + flatFee;
+                totalText = '£' + grand.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' (incl. Predicted Grades £' + flatFee.toFixed(2) + ')';
             } else {
-                totalText = totalText + ' + Predicted Grades £150';
+                totalText = totalText + ' + Predicted Grades £' + flatFee.toFixed(2);
             }
             document.getElementById('lecBasketTotal').textContent = totalText;
         }
-        // Keep the Step 3 registration summary total in sync (complete summary before payment)
+        // Keep the Step 3 registration summary total in sync
         const reviewTotalEl = document.getElementById('lecReviewTotal');
         if (reviewTotalEl) reviewTotalEl.textContent = document.getElementById('lecBasketTotal').textContent;
     }
@@ -1751,9 +1857,6 @@ $(document).ready(function() {
             const mockInput = document.createElement('input');
             mockInput.type = 'hidden'; mockInput.name = 'mock_exam_addon[]'; mockInput.value = item.mockExam ? '1' : '0';
             basketInputs.appendChild(mockInput);
-            const predInput = document.createElement('input');
-            predInput.type = 'hidden'; predInput.name = 'predicted_grades_addon[]'; predInput.value = item.predictedGrades ? '1' : '0';
-            basketInputs.appendChild(predInput);
         });
     }
 
@@ -1889,25 +1992,31 @@ $(document).ready(function() {
         }
     };
 
-    // Predicted Grades & UCAS Reference (Step 2 flat-fee question)
+    // ── Predicted Grades & UCAS Reference (Step 1 flat-fee card) ────────────
     const PREDICTED_FLAT_FEE = 150.00;
-    window.togglePredictedGrades = function() {
-        const val = document.getElementById('predictedGradesQuestion').value;
-        const area = document.getElementById('predictedGradesArea');
-        const input = document.getElementById('predictedGradesFlatInput');
-        area.style.display = val === 'yes' ? 'block' : 'none';
-        if (input) input.value = val === 'yes' ? '1' : '0';
-        updatePredictedGradesTotal();
-    };
-
-    function updatePredictedGradesTotal() {
-        // Update the basket total to include/exclude the flat predicted grades fee
-        const val = document.getElementById('predictedGradesQuestion')?.value;
-        const flatFeeEl = document.getElementById('lecPredictedFlatTotal');
-        if (flatFeeEl) flatFeeEl.textContent = val === 'yes' ? ' + Predicted Grades & UCAS Ref: £150.00' : '';
-        // Re-trigger basket total so Step 3 review total stays in sync
+    function onPredictedGradesFlatChange() {
+        const isYes = document.getElementById('predFlatYes')?.checked;
+        const flatInput = document.getElementById('predictedGradesFlatInput');
+        const feeDisplay = document.getElementById('predFlatFeeDisplay');
+        const yesLabel = document.getElementById('predFlatYesLabel');
+        const noLabel  = document.getElementById('predFlatNoLabel');
+        if (flatInput)  flatInput.value = isYes ? '1' : '0';
+        if (feeDisplay) feeDisplay.style.display = isYes ? 'inline-flex' : 'none';
+        if (yesLabel)   yesLabel.style.background = isYes ? '#1976D2' : '#fff',
+                        yesLabel.style.color       = isYes ? '#fff'    : '#0d47a1',
+                        yesLabel.style.borderColor = isYes ? '#1976D2' : '#1976D2';
+        if (noLabel)    noLabel.style.background  = !isYes ? '#f1f5f9' : '#fff',
+                        noLabel.style.color        = !isYes ? '#374766' : '#546e7a',
+                        noLabel.style.borderColor  = !isYes ? '#90a4ae' : '#b0bec5';
         if (typeof window.rebuildBasketTotal === 'function') window.rebuildBasketTotal();
     }
+    // Attach listeners
+    ['predFlatYes','predFlatNo'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('change', onPredictedGradesFlatChange);
+    });
+    // Run once on load to set initial visual state
+    onPredictedGradesFlatChange();
 
     // ── Offline / Online payment method toggle ───────────────────────────────
     window.togglePaymentMethod = function() {
@@ -2483,10 +2592,12 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         // Re-fire the conditional-UI handlers for restored selects
-        ['session','accessArrangement','medicalSelect','prevUkExams','predictedGradesQuestion'].forEach(function(id) {
+        ['session','accessArrangement','medicalSelect','prevUkExams'].forEach(function(id) {
             var el = document.getElementById(id);
             if (el) el.dispatchEvent(new Event('change', { bubbles: true }));
         });
+        // Sync predicted grades radio state after draft restore
+        if (typeof onPredictedGradesFlatChange === 'function') onPredictedGradesFlatChange();
         // Sync payment method toggle after draft restore
         if (typeof window.togglePaymentMethod === 'function') window.togglePaymentMethod();
         // Terms checkbox re-activates the signature canvas via its listener

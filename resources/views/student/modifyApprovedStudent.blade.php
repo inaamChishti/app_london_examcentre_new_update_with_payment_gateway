@@ -604,6 +604,36 @@
     </button>
 </div>
 
+{{-- ── Result Sheets (Carry Forward) — read-only display ── --}}
+@php
+    $resultSheetsModify = is_array($restDetails->result_sheet_paths)
+        ? $restDetails->result_sheet_paths
+        : (json_decode($restDetails->result_sheet_paths ?? '[]', true) ?? []);
+    $resultSheetsModify = array_filter((array) $resultSheetsModify);
+@endphp
+@if(!empty($resultSheetsModify))
+<div style="margin-bottom: 25px; padding: 14px; border: 1px solid #b0d4f1; border-radius: 6px; background: #f0f8ff;">
+    <div style="display: flex; align-items: center; margin-bottom: 10px;">
+        <i class="fas fa-file-export" style="color: #2980b9; margin-right: 10px; font-size: 1.2rem;"></i>
+        <label style="font-weight: 600; color: #2c3e50; margin: 0;">Result Sheets (Carry Forward)</label>
+        @if(!empty($restDetails->result_sheet_pending))
+            <span style="margin-left: 10px; background: #e67e22; color: #fff; font-size: 11px; padding: 3px 9px; border-radius: 10px; font-weight: 600;">Sheet awaited</span>
+        @else
+            <span style="margin-left: 10px; background: #27ae60; color: #fff; font-size: 11px; padding: 3px 9px; border-radius: 10px; font-weight: 600;">Received</span>
+        @endif
+    </div>
+    @foreach($resultSheetsModify as $i => $sheetPath)
+        @if(!empty($sheetPath))
+            @php $encoded = base64_encode($sheetPath); @endphp
+            <a href="{{ route('file.view', ['encoded' => $encoded]) }}" target="_blank"
+               class="btn btn-sm btn-outline-primary me-1 mb-1">
+                <i class="fas fa-eye me-1"></i>Sheet {{ $i + 1 }}
+            </a>
+        @endif
+    @endforeach
+</div>
+@endif
+
 <div class="row">
     <!-- Form Filling Date -->
     <div class="col-md-6" style="margin-bottom: 25px;">

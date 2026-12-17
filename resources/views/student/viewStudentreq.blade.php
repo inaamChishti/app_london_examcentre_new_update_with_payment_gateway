@@ -361,7 +361,24 @@
                                                 </div>
                                             @endif
 
-                                            @if ((!isset($request->id_document_path) || empty($request->id_document_path)) && (!isset($request->supporting_documents_path) || empty($request->supporting_documents_path)) && empty($additional_docs))
+                                            @php
+                                                $resultSheetsReq = is_array($request->result_sheet_paths)
+                                                    ? $request->result_sheet_paths
+                                                    : (json_decode($request->result_sheet_paths ?? '[]', true) ?? []);
+                                                $resultSheetsReq = array_filter($resultSheetsReq);
+                                            @endphp
+                                            @if(!empty($resultSheetsReq))
+                                            <div class="mb-3">
+                                                <h6><i class="fas fa-file-export me-2" style="color: #2980b9;"></i>Result Sheets (Carry Forward)</h6>
+                                                @foreach($resultSheetsReq as $i => $sheetPath)
+                                                <a href="{{ route('file.view', ['encoded' => base64_encode($sheetPath)]) }}" target="_blank" class="btn btn-sm btn-outline-primary me-1 mb-1">
+                                                    <i class="fas fa-eye me-1"></i>Sheet {{ $i + 1 }}
+                                                </a>
+                                                @endforeach
+                                            </div>
+                                            @endif
+
+                                            @if ((!isset($request->id_document_path) || empty($request->id_document_path)) && (!isset($request->supporting_documents_path) || empty($request->supporting_documents_path)) && empty($additional_docs) && empty($resultSheetsReq))
                                                 <div class="text-center py-4">
                                                     <i class="fas fa-folder-open fa-3x" style="color: #6c757d;"></i>
                                                     <p class="text-muted">No documents uploaded</p>
@@ -475,10 +492,27 @@
                                                     </div>
                                                 @endif
 
+                                                @php
+                                                    $resultSheetsReq2 = is_array($request->result_sheet_paths)
+                                                        ? $request->result_sheet_paths
+                                                        : (json_decode($request->result_sheet_paths ?? '[]', true) ?? []);
+                                                    $resultSheetsReq2 = array_filter($resultSheetsReq2);
+                                                @endphp
+                                                @if(!empty($resultSheetsReq2))
+                                                <div class="mb-3">
+                                                    <h6><i class="fas fa-file-export me-2" style="color: #2980b9;"></i>Result Sheets (Carry Forward)</h6>
+                                                    @foreach($resultSheetsReq2 as $i => $sheetPath)
+                                                    <a href="{{ route('file.view', ['encoded' => base64_encode($sheetPath)]) }}" target="_blank" class="btn btn-sm btn-outline-primary me-1 mb-1">
+                                                        <i class="fas fa-eye me-1"></i>Sheet {{ $i + 1 }}
+                                                    </a>
+                                                    @endforeach
+                                                </div>
+                                                @endif
+
                                                 @if (
                                                     (!isset($request->id_document_path) || empty($request->id_document_path)) &&
                                                         (!isset($request->supporting_documents_path) || empty($request->supporting_documents_path)) &&
-                                                        empty($additional_docs))
+                                                        empty($additional_docs) && empty($resultSheetsReq2))
                                                     <div class="text-center py-4">
                                                         <i class="fas fa-folder-open fa-3x" style="color: #6c757d;"></i>
                                                         <p class="text-muted">No documents uploaded</p>
