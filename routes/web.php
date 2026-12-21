@@ -35,8 +35,9 @@ Auth::routes();
 Route::middleware(['auth'])->group(function () {
     Route::get('/admin/legacy-excel-import', [App\Http\Controllers\LegacyExcelImportController::class, 'index'])
         ->name('legacy-excel-import.index');
-    Route::post('/admin/legacy-excel-import', [App\Http\Controllers\LegacyExcelImportController::class, 'import'])
-        ->name('legacy-excel-import.run');
+    Route::post('/admin/legacy-excel-import/{table}', [App\Http\Controllers\LegacyExcelImportController::class, 'upload'])
+        ->whereIn('table', ['student_requests', 'student_details', 'candidate_and_uci_numbers', 'candidate_invoices', 'payments', 'migrated_student_record', 'referrals'])
+        ->name('legacy-excel-import.upload');
 
     // Local-only cleanup endpoint: visiting this URL immediately deletes rows.
     Route::get('/empty-import-tables', function () {
