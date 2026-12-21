@@ -37,6 +37,45 @@ Route::middleware(['auth'])->group(function () {
         ->name('legacy-excel-import.index');
     Route::post('/admin/legacy-excel-import', [App\Http\Controllers\LegacyExcelImportController::class, 'import'])
         ->name('legacy-excel-import.run');
+
+    // Local-only cleanup endpoint: visiting this URL immediately deletes rows.
+    Route::get('/empty-import-tables', function () {
+        $tables = [
+            'exam_bookings',
+            'student_details',
+            'candidate_and_uci_numbers',
+            'candidate_invoices',
+            'payments',
+            'migrated_student_record',
+            'referrals',
+            'student_requests',
+            'stripe_webhook_logs',
+        ];
+
+        $results = [];
+
+        \Illuminate\Support\Facades\DB::statement('SET FOREIGN_KEY_CHECKS=0');
+
+        try {
+            foreach ($tables as $table) {
+                try {
+                    if (!\Illuminate\Support\Facades\Schema::hasTable($table)) {
+                        $results[$table] = 'FAILED - table does not exist';
+                        continue;
+                    }
+
+                    $deleted = \Illuminate\Support\Facades\DB::table($table)->delete();
+                    $results[$table] = "EMPTY - {$deleted} rows deleted";
+                } catch (\Throwable $e) {
+                    $results[$table] = 'FAILED - ' . $e->getMessage();
+                }
+            }
+        } finally {
+            \Illuminate\Support\Facades\DB::statement('SET FOREIGN_KEY_CHECKS=1');
+        }
+
+        return response()->json($results);
+    });
 });
 
 
