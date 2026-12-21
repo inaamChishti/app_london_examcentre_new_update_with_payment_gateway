@@ -13,7 +13,7 @@ class StudentDetail extends Model
         'contact_number', 'email', 'cc_email', 'emergency_contact', 'uln', 'medical_condition',
         'medical_condition_select',
         'access_arrangement', 'access_arrangement_explanation', 'access_arrangement_types',
-        'practical_endorsement',
+        'practical_endorsement', 'entry_type',
         'course_work', 'course_work_uci', 'exam_board', 'course_type', 'subject_name',
         'subject_code', 'option_code', 'history_paper2', 'exams', 'tire', 'nea', 'photo_path', 'id_document_path',
         'supporting_documents_path', 'additional_docs_paths', 'student_request_id',

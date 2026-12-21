@@ -34,6 +34,11 @@ class StripeCheckoutController extends Controller
         $codes = (array) $student->subject_code;
         $tiers = (array) $student->tire;
         $neas = (array) $student->nea;
+        $entryTypes = is_array($student->entry_type) ? $student->entry_type : [];
+        $hasEntryTypes = !empty($entryTypes);
+        if ($hasEntryTypes && count($entryTypes) !== count($codes)) {
+            return response()->json(['message' => 'Your saved entry type selections are incomplete. Please contact the Exams Team.'], 422);
+        }
 
         $count = count($codes);
         if (
@@ -72,6 +77,10 @@ class StripeCheckoutController extends Controller
             if (!in_array($neas[$i], ['N/A', 'Carry Forward', "Frobel's NEA", 'Buy Practical'], true)) {
                 return response()->json(['message' => 'An exam has an invalid NEA selection. Please review your basket.'], 422);
             }
+            $entryType = $hasEntryTypes ? ($entryTypes[$i] ?? null) : null;
+            if ($hasEntryTypes && !in_array($entryType, ['written','written_practical','practical_only'], true)) {
+                return response()->json(['message' => 'An exam has an invalid entry type. Please review your basket.'], 422);
+            }
 
             $offering = OfferedSubject::query()
                 ->where('session', $student->exam_session)
@@ -81,24 +90,52 @@ class StripeCheckoutController extends Controller
                 ->where('description', $subjects[$i])
                 ->first();
 
-            if (!$offering || !is_numeric($offering->amount) || (float) $offering->amount <= 0) {
+            if (!$offering || ((!$hasEntryTypes || $entryType !== 'practical_only') && (!is_numeric($offering->amount) || (float) $offering->amount <= 0))) {
                 return response()->json(['message' => 'A selected exam is unavailable or does not have an approved price. Please contact the Exams Team.'], 422);
             }
+            if ($offering->has_tier && !in_array($tiers[$i], ['Foundation Tier','Higher Tier'], true)) {
+                return response()->json(['message' => 'A valid tier selection is required for ' . $subjects[$i] . '.'], 422);
+            }
+            if (!$offering->has_tier && $tiers[$i] !== 'N/A') {
+                return response()->json(['message' => 'Tier selection is not available for ' . $subjects[$i] . '.'], 422);
+            }
 
-            $pence = (int) round(((float) $offering->amount) * 100);
+            $isPractical = ($offering->nea_type ?? 'N/A') === 'Practical';
+            $practicalFee = is_numeric($offering->practical_endorsement_fee ?? null) ? (float) $offering->practical_endorsement_fee : 0;
+            if ($hasEntryTypes && in_array($entryType, ['written_practical','practical_only'], true) && (!$isPractical || $practicalFee <= 0)) {
+                return response()->json(['message' => 'The selected Practical entry type is not available for ' . $subjects[$i] . '.'], 422);
+            }
+            if ($hasEntryTypes && !$isPractical && $entryType !== 'written') {
+                return response()->json(['message' => 'This subject only supports Written examination.'], 422);
+            }
+            if ($hasEntryTypes && $isPractical && in_array($entryType, ['written_practical','practical_only'], true) && ($neas[$i] ?? 'N/A') !== 'Buy Practical') {
+                return response()->json(['message' => 'Practical Endorsement must be included for this entry type.'], 422);
+            }
+            if ($hasEntryTypes && !$isPractical && ($neas[$i] ?? 'N/A') === 'Buy Practical') {
+                return response()->json(['message' => 'Buy Practical is only available for Practical subjects.'], 422);
+            }
+
+            $chargeAmount = (float) $offering->amount;
+            $lineName = $boards[$i] . ' — ' . $qualifications[$i] . ' — ' . $subjects[$i] . ' (' . $codes[$i] . ')';
+            if ($hasEntryTypes && $entryType === 'written_practical') {
+                $chargeAmount += $practicalFee;
+                $lineName .= ' — Written + Practical Endorsement';
+            } elseif ($hasEntryTypes && $entryType === 'practical_only') {
+                $chargeAmount = $practicalFee;
+                $lineName .= ' — Practical Endorsement only';
+            }
+            $pence = (int) round($chargeAmount * 100);
             $totalPence += $pence;
             $lineItems[] = [
                 'price_data' => [
                     'currency' => strtolower(config('services.stripe.currency', 'gbp')),
-                    'product_data' => [
-                        'name' => $boards[$i] . ' — ' . $qualifications[$i] . ' — ' . $subjects[$i] . ' (' . $codes[$i] . ')',
-                    ],
+                    'product_data' => ['name' => $lineName],
                     'unit_amount' => $pence,
                 ],
                 'quantity' => 1,
             ];
 
-            if (($offering->nea_type ?? 'N/A') !== 'N/A' && ($neas[$i] ?? 'N/A') === 'N/A') {
+            if (!$hasEntryTypes && ($offering->nea_type ?? 'N/A') !== 'N/A' && ($neas[$i] ?? 'N/A') === 'N/A') {
                 return response()->json(['message' => 'Please choose an NEA option for ' . $subjects[$i] . '.'], 422);
             }
 
@@ -136,7 +173,7 @@ class StripeCheckoutController extends Controller
             }
 
             // ── Buy Practical — charges practical_endorsement_fee (live DB re-fetch) ──
-            if (($neas[$i] ?? 'N/A') === 'Buy Practical') {
+            if (($neas[$i] ?? 'N/A') === 'Buy Practical' && (!$hasEntryTypes || $entryType === 'written')) {
                 if (($offering->nea_type ?? 'N/A') !== 'Practical') {
                     return response()->json(['message' => 'Buy Practical Endorsement is only available for Practical NEA subjects.'], 422);
                 }

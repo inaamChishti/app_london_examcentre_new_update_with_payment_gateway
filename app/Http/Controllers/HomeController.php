@@ -1568,6 +1568,9 @@ class HomeController extends Controller
             $courseType = $request->courseType[$index] ?? null;
             $tire = $request->tire[$index] ?? null;
             $nea = $request->nea[$index] ?? null;
+            $entryType = is_array($studentRequest->entry_type ?? null)
+                ? ($studentRequest->entry_type[$index] ?? null)
+                : null;
             if ($nea === 'Practical') {
                 $nea = 'course work';
             }
@@ -1657,6 +1660,7 @@ class HomeController extends Controller
                     'duration' => $duration,
                     'tire' => $tire,
                     'nea' => $nea,
+                    'entry_type' => $entryType,
                     'photo_path' => $photoPath,
                     'id_document_path' => $idDocumentPath,
                     'supporting_documents_path' => $supportingDocumentsPath,
@@ -3182,6 +3186,9 @@ class HomeController extends Controller
             $courseType = $request->courseType[$index] ?? null;
             $tire = $request->tire[$index] ?? null;
             $nea = $request->nea[$index] ?? null;
+            $entryType = ($studentRequest && is_array($studentRequest->entry_type ?? null))
+                ? ($studentRequest->entry_type[$index] ?? null)
+                : null;
             if ($nea === 'Practical') {
                 $nea = 'course work';
             }
@@ -3261,6 +3268,7 @@ class HomeController extends Controller
                     'duration' => $duration,
                     'tire' => $tire,
                     'nea' => $nea,
+                    'entry_type' => $entryType,
                     'photo_path' => $photoPath,
                     'id_document_path' => $idDocumentPath,
                     'supporting_documents_path' => $supportingDocumentsPath,
@@ -7270,13 +7278,20 @@ EOD;
     {
         $mockExamFees = AddonFee::where('addon_type', 'mock_exam')
             ->orderByRaw("FIELD(qualification_group, 'GCSE', 'IGCSE', 'AS', 'A-Level')")
+            ->orderBy('qualification_group')
             ->get();
 
         $predictedGradesFees = AddonFee::where('addon_type', 'predicted_grades')
             ->orderByRaw("FIELD(qualification_group, 'GCSE', 'IGCSE', 'AS', 'A-Level')")
+            ->orderBy('qualification_group')
             ->get();
 
-        return view('admin.addonFees', compact('mockExamFees', 'predictedGradesFees'));
+        $practicalFees = AddonFee::where('addon_type', 'practical_fee')
+            ->orderByRaw("FIELD(qualification_group, 'GCSE', 'IGCSE', 'A-Level', 'A-Level-AQA-Physics')")
+            ->orderBy('qualification_group')
+            ->get();
+
+        return view('admin.addonFees', compact('mockExamFees', 'predictedGradesFees', 'practicalFees'));
     }
 
     /**
@@ -7295,6 +7310,62 @@ EOD;
         $fee->save();
 
         return response()->json(['success' => true, 'fee' => $fee->fee, 'is_active' => $fee->is_active]);
+    }
+
+    /**
+     * Store a new add-on fee row (AJAX POST).
+     */
+    public function storeAddonFee(Request $request)
+    {
+        $data = $request->validate([
+            'addon_type'          => 'required|in:mock_exam,predicted_grades',
+            'qualification_group' => 'required|string|max:50',
+            'label'               => 'required|string|max:150',
+            'fee'                 => 'required|numeric|min:0|max:9999.99',
+            'is_active'           => 'required|in:0,1',
+        ]);
+
+        // Prevent duplicate (addon_type + qualification_group)
+        $exists = \App\Models\AddonFee::where('addon_type', $data['addon_type'])
+            ->where('qualification_group', $data['qualification_group'])
+            ->exists();
+
+        if ($exists) {
+            return response()->json([
+                'success' => false,
+                'message' => 'A fee for "' . $data['qualification_group'] . '" already exists in this section. Edit the existing row instead.',
+            ], 422);
+        }
+
+        $fee = \App\Models\AddonFee::create([
+            'addon_type'          => $data['addon_type'],
+            'qualification_group' => trim($data['qualification_group']),
+            'label'               => trim($data['label']),
+            'fee'                 => (float) $data['fee'],
+            'is_active'           => (bool) $data['is_active'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'row'     => [
+                'id'                  => $fee->id,
+                'addon_type'          => $fee->addon_type,
+                'qualification_group' => $fee->qualification_group,
+                'label'               => $fee->label,
+                'fee'                 => $fee->fee,
+                'is_active'           => $fee->is_active,
+            ],
+        ]);
+    }
+
+    /**
+     * Delete an add-on fee row (AJAX DELETE).
+     */
+    public function destroyAddonFee($id)
+    {
+        $fee = \App\Models\AddonFee::findOrFail($id);
+        $fee->delete();
+        return response()->json(['success' => true]);
     }
 
     /**

@@ -1,4 +1,4 @@
-<head>
+﻿﻿﻿<head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -17,41 +17,39 @@
     <script src="{{ asset('js/aqa-subjects.js') }}"></script>
     @include('layouts.adminDashboard.style')
 <style>
-/* ═══════════════════════════════════════════════════
-   LEC PUBLIC REGISTRATION — NEW PROTOTYPE LAYOUT
-   ═══════════════════════════════════════════════════ */
 
-/* ── Page wrapper ── */
+
+
 .lec-page{max-width:980px;margin:0 auto;padding:24px 16px 48px;font-family:'Nunito',sans-serif;color:#1e2a3a}
 
-/* ── Brand header bar ── */
-.lec-header{display:flex;align-items:center;gap:14px;padding:18px 24px;background:var(--lec-brand,#F87A14);border-radius:10px 10px 0 0;color:#fff}
+
+.lec-header{disâ€play:flex;align-items:center;gap:14px;padding:18px 24px;background:var(--lec-brand,#F87A14);border-radius:10px 10px 0 0;color:#fff}
 .lec-header-logo{font-size:28px}
 .lec-header h1{margin:0;font-size:clamp(18px,2.5vw,24px);font-weight:800;letter-spacing:-.3px}
 .lec-header p{margin:4px 0 0;font-size:12px;opacity:.85}
 
-/* ── Step progress bar ── */
+
 .lec-stepper{display:flex;align-items:center;padding:0 24px;background:#fff;border-left:1px solid #e4e4ee;border-right:1px solid #e4e4ee;border-bottom:1px solid #e4e4ee}
 .lec-step{display:flex;align-items:center;gap:10px;padding:14px 0;flex:1;position:relative;cursor:default}
 .lec-step:not(:last-child)::after{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);width:1px;height:60%;background:#e0e0ea}
 .lec-step-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;background:#e9e9f4;color:#8888a0;border:2px solid #d4d4e4;transition:all .3s}
-.lec-step-label{font-size:12px;font-weight:700;color:#9898b0;line-height:1.3;transition:color .3s}
+.lec-step-label{font-size:12px;font-weight:700;câ€olor:#9898b0;line-height:1.3;transition:color .3s}
 .lec-step.active .lec-step-num{background:var(--lec-brand,#F87A14);color:#fff;border-color:var(--lec-brand,#F87A14);box-shadow:0 0 0 3px color-mix(in srgb,var(--lec-brand,#F87A14) 20%,transparent)}
 .lec-step.active .lec-step-label{color:var(--lec-brand,#F87A14);font-weight:800}
 .lec-step.done .lec-step-num{background:#22c55e;color:#fff;border-color:#22c55e}
 .lec-step.done .lec-step-label{color:#22c55e}
 
-/* ── Step panels ── */
+/*  Step panels  */
 .lec-panel{display:none;background:#fff;border:1px solid #e4e4ee;border-top:0;border-radius:0 0 10px 10px;padding:28px 24px}
 .lec-panel.active{display:block}
 
-/* ── Section headings inside panels ── */
+/*  Section headings inside panels  */
 .lec-section-title{display:flex;align-items:center;gap:10px;margin:0 0 20px;padding-bottom:12px;border-bottom:2px solid #f0f0f8}
 .lec-section-title i{font-size:18px;color:var(--lec-brand,#F87A14)}
 .lec-section-title h2{margin:0;font-size:17px;font-weight:800;color:#1e2a3a}
 .lec-section-title p{margin:3px 0 0;font-size:12px;color:#8090a0}
 
-/* ── Form fields ── */
+/*  Form fields  */
 .lec-form-row{display:grid;gap:18px;margin-bottom:18px}
 .lec-form-row.cols-2{grid-template-columns:1fr 1fr}
 .lec-form-row.cols-3{grid-template-columns:1fr 1fr 1fr}
@@ -64,7 +62,7 @@
 .lec-textarea{min-height:90px;resize:vertical}
 .lec-input[readonly]{background:#f0f4f8;color:#607080;cursor:default}
 
-/* ── Radio/checkbox groups ── */
+/*  Radio/checkbox groups  */
 .lec-radio-group{display:flex;flex-wrap:wrap;gap:8px}
 .lec-radio-pill{display:flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid #d0d8e4;border-radius:20px;cursor:pointer;font-size:13px;color:#3a4a5a;background:#fafbfc;transition:all .2s;user-select:none}
 .lec-radio-pill:has(input:checked){border-color:var(--lec-brand,#F87A14);background:color-mix(in srgb,var(--lec-brand,#F87A14) 8%,white);color:var(--lec-brand,#F87A14);font-weight:700}
@@ -72,10 +70,10 @@
 .lec-checkbox-row{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:#1e2a3a}
 .lec-checkbox-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--lec-brand,#F87A14);cursor:pointer}
 
-/* ── Collapsible sub-fields ── */
+/*  Collapsible sub-fields  */
 .lec-sub-field{display:none;margin-top:12px;padding:14px;border-left:3px solid var(--lec-brand,#F87A14);border-radius:0 6px 6px 0;background:#fafbff}
 
-/* ── Exam booking widget (inherits existing lec-booking CSS) ── */
+/*  Exam booking widget (inherits existing lec-booking CSS)  */
 .lec-booking{--lec-primary:var(--lec-brand,#F87A14);--lec-primary-dark:color-mix(in srgb,var(--lec-primary) 82%,black);--lec-tint:color-mix(in srgb,var(--lec-primary) 8%,white);--lec-border:color-mix(in srgb,var(--lec-primary) 22%,white);margin:0 0 8px;color:#303044;font-family:inherit}
 .lec-booking-hero{padding:18px 20px;color:#fff;border-radius:6px 6px 0 0;background:var(--lec-primary);border-bottom:3px solid var(--lec-primary-dark)}
 .lec-booking-hero h2{margin:0 0 4px;font-size:clamp(16px,2vw,20px);font-weight:700;color:#fff}
@@ -96,13 +94,27 @@
 .lec-current-title{font-size:14px;font-weight:700;color:#303044}
 .lec-current-price{font-size:19px;font-weight:800;color:var(--lec-primary);white-space:nowrap}
 .lec-current-meta{margin-top:3px;font-size:11px;color:#707080}
-.lec-option-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.lec-option-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:12px}
+.lec-entry-panel{margin-top:14px;padding:13px;border:1px solid #e5e5ec;border-radius:7px;background:#fff}
+.lec-entry-title{margin:0 0 9px;font-size:12px;font-weight:800;letter-spacing:.5px;color:#303044}
+.lec-entry-cards{display:grid;gap:8px}
+.lec-entry-card{display:flex;gap:10px;align-items:flex-start;padding:11px;border:1px solid #dedee6;border-radius:6px;background:#fff;cursor:pointer}
+.lec-entry-card:has(input:checked){border-color:var(--lec-primary);background:var(--lec-tint);box-shadow:inset 0 0 0 1px var(--lec-primary)}
+.lec-entry-card input{margin-top:3px;accent-color:var(--lec-primary)}
+.lec-entry-copy{display:block;flex:1;min-width:0}
+.lec-entry-head{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:800;color:#303044}
+.lec-entry-price{color:var(--lec-primary);white-space:nowrap}
+.lec-entry-desc{display:block;margin-top:3px;font-size:11px;line-height:1.4;color:#777787}
+.lec-mock-panel{margin-top:12px;padding:10px;border:1px solid #e5e5ec;border-radius:6px;background:#fafafd}
+.lec-mock-panel label{display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer}
+.lec-mock-panel input{accent-color:var(--lec-primary);width:15px;height:15px}
+.lec-mock-fee{margin-left:auto;color:var(--lec-primary);font-weight:800}
 .lec-option-block{min-width:0}
 .lec-option-title{margin:0 0 7px;color:#3c3c50;font-size:12px;font-weight:700}
 .lec-choice{display:flex;align-items:flex-start;gap:8px;padding:8px 9px;margin:5px 0;min-height:36px;border:1px solid #dedee6;border-radius:5px;cursor:pointer;background:#fff;color:#4b4b5c;font-size:12px}
 .lec-choice:has(input:checked){border-color:var(--lec-primary);background:var(--lec-tint);color:var(--lec-primary-dark);box-shadow:inset 0 0 0 1px var(--lec-primary)}
 .lec-choice input{margin-top:2px;accent-color:var(--lec-primary)}
-/* ── Disabled block (AQA tier/NEA not applicable) ── */
+/*  Disabled block (AQA tier/NEA not applicable)  */
 .lec-block-disabled{opacity:.38;pointer-events:none;user-select:none;transition:opacity .25s}
 .lec-block-disabled .lec-option-title{color:#a0a0b0}
 .lec-block-disabled .lec-choice{background:#f4f4f7;border-color:#e0e0e8;color:#a0a0b0;cursor:not-allowed}
@@ -131,7 +143,7 @@
 .lec-basket-note{margin:0 0 10px;color:#777787;font-size:10px;line-height:1.5}
 .lec-continue-btn{display:block;width:100%;padding:11px 14px}
 
-/* ── Navigation buttons ── */
+/*  Navigation buttons  */
 .lec-nav-row{display:flex;align-items:center;justify-content:space-between;margin-top:28px;padding-top:20px;border-top:1px solid #eceef4}
 .lec-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border:0;border-radius:7px;font:700 13px/1 inherit;cursor:pointer;transition:background .2s,transform .15s}
 .lec-btn-primary{background:var(--lec-brand,#F87A14);color:#fff}
@@ -141,7 +153,7 @@
 .lec-btn-success{background:#16a34a;color:#fff}
 .lec-btn-success:hover{background:#15803d;transform:translateY(-1px)}
 
-/* ── File upload tiles ── */
+/*  File upload tiles  */
 .lec-upload-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:16px}
 .lec-upload-tile{border:2px dashed #d0d8e4;border-radius:8px;padding:18px 14px;text-align:center;background:#fafbfc;cursor:pointer;transition:border-color .2s,background .2s}
 .lec-upload-tile:hover{border-color:var(--lec-brand,#F87A14);background:color-mix(in srgb,var(--lec-brand,#F87A14) 5%,white)}
@@ -150,13 +162,13 @@
 .lec-upload-tile .lec-upload-hint{font-size:10px;color:#8090a0}
 .lec-upload-tile input[type=file]{display:none}
 
-/* ── Document checklist row ── */
+/*  Document checklist row  */
 .lec-doc-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #d0d8e4;border-radius:6px;background:#fafbfc;margin-bottom:8px}
 .lec-doc-row i{font-size:16px;color:var(--lec-brand,#F87A14)}
 .lec-doc-row-label{flex:1;font-size:13px;font-weight:600;color:#1e2a3a}
 .lec-doc-row input[type=file]{font-size:12px}
 
-/* ── Basket summary in Review step ── */
+/*  Basket summary in Review step  */
 .lec-review-basket{background:#fafbff;border:1px solid #e0e4f0;border-radius:8px;padding:16px;margin-bottom:20px}
 .lec-review-basket h3{margin:0 0 12px;font-size:15px;font-weight:800;color:#1e2a3a}
 .lec-review-item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e8eaf4}
@@ -165,7 +177,7 @@
 .lec-review-item-meta{font-size:11px;color:#8090a0;margin-top:2px}
 .lec-review-item-price{font-size:14px;font-weight:800;color:var(--lec-brand,#F87A14);white-space:nowrap}
 
-/* ── Registration summary blocks ── */
+/*  Registration summary blocks  */
 .lec-review-block{background:#fff;border:1px solid #e0e4f0;border-radius:8px;padding:16px;margin:14px 0 0}
 .lec-review-block-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .lec-review-block-head h3{margin:0;font-size:15px;font-weight:800;color:#1e2a3a;display:flex;align-items:center;gap:8px}
@@ -180,21 +192,21 @@
 .lec-review-total strong{font-size:19px;color:var(--lec-brand,#F87A14);white-space:nowrap}
 @media(max-width:600px){.lec-review-block-head{flex-direction:column;align-items:flex-start;gap:8px}}
 
-/* ── Terms block ── */
+/*  Terms block  */
 .lec-terms-block{padding:16px;border:1px solid #d0d8e4;border-radius:8px;background:#fafbfc;margin-bottom:20px}
 
-/* ── Signature canvas ── */
+/*  Signature canvas  */
 .lec-sig-wrap{border:2px solid #d0d8e4;border-radius:8px;overflow:hidden;background:#fafbfc}
 .lec-sig-wrap canvas{display:block;width:100%;height:160px;cursor:crosshair}
 .lec-sig-wrap.disabled canvas{cursor:not-allowed;opacity:.5}
 .lec-sig-hint{font-size:11px;color:#8090a0;margin-top:6px;text-align:center}
 
-/* ── Info/note blocks ── */
+/*  Info/note blocks  */
 .lec-note{padding:11px 14px;border-radius:6px;border-left:3px solid;font-size:12px;line-height:1.6;margin-bottom:14px}
 .lec-note-info{background:#eff6ff;border-color:#3b82f6;color:#1e40af}
 .lec-note-warn{background:#fffbeb;border-color:#f59e0b;color:#92400e}
 
-/* ── Responsive ── */
+/*  Responsive  */
 @media(max-width:760px){
   .lec-form-row.cols-3,.lec-form-row.cols-2{grid-template-columns:1fr}
   .lec-booking-grid{grid-template-columns:1fr}
@@ -214,9 +226,9 @@
 </style>
 </head>
 
-{{-- ═══════════════════════════════════════════════
+{{--═══════════
      PAGE WRAPPER + FLASH MESSAGES
-═══════════════════════════════════════════════ --}}
+═══════════════ --}}
 <div class="lec-page" id="lecPageRoot">
 
     @if(session('success'))
@@ -234,7 +246,7 @@
     </script>
     @endif
 
-    {{-- ── Brand header ── --}}
+    {{--  Brand header  --}}
     <div class="lec-header mainHeadning" style="--lec-brand:#F87A14;">
         <div class="lec-header-logo"><i class="fas fa-graduation-cap"></i></div>
         <div>
@@ -243,7 +255,7 @@
         </div>
     </div>
 
-    {{-- ── Step progress bar ── --}}
+    {{--  Step progress bar  --}}
     <div class="lec-stepper">
         <div class="lec-step active" id="stepBar1">
             <div class="lec-step-num">1</div>
@@ -259,7 +271,7 @@
         </div>
     </div>
 
-    {{-- ── Saved draft resume banner (Save and resume registration facility) ── --}}
+    {{--  Saved draft resume banner (Save and resume registration facility)  --}}
     <div id="lecDraftBanner" style="display:none;margin:16px 0 0;padding:14px 18px;background:#e8f7ee;border:1px solid #b7e4c7;border-radius:10px;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:#1e4d2b;">
         <i class="fas fa-clock-rotate-left" style="font-size:18px;color:#16a34a;"></i>
         <div style="flex:1;min-width:200px;">
@@ -274,16 +286,16 @@
         </button>
     </div>
 
-    {{-- ════════════════════════════════════
+    {{--
          FORM (single form, all 3 steps)
-    ════════════════════════════════════ --}}
+    --}}
     <form method="POST" action="{{ url('submit-student') }}" enctype="multipart/form-data" id="examForm">
         @csrf
         <input type="hidden" name="current_domain" id="current_domain">
 
-        {{-- ─────────────────────────────────────────────
-             STEP 1 — Select Services
-        ───────────────────────────────────────────── --}}
+        {{-- 
+             STEP 1  Select Services
+         --}}
         <div class="lec-panel active" id="step1">
 
             {{-- Session --}}
@@ -350,7 +362,7 @@
                                 </div>
                                 <div>
                                     <label class="lec-field-label" for="lecSubjectCode">Subject Code</label>
-                                    <input type="text" id="lecSubjectCode" class="lec-field" readonly placeholder="—" style="background:#f6f6f8;color:#5a5a6e;cursor:default;">
+                                    <input type="text" id="lecSubjectCode" class="lec-field" readonly placeholder="" style="background:#f6f6f8;color:#5a5a6e;cursor:default;">
                                 </div>
                                 <div>
                                     <label class="lec-field-label" for="lecOptionCode">Option Code</label>
@@ -371,25 +383,45 @@
                                         <div class="lec-current-title" id="lecSelectedTitle">Select a subject to view details</div>
                                         <div class="lec-current-meta" id="lecSelectedMeta">Qualification, board and subject code will appear here</div>
                                     </div>
-                                    <div class="lec-current-price" id="lecSelectedPrice">—</div>
+                                    <div class="lec-current-price" id="lecSelectedPrice"></div>
+                                </div>
+                                <div class="lec-entry-panel" id="lecEntryPanel" style="display:none;">
+                                    <p class="lec-entry-title">ENTRY TYPE</p>
+                                    <div class="lec-entry-cards">
+                                        <label class="lec-entry-card" data-entry-card="written">
+                                            <input type="radio" name="lecEntryType" value="written" checked>
+                                            <span class="lec-entry-copy"><span class="lec-entry-head"><span>Written examination</span><span class="lec-entry-price" id="lecWrittenPrice"></span></span><span class="lec-entry-desc">Written papers with applicable NEA options.</span></span>
+                                        </label>
+                                        <label class="lec-entry-card" data-entry-card="written_practical" style="display:none;">
+                                            <input type="radio" name="lecEntryType" value="written_practical">
+                                            <span class="lec-entry-copy"><span class="lec-entry-head"><span>Written examination + Practical Endorsement</span><span class="lec-entry-price" id="lecWrittenPracticalPrice"></span></span><span class="lec-entry-desc">Complete examination and practical endorsement.</span></span>
+                                        </label>
+                                        <label class="lec-entry-card" data-entry-card="practical_only" style="display:none;">
+                                            <input type="radio" name="lecEntryType" value="practical_only">
+                                            <span class="lec-entry-copy"><span class="lec-entry-head"><span>Practical Endorsement only</span><span class="lec-entry-price" id="lecPracticalOnlyPrice"></span></span><span class="lec-entry-desc">Practical sessions only  no written examination.</span></span>
+                                        </label>
+                                    </div>
                                 </div>
                                 <div class="lec-option-grid">
-                                    <div class="lec-option-block" id="lecTierBlock">
+                                    <div class="lec-option-block" id="lecTierBlock" style="display:none;">
                                         <p class="lec-option-title"><i class="fas fa-layer-group"></i> Tier</p>
                                         <label class="lec-choice"><input type="radio" name="lecTier" value="Higher Tier"> Higher tier</label>
                                         <label class="lec-choice"><input type="radio" name="lecTier" value="Foundation Tier"> Foundation tier</label>
                                     </div>
-                                    <div class="lec-option-block" id="lecNeaBlock">
+                                    <div class="lec-option-block" id="lecNeaBlock" style="display:none;">
                                         <p class="lec-option-title" id="lecNeaTitle"><i class="fas fa-file-alt"></i> NEA (Non-Exam Assessment)</p>
-                                        <label class="lec-choice" id="lecNeaNA"><input type="radio" name="lecNea" value="N/A" checked> Not applicable</label>
-                                        <label class="lec-choice" id="lecNeaCarryForward"><input type="radio" name="lecNea" value="Carry Forward"> Carry forward existing NEA</label>
+                                        <label class="lec-choice" id="lecNeaNA"><input type="radio" name="lecNea" value="N/A" checked> No new practical endorsement requested</label>
+                                        <label class="lec-choice" id="lecNeaCarryForward"><input type="radio" name="lecNea" value="Carry Forward"> Carry forward existing endorsement</label>
                                         <label class="lec-choice" id="lecNeaFrobel" style="display:none;"><input type="radio" name="lecNea" value="Frobel's NEA"> <span>Frobel's NEA support</span></label>
                                         <label class="lec-choice" id="lecNeaBuyPractical" style="display:none;"><input type="radio" name="lecNea" value="Buy Practical"> <span>Buy Practical Endorsement</span></label>
                                     </div>
                                 </div>
-                                <div class="lec-info" id="lecOptionInfo"><i class="fas fa-info-circle"></i> Carry forward is only available where a candidate has an eligible, previously approved NEA. Frobel's NEA support and any additional fee are subject to centre confirmation.</div>
+                                <div class="lec-mock-panel" id="lecMockPanel" style="display:none;">
+                                    <label><input type="checkbox" id="lecMockExam" name="lecMockExam" value="1"><span><strong>Add mock exam</strong></span><span class="lec-mock-fee" id="lecMockFee"></span></label>
+                                </div>
+                                <div class="lec-info" id="lecOptionInfo">Select an entry type to see the applicable options.</div>
                                 <div class="lec-add-row">
-                                    <strong id="lecAddPrice">—</strong>
+                                    <strong id="lecAddPrice"></strong>
                                     <button type="button" class="lec-add-btn" id="lecAddToBasket"><i class="fas fa-shopping-cart" style="margin-right:7px;"></i>Add to basket</button>
                                 </div>
                             </div>
@@ -401,6 +433,12 @@
                             <span class="lec-basket-count" id="lecBasketCount">0 subjects</span>
                         </div>
                         <div class="lec-basket-body">
+                            {{-- Live selection preview (shown before Add to basket) --}}
+                            <div id="lecSelectionPreview" style="display:none;
+                                margin-bottom:8px;padding:10px;
+                                background:#fff8f0;border:1px solid #fce0c0;border-radius:7px;
+                                font-size:12px;color:#374766;">
+                            </div>
                             <div id="lecBasketItems">
                                 <div class="lec-basket-empty"><i class="fas fa-shopping-basket"></i>Your basket is empty.<br>Choose an exam and select Add to basket.</div>
                             </div>
@@ -417,7 +455,7 @@
                 <input type="hidden" id="predictedGradesFlatInput" name="predicted_grades_flat" value="0">
             </section>
 
-            {{-- ── Predicted Grades & UCAS Reference — once-per-candidate flat fee ── --}}
+            {{--  Predicted Grades & UCAS Reference  once-per-candidate flat fee  --}}
             <div id="predictedGradesFlatCard" style="
                 background: linear-gradient(135deg, #e8f4fd 0%, #ddeeff 100%);
                 border: 2px solid #1976D2;
@@ -446,7 +484,7 @@
                     </div>
                     <p style="margin:0 0 12px;font-size:13px;color:#374766;line-height:1.5;">
                         We provide a predicted grade letter and UCAS reference for all your registered subjects.
-                        This is a <strong>single flat fee per candidate</strong> — not charged per subject.
+                        This is a <strong>single flat fee per candidate</strong>  not charged per subject.
                     </p>
                     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
                         <div style="display:flex;gap:8px;">
@@ -492,9 +530,9 @@
             </div>
         </div>{{-- /step1 --}}
 
-        {{-- ─────────────────────────────────────────────
-             STEP 2 — Candidate Details
-        ───────────────────────────────────────────── --}}
+        {{-- 
+             STEP 2  Candidate Details
+         --}}
         <div class="lec-panel" id="step2" style="display:none;">
             <div id="candidate-details" style="scroll-margin-top:20px;"></div>
 
@@ -594,7 +632,7 @@
             {{-- ULN --}}
             <div class="lec-form-row cols-1">
                 <div class="lec-field-group">
-                    <label class="lec-label"><i class="fas fa-hashtag sessionFAS"></i> ULN — Unique Learner Number (if known)</label>
+                    <label class="lec-label"><i class="fas fa-hashtag sessionFAS"></i> ULN  Unique Learner Number (if known)</label>
                     <input type="text" class="lec-input" name="uln" placeholder="10-digit Unique Learner Number">
                 </div>
             </div>
@@ -684,12 +722,12 @@
             </div>
         </div>{{-- /step2 --}}
 
-        {{-- ─────────────────────────────────────────────
-             STEP 3 — Review & Documents
-        ───────────────────────────────────────────── --}}
+        {{-- 
+             STEP 3  Review & Documents
+         --}}
         <div class="lec-panel" id="step3" style="display:none;">
 
-            {{-- ═══ Registration Summary (complete, before payment) ═══ --}}
+            {{-- ═══ Registration Summary (complete, before payment) ═══ --}}
             <div class="lec-section-title" style="margin-bottom:0;">
                 <i class="fas fa-clipboard-check sessionFAS"></i>
                 <div>
@@ -728,7 +766,7 @@
                 <i class="fas fa-paperclip sessionFAS"></i>
                 <div>
                     <h2>Document Checklist</h2>
-                    <p>Attach the required documents. Accepted formats: <strong>PDF, JPG, PNG</strong> — max <strong>5 MB</strong> per photo, <strong>10 MB</strong> per document.</p>
+                    <p>Attach the required documents. Accepted formats: <strong>PDF, JPG, PNG</strong>  max <strong>5 MB</strong> per photo, <strong>10 MB</strong> per document.</p>
                 </div>
             </div>
 
@@ -750,20 +788,20 @@
             {{-- Hidden by default; shown only when candidate selected "Yes" for access arrangements (Step 2). --}}
             <div class="lec-doc-row" id="supportingDocumentsRow" style="margin-bottom:10px;display:none;">
                 <i class="fas fa-file-medical sessionFAS"></i>
-                <span class="lec-doc-row-label">Supporting Documents <span style="color:#e74c3c;font-weight:700;">*</span> <span style="font-weight:400;color:#8090a0;font-size:11px;">(required — Access Arrangements selected) · PDF, JPG or PNG · max 10 MB each · multiple files allowed</span></span>
+                <span class="lec-doc-row-label">Supporting Documents <span style="color:#e74c3c;font-weight:700;">*</span> <span style="font-weight:400;color:#8090a0;font-size:11px;">(required  Access Arrangements selected) · PDF, JPG or PNG · max 10 MB each · multiple files allowed</span></span>
                 <input type="file" class="lec-input" style="max-width:280px;" id="supportingDocuments" name="supportingDocuments[]" multiple accept=".pdf,.jpg,.jpeg,.png">
             </div>
 
             {{-- Result Sheets for Practical Carry-Forward (shown only when a carry-forward subject is in the basket) --}}
             <div class="lec-doc-row" style="margin-bottom:10px;display:none;" id="resultSheetSection">
                 <i class="fas fa-file-export sessionFAS"></i>
-                <span class="lec-doc-row-label">Previous Result Sheet(s) <span style="font-weight:400;color:#8090a0;font-size:11px;">(optional — Practical Endorsement Carry Forward)</span></span>
+                <span class="lec-doc-row-label">Previous Result Sheet(s) <span style="font-weight:400;color:#8090a0;font-size:11px;">(optional  Practical Endorsement Carry Forward)</span></span>
                 <input type="file" class="lec-input" style="max-width:280px;" id="resultSheets" name="result_sheets[]" multiple accept=".pdf,.jpg,.jpeg,.png">
             </div>
             <div id="resultSheetEmailRow" style="display:none;margin:0 0 14px;">
                 <label class="lec-checkbox-row" style="display:flex;align-items:flex-start;gap:9px;">
                     <input type="checkbox" id="resultSheetEmailConfirm" name="result_sheet_email_confirm" value="1" style="margin-top:3px;accent-color:#F87A14;width:15px;height:15px;cursor:pointer;">
-                    <span style="font-size:12px;color:#55556a;">I cannot upload my result sheet now — <strong>I will email it to the Exams Team.</strong> My registration will stay pending until the sheet is received.</span>
+                    <span style="font-size:12px;color:#55556a;">I cannot upload my result sheet now  <strong>I will email it to the Exams Team.</strong> My registration will stay pending until the sheet is received.</span>
                 </label>
             </div>
 
@@ -778,7 +816,7 @@
                 <div id="additionalDocsContainer"></div>
             </div>
 
-            {{-- ═══ Payment Method ═══ --}}
+            {{-- ═══ Payment Method ═══ --}}
             <div class="lec-section-title" style="margin-top:8px;">
                 <i class="fas fa-credit-card sessionFAS"></i>
                 <div>
@@ -805,7 +843,7 @@
                         onchange="togglePaymentMethod()">
                     <div>
                         <div style="font-weight:800;font-size:14px;color:#1e2a3a;"><i class="fas fa-university" style="color:#16a34a;margin-right:6px;"></i>Pay offline</div>
-                        <div style="font-size:11px;color:#8090a0;margin-top:3px;">Cash / bank transfer — invoice emailed to you</div>
+                        <div style="font-size:11px;color:#8090a0;margin-top:3px;">Cash / bank transfer  invoice emailed to you</div>
                     </div>
                 </label>
             </div>
@@ -827,7 +865,7 @@
                 {{-- Optional payment slip upload --}}
                 <div style="margin-top:12px;">
                     <label style="font-size:12px;font-weight:700;color:#14532d;display:block;margin-bottom:6px;">
-                        <i class="fas fa-upload" style="margin-right:5px;"></i>Upload payment slip <span style="font-weight:400;color:#5a7a66;">(optional — you can also email it later)</span>
+                        <i class="fas fa-upload" style="margin-right:5px;"></i>Upload payment slip <span style="font-weight:400;color:#5a7a66;">(optional  you can also email it later)</span>
                     </label>
                     <input type="file" class="lec-input" id="paymentSlip" name="payment_slip"
                         accept=".pdf,.jpg,.jpeg,.png"
@@ -986,17 +1024,13 @@
         </div>{{-- /step3 --}}
 
     </form>
-</div>{{-- /lec-page --}}
+</div>
 
-{{-- ════════════════════════════════════════════════════
-     INCLUDED PARTIALS (preserve existing JS logic)
-════════════════════════════════════════════════════ --}}
+
 @include('student.historySpecialExam.publicPageForHistoryPaperJs')
 @include('student.historySpecialExam.AgeValidation')
 
-{{-- ════════════════════════════════════════════════════
-     SIGNATURE CANVAS LOGIC
-════════════════════════════════════════════════════ --}}
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const canvas        = document.getElementById('signatureCanvas');
@@ -1032,7 +1066,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const signatureMsg = document.getElementById('signatureDisabledMsg');
 
-    // ── Helper: should the submit button be visible right now? ──────────────
+    //  Helper: should the submit button be visible right now? 
     // Online: needs terms + signature. Offline: needs terms only (no signature).
     function refreshSubmitButtonVisibility() {
         const isOffline = document.getElementById('payOffline')?.checked;
@@ -1135,9 +1169,9 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-{{-- ════════════════════════════════════════════════════
+{{--
      STEPPER NAVIGATION + BASKET REVIEW
-════════════════════════════════════════════════════ --}}
+════ --}}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     function setStep(n) {
@@ -1152,7 +1186,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (i === n) bar.classList.add('active');
         });
         // Re-init the signature canvas now that step 3 is visible.
-        // Must use requestAnimationFrame — the panel was display:none so offsetWidth/offsetHeight
+        // Must use requestAnimationFrame  the panel was display:none so offsetWidth/offsetHeight
         // are 0 until the browser reflows after the display change. Without rAF, canvas stays 0×0
         // and all drawing is silently discarded.
         if (n === 3 && typeof window.resizeSignatureCanvas === 'function') {
@@ -1163,7 +1197,7 @@ document.addEventListener('DOMContentLoaded', function() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Step 1 → 2
+    // Step 1 â†’ 2
     document.getElementById('nextToStep2').addEventListener('click', function() {
         if (!basket || basket.length === 0) {
             Swal.fire({ icon:'warning', title:'Basket is empty', text:'Please add at least one exam subject before continuing.', confirmButtonColor:'#F87A14' });
@@ -1172,10 +1206,10 @@ document.addEventListener('DOMContentLoaded', function() {
         setStep(2);
     });
 
-    // Step 2 → 1
+    // Step 2 â†’ 1
     document.getElementById('backToStep1').addEventListener('click', function() { setStep(1); });
 
-    // Step 2 → 3
+    // Step 2 â†’ 3
     document.getElementById('nextToStep3').addEventListener('click', function() {
         // Basic step-2 validation
         var firstName = document.getElementById('firstName').value.trim();
@@ -1210,7 +1244,7 @@ document.addEventListener('DOMContentLoaded', function() {
         setStep(3);
     });
 
-    // Step 3 → 2
+    // Step 3 â†’ 2
     document.getElementById('backToStep2').addEventListener('click', function() { setStep(2); });
 
     // Expose step navigation so the review Edit buttons can use it
@@ -1225,7 +1259,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Build the candidate details summary on the review panel
     function reviewField(label, value) {
         return '<div class="lec-review-field"><div class="lec-review-field-label">'+label+'</div><div class="lec-review-field-value">'+
-            (value !== '' && value !== null && value !== undefined ? value : '<span style="color:#b0bac8;">—</span>')+'</div></div>';
+            (value !== '' && value !== null && value !== undefined ? value : '<span style="color:#b0bac8;"></span>')+'</div></div>';
     }
     function val(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
 
@@ -1241,9 +1275,9 @@ document.addEventListener('DOMContentLoaded', function() {
         var gender = val('gender'); gender = gender === 'male' ? 'Male' : (gender === 'female' ? 'Female' : gender);
         var prevExamsMap = { yes:'Yes', no:'No', unsure:'Not sure' };
         var aaText = !aaSelect || !aaSelect.value || aaSelect.value === 'no' ? 'None'
-            : (aaSelect.value === 'not_sure' ? 'Not sure' : (aaTypes.length ? aaTypes.join(', ') : 'Yes — no type selected'));
+            : (aaSelect.value === 'not_sure' ? 'Not sure' : (aaTypes.length ? aaTypes.join(', ') : 'Yes  no type selected'));
         var medSelect = document.getElementById('medicalSelect');
-        var medText = medSelect && medSelect.value === 'yes' ? 'Yes — ' + (val('medicalCondition') || 'details provided') : 'No';
+        var medText = medSelect && medSelect.value === 'yes' ? 'Yes  ' + (val('medicalCondition') || 'details provided') : 'No';
 
         var html = '';
         html += reviewField('Full name', (val('firstName') + ' ' + val('surname')).trim());
@@ -1262,8 +1296,40 @@ document.addEventListener('DOMContentLoaded', function() {
         html += reviewField('Medical / safeguarding', medText);
         // Predicted Grades & UCAS Reference flat fee (Step 1 card)
         var predYes = document.getElementById('predFlatYes');
-        if (predYes && predYes.checked) html += reviewField('Predicted Grades &amp; UCAS Reference', 'Yes — £150.00 flat fee (once per candidate)');
+        if (predYes && predYes.checked) html += reviewField('Predicted Grades &amp; UCAS Reference', 'Yes  £150.00 flat fee (once per candidate)');
         container.innerHTML = html;
+    };
+
+    // Make Mock Exam fee lookup available to the review summary before it renders.
+    // This script appears before the subject/basket script, so the review must not
+    // depend on a helper that is assigned later during page execution.
+    const lecReviewMockExamFees = @json($mockExamFeeMap);
+    window.lecMockExamFeeFor = function (qualification) {
+        if (!qualification) return null;
+        const q = String(qualification).toLowerCase().trim();
+        const feeMap = lecReviewMockExamFees || window._lecMockExamFees || {};
+
+        // Step 1: Exact case-insensitive match — picks up custom groups (e.g. "IGCSE (9-1)")
+        const exactKey = Object.keys(feeMap).find(k => k.toLowerCase().trim() === q);
+        if (exactKey !== undefined) {
+            const fee = Number(feeMap[exactKey]);
+            return Number.isFinite(fee) ? fee : null;
+        }
+
+        // Step 2: Semantic fallback for standard variants
+        const normalize = v => String(v).toLowerCase().replace(/[^a-z0-9]/g, '');
+        let group = null;
+        // Exact variants only — variants with brackets (e.g. IGCSE (9-1), GCSE (9-1)) need their own row
+        if (q === 'igcse' || q === 'international gcse') group = 'IGCSE';
+        else if (q === 'gcse')                           group = 'GCSE';
+        else if (q === 'as' || q.startsWith('as level') || q.startsWith('as-level')) group = 'AS';
+        else if (q.startsWith('a level') || q.startsWith('a-level'))  group = 'A-Level';
+
+        if (!group) return null;
+        const key = Object.keys(feeMap).find(k => normalize(k) === normalize(group));
+        if (key === undefined) return null;
+        const fee = Number(feeMap[key]);
+        return Number.isFinite(fee) ? fee : null;
     };
 
     // Build the read-only basket summary on the review panel
@@ -1279,17 +1345,17 @@ document.addEventListener('DOMContentLoaded', function() {
         var hasTBC = false;
         var chargedNeaKeys = {};
 
-        // ── Helper: format pence to £ string ──────────────────────────────────
+        //  Helper: format pence to £ string 
         function fmt(n) {
             return '£' + Number(n).toLocaleString('en-GB', {minimumFractionDigits:2, maximumFractionDigits:2});
         }
 
-        // ── Helper: build one line row ─────────────────────────────────────────
+        //  Helper: build one line row 
         function lineRow(label, sublabel, priceStr, isTBC, isAddon) {
             var labelColor  = isAddon ? '#374766'       : '#1e2a3a';
             var labelWeight = isAddon ? '600'           : '700';
             var priceColor  = isTBC   ? '#e67e22'       : (isAddon ? '#1976D2' : 'var(--lec-brand,#F87A14)');
-            var iconHtml    = isAddon ? '<span style="color:#1976D2;margin-right:5px;font-size:11px;">↳</span>' : '';
+            var iconHtml    = isAddon ? '<span style="color:#1976D2;margin-right:5px;font-size:11px;">â†³</span>' : '';
             return '<div class="lec-review-item" style="' + (isAddon ? 'padding:5px 0 5px 16px;border-bottom:1px dashed #dde3f0;' : '') + '">' +
                 '<div style="flex:1;min-width:0;">' +
                     '<div style="font-size:' + (isAddon?'12px':'13px') + ';font-weight:' + labelWeight + ';color:' + labelColor + ';">' + iconHtml + label + '</div>' +
@@ -1300,19 +1366,24 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         basket.forEach(function(item) {
-            // ── Base subject fee ───────────────────────────────────────────────
-            var baseAmt = item.amount;
+            //  Base subject fee 
+            var baseAmt = item.entryType === 'practical_only'
+                ? Number(item.practical_endorsement_fee || 0)
+                : (item.entryType === 'written_practical'
+                    ? Number(item.amount || 0) + Number(item.practical_endorsement_fee || 0)
+                    : item.amount);
             var basePriceStr = baseAmt === null ? 'Price TBC' : fmt(baseAmt);
             if (baseAmt === null) hasTBC = true; else grandTotal += Number(baseAmt);
 
             var subLabel = (item.board||'') + ' &middot; ' + (item.code||'');
             if (item.optionCode)    subLabel += ' &middot; Option: ' + item.optionCode;
             if (item.historyPaper2) subLabel += ' &middot; Paper 2: ' + item.historyPaper2.split(':')[0];
-            subLabel += ' &middot; Tier: ' + (item.tier||'N/A') + ' &middot; NEA: ' + (item.nea||'N/A');
+            var entryLabel = item.entryType === 'written_practical' ? 'Written + Practical' : (item.entryType === 'practical_only' ? 'Practical only' : 'Written examination');
+            subLabel += ' &middot; Entry: ' + entryLabel + ' &middot; Tier: ' + (item.tier||'N/A') + ' &middot; NEA: ' + (item.nea||'N/A');
 
             html += lineRow((item.qualification||'') + ' &mdash; ' + (item.subject||''), subLabel, basePriceStr, baseAmt===null, false);
 
-            // ── NEA (Frobel's) fee — charged once per unique subject ───────────
+            //  NEA (Frobel's) fee  charged once per unique subject 
             if (item.nea === "Frobel's NEA" && item.nea_fee !== null && Number(item.nea_fee) > 0) {
                 var neaKey = [item.board, item.qualification, item.code, item.subject].join('|');
                 if (!chargedNeaKeys[neaKey]) {
@@ -1322,8 +1393,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
-            // ── Practical Endorsement fee — charged once per unique subject ────
-            if (item.nea === 'Buy Practical' && item.practical_endorsement_fee !== null && Number(item.practical_endorsement_fee) > 0) {
+            //  Practical Endorsement fee  separate only for Written entry 
+            if (item.entryType === 'written' && item.nea === 'Buy Practical' && item.practical_endorsement_fee !== null && Number(item.practical_endorsement_fee) > 0) {
                 var pracKey = [item.board, item.qualification, item.code, item.subject].join('|');
                 if (!chargedNeaKeys[pracKey]) {
                     chargedNeaKeys[pracKey] = true;
@@ -1332,7 +1403,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
-            // ── Mock exam fee ──────────────────────────────────────────────────
+            //  Mock exam fee 
             if (item.mockExam) {
                 var mf = typeof window.lecMockExamFeeFor === 'function' ? window.lecMockExamFeeFor(item.qualification) : null;
                 if (mf !== null) { grandTotal += mf; html += lineRow('Mock Exam', null, fmt(mf), false, true); }
@@ -1340,23 +1411,23 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        // ── Predicted Grades flat fee (once per candidate) ─────────────────────
+        //  Predicted Grades flat fee (once per candidate) 
         var predYes = document.getElementById('predFlatYes');
         if (predYes && predYes.checked) {
             grandTotal += 150.00;
             html += '<div class="lec-review-item" style="padding:7px 0;border-bottom:1px dashed #dde3f0;">' +
                 '<div style="flex:1;min-width:0;">' +
                     '<div style="font-size:12px;font-weight:600;color:#374766;">' +
-                        '<span style="color:#1976D2;margin-right:5px;font-size:11px;">↳</span>' +
+                        '<span style="color:#1976D2;margin-right:5px;font-size:11px;">â†³</span>' +
                         'Predicted Grades &amp; UCAS Reference' +
                     '</div>' +
-                    '<div style="font-size:11px;color:#8090a0;margin-top:2px;">Once per candidate — flat fee</div>' +
+                    '<div style="font-size:11px;color:#8090a0;margin-top:2px;">Once per candidate  flat fee</div>' +
                 '</div>' +
                 '<div style="font-size:12px;font-weight:800;color:#1976D2;white-space:nowrap;padding-left:10px;">' + fmt(150.00) + '</div>' +
             '</div>';
         }
 
-        // ── Subtotal divider + grand total row ────────────────────────────────
+        //  Subtotal divider + grand total row 
         html += '<div style="display:flex;align-items:center;justify-content:space-between;' +
             'margin-top:14px;padding:11px 14px;border-radius:8px;' +
             'background:color-mix(in srgb,var(--lec-brand,#F87A14) 8%,white);font-weight:700;color:#1e2a3a;">' +
@@ -1377,22 +1448,23 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-{{-- ════════════════════════════════════════════════════
+{{--
      MAIN BASKET + FORM LOGIC (unchanged from original)
-════════════════════════════════════════════════════ --}}
+════ --}}
 <script>
 $(document).ready(function() {
     // Prevent enter key submission
     $('#examForm input').on('keypress', function(e) {
         if (e.which === 13) { e.preventDefault(); }
     });
-    // Prevent default form submission — only submitNow click triggers it
+    // Prevent default form submission  only submitNow click triggers it
     $('#examForm').on('submit', function(e) { e.preventDefault(); });
 
     // Qualification, board and subject data supplied by the controller.
     const subjectsBySession = @json($subjectsBySession);
     const optionCodesMap    = @json($optionCodesMap);
     const lecMockExamFees   = @json($mockExamFeeMap);
+    window._lecMockExamFees = lecMockExamFees;
     const lecPredictedFees  = @json($predictedGradesFeeMap);
 
     let sessionData = {};
@@ -1463,9 +1535,12 @@ $(document).ready(function() {
         applySubjectConstraints(boardSelect.value, details?.code ? String(details.code) : '');
         updateSelectedSubject();
     });
-    document.querySelectorAll('input[name="lecTier"], input[name="lecNea"]').forEach(input => input.addEventListener('change', updateSelectedSubject));
+    document.querySelectorAll('input[name="lecTier"], input[name="lecNea"], input[name="lecEntryType"], #lecMockExam').forEach(input => input.addEventListener('change', function () {
+        applySubjectConstraints(boardSelect.value, subjectCodeSelect.value);
+        updateSelectedSubject();
+    }));
 
-    // ── Tier / NEA block visibility — driven entirely by DB values (has_tier, nea_type) ──
+    //  Tier / NEA block visibility  driven entirely by DB values (has_tier, nea_type) 
     // JS has zero opinion on which board/qualification/code requires tier or NEA.
     // The admin sets has_tier and nea_type per subject in /admin/subjects-fees.
     // A-Level and AS-Level are force-excluded from tier in the controller before
@@ -1480,43 +1555,70 @@ $(document).ready(function() {
         const hasTier = details?.has_tier === true;
         const neaType = details?.nea_type  || 'N/A';
         const hasNea  = neaType !== 'N/A';
-
-        // Tier block — always visible, disabled when not applicable
-        if (tierBlock) {
-            tierBlock.style.display = '';
-            if (hasTier) {
-                tierBlock.classList.remove('lec-block-disabled');
-            } else {
-                tierBlock.classList.add('lec-block-disabled');
-                document.querySelectorAll('input[name="lecTier"]').forEach(r => r.checked = false);
-            }
+        const entryPanel = document.getElementById('lecEntryPanel');
+        const practicalFee = Number(details?.practical_endorsement_fee ?? 0);
+        const hasPracticalFee = Number.isFinite(practicalFee) && practicalFee > 0;
+        const isPractical = neaType === 'Practical' && hasPracticalFee;
+        const hasBaseFee = Number.isFinite(Number(details?.amount)) && Number(details?.amount) > 0;
+        const selectedEntry = document.querySelector('input[name="lecEntryType"]:checked')?.value || 'written';
+        entryPanel.style.display = details && (hasBaseFee || isPractical) ? '' : 'none';
+        document.querySelector('[data-entry-card="written"]').style.display = hasBaseFee ? '' : 'none';
+        document.querySelector('[data-entry-card="written_practical"]').style.display = hasBaseFee && isPractical ? '' : 'none';
+        document.querySelector('[data-entry-card="practical_only"]').style.display = isPractical ? '' : 'none';
+        if (!hasBaseFee && isPractical) {
+            document.querySelector('input[name="lecEntryType"][value="practical_only"]').checked = true;
+        } else if (!isPractical && selectedEntry !== 'written') {
+            document.querySelector('input[name="lecEntryType"][value="written"]').checked = true;
         }
 
-        // NEA block — always visible, disabled when not applicable
+        // Tier block  always visible, disabled when not applicable
+        if (tierBlock) {
+            tierBlock.style.display = hasTier ? '' : 'none';
+            tierBlock.classList.remove('lec-block-disabled');
+            if (!hasTier) document.querySelectorAll('input[name="lecTier"]').forEach(r => r.checked = false);
+        }
+
+        // NEA block  always visible, disabled when not applicable
         if (neaBlock) {
-            neaBlock.style.display = '';
-            if (hasNea) {
-                neaBlock.classList.remove('lec-block-disabled');
-            } else {
-                neaBlock.classList.add('lec-block-disabled');
+            const entryNow = document.querySelector('input[name="lecEntryType"]:checked')?.value || 'written';
+            neaBlock.style.display = hasNea && entryNow !== 'practical_only' ? '' : 'none';
+            neaBlock.classList.remove('lec-block-disabled');
+            if (!hasNea) {
                 const naRadio = document.querySelector('input[name="lecNea"][value="N/A"]');
                 if (naRadio) naRadio.checked = true;
+            }
+            if (neaType === 'Practical' && ['written_practical','practical_only'].includes(entryNow)) {
+                document.querySelector('input[name="lecNea"][value="Buy Practical"]').checked = true;
             }
         }
 
         // Show/hide Frobel's NEA vs Buy Practical options based on nea_type
         const frobelRow       = document.getElementById('lecNeaFrobel');
         const buyPracticalRow = document.getElementById('lecNeaBuyPractical');
+        const carryRow        = document.getElementById('lecNeaCarryForward');
+        const naRow           = document.getElementById('lecNeaNA');
         if (frobelRow && buyPracticalRow) {
             const frobelFee = Number(details?.nea_fee ?? 0);
             const practicalFee = Number(details?.practical_endorsement_fee ?? 0);
             const hasFrobelFee = Number.isFinite(frobelFee) && frobelFee > 0;
             const hasPracticalFee = Number.isFinite(practicalFee) && practicalFee > 0;
             const showFrobel = ['Coursework', 'Speaking'].includes(neaType) && hasFrobelFee;
-            const showPractical = neaType === 'Practical' && hasPracticalFee;
+            const currentEntryType = document.querySelector('input[name="lecEntryType"]:checked')?.value || 'written';
+            const showPractical = neaType === 'Practical' && hasPracticalFee && ['written','written_practical'].includes(currentEntryType);
 
             frobelRow.style.display = showFrobel ? '' : 'none';
             buyPracticalRow.style.display = showPractical ? '' : 'none';
+            if (neaType === 'Practical') {
+                const showChoice = currentEntryType === 'written';
+                carryRow.style.display = showChoice ? '' : 'none';
+                naRow.style.display = showChoice ? '' : 'none';
+                if (currentEntryType === 'written_practical') {
+                    document.querySelector('input[name="lecNea"][value="Buy Practical"]').checked = true;
+                    document.querySelector('input[name="lecNea"][value="Buy Practical"]').disabled = true;
+                } else {
+                    document.querySelector('input[name="lecNea"][value="Buy Practical"]').disabled = false;
+                }
+            }
 
             const frobelLabel = frobelRow.querySelector('span');
             if (frobelLabel) frobelLabel.textContent = "Frobel's NEA support (+" + money(frobelFee) + ")";
@@ -1527,28 +1629,38 @@ $(document).ready(function() {
                 const naRadio = document.querySelector('input[name="lecNea"][value="N/A"]');
                 if (naRadio) naRadio.checked = true;
             }
-            if (!showPractical && buyPracticalRow.querySelector('input[type="radio"]')?.checked) {
+            if (!showPractical && currentEntryType === 'written' && buyPracticalRow.querySelector('input[type="radio"]')?.checked) {
                 const naRadio = document.querySelector('input[name="lecNea"][value="N/A"]');
                 if (naRadio) naRadio.checked = true;
             }
         }
 
+        document.getElementById('lecMockPanel').style.display = details ? '' : 'none';
+        const mockFee = details ? mockExamFeeFor(qualificationSelect.value) : null;
+        document.getElementById('lecMockPanel').style.display = (details && mockFee !== null) ? '' : 'none';
+        document.getElementById('lecMockFee').textContent = mockFee !== null ? '+ ' + money(mockFee) : '';
         // Update NEA block title to reflect type
         const neaTitle = document.getElementById('lecNeaTitle');
         if (neaTitle) {
             if (neaType === 'Speaking') {
-                neaTitle.innerHTML = '<i class="fas fa-microphone"></i> NEA — Speaking Exam';
+                neaTitle.innerHTML = '<i class="fas fa-microphone"></i> NEA  Speaking Exam';
+                document.querySelector('#lecNeaNA').lastChild.textContent = ' Not applicable';
+                document.querySelector('#lecNeaCarryForward').lastChild.textContent = ' Carry forward existing NEA';
             } else if (neaType === 'Coursework') {
-                neaTitle.innerHTML = '<i class="fas fa-file-alt"></i> NEA — Coursework';
+                neaTitle.innerHTML = '<i class="fas fa-file-alt"></i> NEA  Coursework';
+                document.querySelector('#lecNeaNA').lastChild.textContent = ' Not applicable';
+                document.querySelector('#lecNeaCarryForward').lastChild.textContent = ' Carry forward existing NEA';
             } else if (neaType === 'Practical') {
-                neaTitle.innerHTML = '<i class="fas fa-flask"></i> NEA — Practical';
+                neaTitle.innerHTML = '<i class="fas fa-flask"></i> Practical Endorsement';
+                document.querySelector('#lecNeaNA').lastChild.textContent = ' No new practical endorsement requested';
+                document.querySelector('#lecNeaCarryForward').lastChild.textContent = ' Carry forward existing endorsement';
             } else {
                 neaTitle.innerHTML = '<i class="fas fa-file-alt"></i> NEA (Non-Exam Assessment)';
             }
         }
     }
 
-    // ── Option Code dropdown logic ──
+    //  Option Code dropdown logic 
     const optionCodeSelect  = document.getElementById('lecOptionCode');
     const optionCodeWrapper = optionCodeSelect ? optionCodeSelect.closest('div') : null;
 
@@ -1573,19 +1685,19 @@ $(document).ready(function() {
     }
     if (optionCodeWrapper) optionCodeWrapper.style.display = 'none';
 
-    // ── History Paper 2 dropdown logic ──
+    //  History Paper 2 dropdown logic 
     const historyPaper2Select  = document.getElementById('lecHistoryPaper2');
     const historyPaper2Wrapper = document.getElementById('lecHistoryPaper2Wrapper');
 
     const historyPaper2Options = {
-        'A': ['2A.1: Anglo-Saxon England and the Anglo-Norman Kingdom, c1053–1106','2A.2: England and the Angevin Empire in the reign of Henry II, 1154–89'],
-        'B': ['2B.1: Luther and the German Reformation, c1515–55','2B.2: The Dutch Revolt, c1563–1609'],
-        'C': ['2C.1: France in revolution, 1774–99','2C.2: Russia in revolution, 1894–1924'],
-        'D': ['2D.1: The unification of Italy, c1830–70','2D.2: The unification of Germany, c1840–71'],
-        'E': ['2E.1: Mao\'s China, 1949–76','2E.2: The German Democratic Republic, 1949–90'],
-        'F': ['2F.1: India, c1914–48: the road to independence','2F.2: South Africa, 1948–94: from apartheid state to rainbow nation'],
-        'G': ['2G.1: The rise and fall of fascism in Italy, c1911–46','2G.2: Spain, 1930–78: republicanism, Francoism and the re-establishment of democracy'],
-        'H': ['2H.1: The USA, c1920–55: boom, bust and recovery','2H.2: The USA, 1955–92: conformity and challenge'],
+        'A': ['2A.1: Anglo-Saxon England and the Anglo-Norman Kingdom, c1053â€“1106','2A.2: England and the Angevin Empire in the reign of Henry II, 1154â€“89'],
+        'B': ['2B.1: Luther and the German Reformation, c1515â€“55','2B.2: The Dutch Revolt, c1563â€“1609'],
+        'C': ['2C.1: France in revolution, 1774â€“99','2C.2: Russia in revolution, 1894â€“1924'],
+        'D': ['2D.1: The unification of Italy, c1830â€“70','2D.2: The unification of Germany, c1840â€“71'],
+        'E': ['2E.1: Mao\'s China, 1949â€“76','2E.2: The German Democratic Republic, 1949â€“90'],
+        'F': ['2F.1: India, c1914â€“48: the road to independence','2F.2: South Africa, 1948â€“94: from apartheid state to rainbow nation'],
+        'G': ['2G.1: The rise and fall of fascism in Italy, c1911â€“46','2G.2: Spain, 1930â€“78: republicanism, Francoism and the re-establishment of democracy'],
+        'H': ['2H.1: The USA, c1920â€“55: boom, bust and recovery','2H.2: The USA, 1955â€“92: conformity and challenge'],
     };
 
     function updateHistoryPaper2(optionCodeValue) {
@@ -1621,43 +1733,88 @@ $(document).ready(function() {
         return '£' + Number(value).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    const NEA_MANDATORY_CODES = []; // legacy — no longer used; NEA is now DB-driven via nea_type
+    const NEA_MANDATORY_CODES = []; // legacy  no longer used; NEA is now DB-driven via nea_type
     function isNeaMandatorySubject(code) { return false; } // kept for safety, always false now
 
     function updateSelectedSubject() {
-        const item   = getSelectedDetails();
-        const tier   = document.querySelector('input[name="lecTier"]:checked')?.value || 'N/A';
-        const nea    = document.querySelector('input[name="lecNea"]:checked')?.value  || 'N/A';
-        const title  = document.getElementById('lecSelectedTitle');
-        const meta   = document.getElementById('lecSelectedMeta');
-        const price  = document.getElementById('lecSelectedPrice');
+        const item = getSelectedDetails();
+        const tier = document.querySelector('input[name="lecTier"]:checked')?.value || 'N/A';
+        const nea = document.querySelector('input[name="lecNea"]:checked')?.value || 'N/A';
+        const title = document.getElementById('lecSelectedTitle');
+        const meta = document.getElementById('lecSelectedMeta');
+        const price = document.getElementById('lecSelectedPrice');
         const addPrice = document.getElementById('lecAddPrice');
         if (!item) {
-            title.textContent = 'Select a subject to view details';
-            meta.textContent  = 'Qualification, board and subject code will appear here';
-            price.textContent = '—'; addPrice.textContent = '—'; return;
+            title.textContent='Select a subject to view details';
+            meta.textContent='Qualification, board and subject code will appear here';
+            price.textContent=''; addPrice.textContent='';
+            document.getElementById('lecEntryPanel').style.display='none';
+            document.getElementById('lecMockPanel').style.display='none';
+            return;
         }
-        title.textContent = item.qualification + ' ' + item.subject;
-        meta.textContent  = item.board + '  |  ' + item.code + (tier !== 'N/A' ? '  |  ' + tier : '');
-        const basePrice   = item.amount !== null && item.amount !== '' ? Number(item.amount) : null;
-        const displayPrice = basePrice === null || !Number.isFinite(basePrice) ? 'Price TBC' : money(basePrice);
-        price.textContent  = displayPrice;
-        const neaFee = item.nea_fee !== null && Number(item.nea_fee) > 0 ? Number(item.nea_fee) : null;
-        const pracFeeDisplay = item.practical_endorsement_fee !== null && Number(item.practical_endorsement_fee) > 0 ? Number(item.practical_endorsement_fee) : null;
-        let addPriceText = displayPrice;
-        if (nea === "Frobel's NEA") {
-            addPriceText += neaFee !== null ? ' + ' + money(neaFee) + ' NEA fee' : ' + NEA fee TBC';
-        } else if (nea === 'Buy Practical') {
-            addPriceText += pracFeeDisplay !== null ? ' + ' + money(pracFeeDisplay) + ' Practical fee' : ' + Practical fee TBC';
+        title.textContent=item.qualification+' '+item.subject;
+        meta.textContent=item.board+' | '+item.code+(tier!=='N/A'?' | '+tier:'');
+        const base=Number(item.amount), prac=Number(item.practical_endorsement_fee??0);
+        const validBase=Number.isFinite(base)&&base>0;
+        const validPrac=item.nea_type==='Practical'&&Number.isFinite(prac)&&prac>0;
+        price.textContent=validBase?money(base):'Price TBC';
+        document.getElementById('lecWrittenPrice').textContent=validBase?money(base):'Price TBC';
+        document.getElementById('lecWrittenPracticalPrice').textContent=validPrac&&validBase?money(base+prac):'';
+        document.getElementById('lecPracticalOnlyPrice').textContent=validPrac?money(prac):'';
+        const entry=document.querySelector('input[name="lecEntryType"]:checked')?.value||'written';
+        const mock=document.getElementById('lecMockExam').checked;
+        const mockFee=mockExamFeeFor(item.qualification);
+        let total=entry==='practical_only'?prac:base;
+        if(entry==='written_practical') total=base+prac;
+        if(entry==='written' && nea==='Buy Practical') total+=prac;
+        if(entry==='written' && nea==="Frobel's NEA") total+=Number(item.nea_fee||0);
+        if(mock && mockFee!==null) total+=mockFee;
+        const hasMissingFee=(mock && mockFee===null) ||
+            (entry==='written_practical' && !validPrac) ||
+            (entry==='practical_only' && !validPrac) ||
+            (entry==='written' && nea==='Buy Practical' && !validPrac) ||
+            (entry==='written' && nea==="Frobel's NEA" && !(Number(item.nea_fee)>0));
+        addPrice.textContent=!hasMissingFee && Number.isFinite(total) && total>0?money(total):'Price TBC';
+        let info='Written examination selected.';
+        if(entry==='written_practical') info='Practical Endorsement is included in this entry type.';
+        else if(entry==='practical_only') info='Practical Endorsement only. No written examination is included.';
+        else if(item.nea_type==='Practical') info=nea==='Carry Forward'?'Carry forward existing endorsement.':nea==='Buy Practical'?'Buy Practical Endorsement will be added to the written examination fee.':'No new practical endorsement requested.';
+        else if(nea==='Carry Forward') info='Carry forward your existing NEA.';
+        else if(nea==="Frobel's NEA") info="Frobel's NEA support fee will be added.";
+        document.getElementById('lecOptionInfo').textContent=info;
+
+        // ── Live basket preview (right panel) ────────────────────────────────
+        const preview = document.getElementById('lecSelectionPreview');
+        if (!item) { preview.style.display='none'; return; }
+
+        // Product label per sir's naming rule
+        var pracLabel = '';
+        if (entry === 'practical_only' || entry === 'written_practical' || (entry === 'written' && nea === 'Buy Practical')) {
+            var qual2  = (item.qualification||'').toLowerCase();
+            var board2 = (item.board||'').toLowerCase();
+            if (qual2.includes('gcse') || qual2.includes('igcse')) {
+                pracLabel = 'Practicals';
+            } else if (board2 === 'cie' || board2.includes('cambridge')) {
+                pracLabel = 'Practicals';
+            } else {
+                pracLabel = 'Practical Endorsement';
+            }
         }
-        addPrice.textContent = addPriceText;
-        let infoText = "Carry forward is only available where a candidate has an eligible, previously approved NEA. Frobel's NEA support and any additional fee are subject to centre confirmation.";
-        if (nea === "Frobel's NEA") {
-            infoText = neaFee !== null ? "Frobel's NEA support selected. NEA fee: " + money(neaFee) : "Frobel's NEA support selected. The NEA fee has not been configured yet.";
-        } else if (nea === 'Buy Practical') {
-            infoText = pracFeeDisplay !== null ? "Practical Endorsement selected. Fee: " + money(pracFeeDisplay) : "Practical Endorsement fee has not been configured yet.";
+
+        var previewLines = [];
+        previewLines.push('<strong style="font-size:12px;color:#1e2a3a;">' + item.qualification + ' ' + item.subject + '</strong>');
+        previewLines.push('<span style="color:#8090a0;font-size:11px;">' + item.board + ' &middot; ' + item.code + '</span>');
+        if (pracLabel) {
+            previewLines.push('<span style="color:#1976D2;font-weight:700;font-size:11px;"><i class="fas fa-flask" style="margin-right:3px;"></i>' + pracLabel + '</span>');
         }
-        document.getElementById('lecOptionInfo').textContent = infoText;
+        if (mock && mockFee !== null) {
+            previewLines.push('<span style="color:#c95f00;font-weight:700;font-size:11px;"><i class="fas fa-pencil-alt" style="margin-right:3px;"></i>Mock Exam</span>');
+        }
+        var totalStr = !hasMissingFee && Number.isFinite(total) && total > 0 ? money(total) : 'Price TBC';
+        previewLines.push('<span style="font-size:13px;font-weight:800;color:var(--lec-primary);">' + totalStr + '</span>');
+
+        preview.innerHTML = previewLines.join('<br>');
+        preview.style.display = 'block';
     }
 
     function escapeBasketText(value) {
@@ -1667,14 +1824,31 @@ $(document).ready(function() {
     function mockExamFeeFor(qualification) {
         if (!qualification) return null;
         const q = qualification.toLowerCase().trim();
-        let group;
-        if (q.includes('igcse') || q.includes('international gcse')) group = 'IGCSE';
-        else if (q.includes('gcse'))  group = 'GCSE';
-        else if (q.includes('as level') || q.includes('as-level') || q === 'as') group = 'AS';
-        else if (q.includes('a level') || q.includes('a-level') || q === 'a2')   group = 'A-Level';
-        else return null;
-        const fee = lecMockExamFees[group];
-        return (fee !== undefined && fee !== null) ? Number(fee) : null;
+        const feeMap = (typeof lecMockExamFees !== 'undefined' && lecMockExamFees) ? lecMockExamFees : (window._lecMockExamFees || {});
+
+        // Step 1: Exact case-insensitive match — picks up any custom group admin added (e.g. "IGCSE (9-1)")
+        const exactKey = Object.keys(feeMap).find(k => k.toLowerCase().trim() === q);
+        if (exactKey !== undefined) {
+            const fee = Number(feeMap[exactKey]);
+            return Number.isFinite(fee) ? fee : null;
+        }
+
+        // Step 2: Semantic fallback for standard variants only
+        const normalize = v => String(v).toLowerCase().replace(/[^a-z0-9]/g, '');
+        let group = null;
+        // IGCSE exact variants only — NOT "IGCSE (9-1)" which needs its own row
+        if (q === 'igcse' || q === 'international gcse') group = 'IGCSE';
+        // GCSE exact variants only — NOT "GCSE (9-1)"
+        else if (q === 'gcse')                           group = 'GCSE';
+        else if (q === 'as' || q.startsWith('as level') || q.startsWith('as-level')) group = 'AS';
+        else if (q.startsWith('a level') || q.startsWith('a-level'))  group = 'A-Level';
+        // Anything else → no match → hidden
+
+        if (!group) return null;
+        const mappedKey = Object.keys(feeMap).find(k => normalize(k) === normalize(group));
+        if (mappedKey === undefined) return null;
+        const fee = Number(feeMap[mappedKey]);
+        return Number.isFinite(fee) ? fee : null;
     }
 
     function predictedGradesFeeFor(qualification) {
@@ -1708,13 +1882,32 @@ $(document).ready(function() {
         return null;
     }
 
+    function entryTypeLabel(type) {
+        return ({written:'Written examination',written_practical:'Written + Practical',practical_only:'Practical only'})[type] || 'Written examination';
+    }
+    function calculateItemPrice(item) {
+        const base=Number(item.amount), practical=Number(item.practical_endorsement_fee||0);
+        let total=item.entryType==='practical_only'?practical:base;
+        if(item.entryType==='written_practical') total=base+practical;
+        if(item.entryType==='written' && item.nea==='Buy Practical') total+=practical;
+        if(item.entryType==='written' && item.nea==="Frobel's NEA") total+=Number(item.nea_fee||0);
+        if(item.mockExam) {
+            const fee=mockExamFeeFor(item.qualification);
+            if(fee===null) return null;
+            total+=fee;
+        }
+        return Number.isFinite(total)&&total>0?total:null;
+    }
+
     function renderBasket() {
+        basket.forEach(item => { item.entryType = item.entryType || 'written'; });
         basketItems.innerHTML = '';
         if (!basket.length) {
             basketItems.innerHTML = '<div class="lec-basket-empty"><i class="fas fa-shopping-basket"></i>Your basket is empty.<br>Choose an exam and select Add to basket.</div>';
         }
         basket.forEach((item, index) => {
-            const priceText = item.amount === null ? 'Price TBC' : money(item.amount);
+            const calculatedPrice = calculateItemPrice(item);
+            const priceText = calculatedPrice === null ? 'Price TBC' : money(calculatedPrice);
             const neaFeeValue = item.nea_fee !== null && Number(item.nea_fee) > 0 ? Number(item.nea_fee) : null;
             const pracFeeValue = item.practical_endorsement_fee !== null && Number(item.practical_endorsement_fee) > 0 ? Number(item.practical_endorsement_fee) : null;
             const isFirstNeaSubject = basket.findIndex(candidate =>
@@ -1731,42 +1924,38 @@ $(document).ready(function() {
                 candidate.code === item.code &&
                 candidate.subject === item.subject
             ) === index;
-            let extraText = '';
-            if (item.nea === "Frobel's NEA") {
-                extraText = isFirstNeaSubject
-                    ? (neaFeeValue !== null ? ' + ' + money(neaFeeValue) + ' NEA fee (once per subject)' : ' + NEA fee TBC')
-                    : ' (NEA fee counted once)';
-            } else if (item.nea === 'Buy Practical') {
-                extraText = isFirstPracticalSubject
-                    ? (pracFeeValue !== null ? ' + ' + money(pracFeeValue) + ' Practical fee' : ' + Practical fee TBC')
-                    : ' (Practical fee counted once)';
-            } else if (item.nea === 'Carry Forward') {
-                extraText = ' (Carry Forward — no fee)';
-            }
-            const mockFee   = mockExamFeeFor(item.qualification);
-            const mockChecked  = item.mockExam === true;
-            const mockFeeLabel = mockFee !== null ? money(mockFee) : 'Price TBC';
-            const mockExamHtml = `<div class="lec-mock-addon" style="margin-top:8px;padding:7px 9px;background:#fff8f0;border:1px solid #fce0c0;border-radius:5px;font-size:11px;"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;"><input type="checkbox" data-index="${index}" class="lec-mock-checkbox" ${mockChecked?'checked':''} style="accent-color:#F87A14;width:14px;height:14px;cursor:pointer;flex-shrink:0;"><span><strong style="color:#c95f00;">Mock Exam</strong><span style="color:#888;margin-left:4px;">+ ${mockFeeLabel}</span><span style="color:#aaa;font-size:10px;margin-left:6px;">(optional — per subject)</span></span></label></div>`;
             const predictedGradesHtml = '';
-            let practicalHtml = '';
+            // ── Practical product label (sir's naming rule) ───────────────────
+            // Only shown when entry type involves practical
+            var practicalLabel = null;
+            if (item.entryType === 'practical_only' || item.entryType === 'written_practical' ||
+                (item.entryType === 'written' && item.nea === 'Buy Practical')) {
+                var qual  = (item.qualification || '').toLowerCase();
+                var board = (item.board || '').toLowerCase();
+                // GCSE any board → "Practicals"
+                // A-Level CIE/Cambridge → "Practicals"
+                // A-Level AQA/OCR/WJEC/Pearson → "Practical Endorsement"
+                if (qual.includes('gcse') || qual.includes('igcse')) {
+                    practicalLabel = 'Practicals';
+                } else if (board === 'cie' || board === 'cambridge' || board.includes('cambridge')) {
+                    practicalLabel = 'Practicals';
+                } else {
+                    practicalLabel = 'Practical Endorsement';
+                }
+            }
+            var practicalLabelHtml = practicalLabel
+                ? '<div style="margin-top:4px;font-size:11px;font-weight:700;color:#1976D2;"><i class="fas fa-flask" style="margin-right:4px;font-size:10px;"></i>'+escapeBasketText(practicalLabel)+'</div>'
+                : '';
+
             const card = document.createElement('div');
             card.className = 'lec-basket-item';
-            card.innerHTML = '<span class="lec-item-price">'+priceText+extraText+'</span>'+
+            card.innerHTML = '<span class="lec-item-price">'+priceText+'</span>'+
                 '<h4>'+escapeBasketText(item.qualification)+' '+escapeBasketText(item.subject)+'</h4>'+
-                '<div class="lec-item-meta">'+escapeBasketText(item.board)+' · '+escapeBasketText(item.code)+'</div>'+
-                '<div class="lec-item-options"><span class="lec-item-pill"><i class="fas fa-layer-group"></i> Tier: '+escapeBasketText(item.tier)+'</span>'+
-                '<span class="lec-item-pill"><i class="fas fa-file-alt"></i> NEA: '+escapeBasketText(item.nea)+'</span>'+
-                (item.historyPaper2?'<span class="lec-item-pill"><i class="fas fa-book"></i> Paper 2: '+escapeBasketText(item.historyPaper2.split(':')[0])+'</span>':'')+
-                '</div>'+mockExamHtml+predictedGradesHtml+
+                '<div class="lec-item-meta">'+escapeBasketText(item.board)+' · '+escapeBasketText(item.code)+(item.optionCode?' · Option: '+escapeBasketText(item.optionCode):'')+(item.historyPaper2?' · Paper 2: '+escapeBasketText(item.historyPaper2.split(':')[0]):'')+'</div>'+
+                practicalLabelHtml+
+                predictedGradesHtml+
                 '<button type="button" class="lec-remove-item" data-index="'+index+'" aria-label="Remove item"><i class="fas fa-trash-alt"></i></button>';
             basketItems.appendChild(card);
-        });
-
-        basketItems.querySelectorAll('.lec-mock-checkbox').forEach(checkbox => {
-            checkbox.addEventListener('change', function () {
-                basket[Number(this.dataset.index)].mockExam = this.checked;
-                rebuildBasketTotal(); rebuildBasketInputs();
-            });
         });
 
         const count = basket.length;
@@ -1788,13 +1977,14 @@ $(document).ready(function() {
 
     function rebuildBasketTotal() {
         const count = basket.length;
-        const hasUnknownBase    = basket.some(item => item.amount === null);
+        const hasUnknownBase    = basket.some(item => item.entryType !== 'practical_only' && (item.amount === null || !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0));
         const hasUnknownNea     = basket.some(item => item.nea === "Frobel's NEA" && (item.nea_fee === null || Number(item.nea_fee) <= 0));
         const hasMockTBC        = basket.some(item => item.mockExam && mockExamFeeFor(item.qualification) === null);
-        const hasPracticalTBC   = basket.some(item => item.nea === 'Buy Practical' && (item.practical_endorsement_fee === null || Number(item.practical_endorsement_fee) <= 0));
+        const hasPracticalTBC   = basket.some(item => item.entryType === 'written' && item.nea === 'Buy Practical' && (item.practical_endorsement_fee === null || Number(item.practical_endorsement_fee) <= 0));
         const chargedNeaSubjects = new Set();
         const knownTotal = basket.reduce((sum, item) => {
-            let t = item.amount === null ? 0 : item.amount;
+            let t = item.entryType === 'practical_only' ? Number(item.practical_endorsement_fee || 0) : (item.amount === null ? 0 : Number(item.amount));
+            if (item.entryType === 'written_practical') t += Number(item.practical_endorsement_fee || 0);
             if (item.nea === "Frobel's NEA" && item.nea_fee !== null && Number(item.nea_fee) > 0) {
                 const neaSubjectKey = [item.board, item.qualification, item.code, item.subject].join('|');
                 if (!chargedNeaSubjects.has(neaSubjectKey)) {
@@ -1802,7 +1992,7 @@ $(document).ready(function() {
                     t += Number(item.nea_fee);
                 }
             }
-            if (item.nea === 'Buy Practical' && item.practical_endorsement_fee !== null && Number(item.practical_endorsement_fee) > 0) {
+            if (item.entryType === 'written' && item.nea === 'Buy Practical' && item.practical_endorsement_fee !== null && Number(item.practical_endorsement_fee) > 0) {
                 const practicalSubjectKey = [item.board, item.qualification, item.code, item.subject].join('|');
                 if (!chargedNeaSubjects.has(practicalSubjectKey)) {
                     chargedNeaSubjects.add(practicalSubjectKey);
@@ -1818,7 +2008,7 @@ $(document).ready(function() {
         else if (hasPracticalTBC) totalText += ' + practical TBC';
         else if (hasUnknownNea)   totalText += ' + NEA fee TBC';
         document.getElementById('lecBasketTotal').textContent = count ? totalText : '£0.00';
-        // ── Flat once-per-candidate predicted grades fee (Step 1 card) ──────
+        //  Flat once-per-candidate predicted grades fee (Step 1 card) 
         const predFlatYes = document.getElementById('predFlatYes');
         if (predFlatYes && predFlatYes.checked && count > 0) {
             const flatFee = 150.00;
@@ -1847,7 +2037,7 @@ $(document).ready(function() {
             [['examBoard[]',item.board],['courseType[]',item.qualification],['subjectName[]',item.subject],
              ['subjectCode[]',item.code,'subject-code'],['optionCode[]',item.optionCode??''],
              ['historyPaper2[]',item.historyPaper2??''],['tire[]',item.tier],['nea[]',item.nea],
-             ['nea_type_input[]', item.nea_type ?? 'N/A']
+             ['nea_type_input[]', item.nea_type ?? 'N/A'],['entry_type[]',item.entryType]
             ].forEach(([name, value, className]) => {
                 const input = document.createElement('input');
                 input.type = 'hidden'; input.name = name; input.value = value;
@@ -1862,70 +2052,50 @@ $(document).ready(function() {
 
     document.getElementById('lecAddToBasket').addEventListener('click', function () {
         const selected = getSelectedDetails();
-        if (!selected) { Swal.fire({ icon:'warning', title:'Choose an exam', text:'Please select a qualification, exam board and subject first.', confirmButtonColor:'#1e60a7' }); return; }
+        if (!selected) { Swal.fire({icon:'warning',title:'Choose an exam',text:'Please select a qualification, exam board and subject first.'}); return; }
         const currentOptionCode = optionCodeWrapper && optionCodeWrapper.style.display !== 'none' ? (optionCodeSelect?.value || null) : null;
-        if (basket.some(item => item.board === selected.board && item.qualification === selected.qualification && item.subject === selected.subject && item.optionCode === currentOptionCode)) {
-            Swal.fire({ icon:'info', title:'Already in basket', text:'This subject has already been added.', confirmButtonColor:'#1e60a7' }); return;
+        if (optionCodeWrapper && optionCodeWrapper.style.display !== 'none' && !currentOptionCode) { optionCodeSelect.focus(); return; }
+        if (basket.some(item => item.board===selected.board && item.qualification===selected.qualification && item.subject===selected.subject && item.optionCode===currentOptionCode)) {
+            Swal.fire({icon:'info',title:'Already in basket',text:'This subject has already been added.'}); return;
         }
-        if (optionCodeWrapper && optionCodeWrapper.style.display !== 'none' && (!optionCodeSelect || !optionCodeSelect.value)) {
-            Swal.fire({ icon:'warning', title:'Option code required', text:'Please select an option code before adding this subject.', confirmButtonColor:'#1e60a7' });
-            optionCodeSelect.focus(); return;
+        const currentHistoryPaper2 = historyPaper2Wrapper && historyPaper2Wrapper.style.display !== 'none' ? (historyPaper2Select?.value || null) : null;
+        if (historyPaper2Wrapper && historyPaper2Wrapper.style.display !== 'none' && !currentHistoryPaper2) { historyPaper2Select.focus(); return; }
+        const entryType = document.querySelector('input[name="lecEntryType"]:checked')?.value || 'written';
+        const practicalFee = Number(selected.practical_endorsement_fee ?? 0);
+        const practicalAvailable = selected.nea_type === 'Practical' && Number.isFinite(practicalFee) && practicalFee > 0;
+        if (['written_practical','practical_only'].includes(entryType) && !practicalAvailable) {
+            Swal.fire({icon:'warning',title:'Entry type unavailable',text:'Practical Endorsement is not configured for this subject.'}); return;
         }
-        const currentHistoryPaper2 = (historyPaper2Wrapper && historyPaper2Wrapper.style.display !== 'none') ? (historyPaper2Select?.value || null) : null;
-        if (historyPaper2Wrapper && historyPaper2Wrapper.style.display !== 'none' && !currentHistoryPaper2) {
-            Swal.fire({ icon:'warning', title:'Paper 2 required', text:'Please select a Paper 2 option for History.', confirmButtonColor:'#1e60a7' });
-            historyPaper2Select.focus(); return;
+        if (selected.has_tier === true && !document.querySelector('input[name="lecTier"]:checked')) {
+            Swal.fire({icon:'warning',title:'Tier required',text:'Please select Foundation tier or Higher tier.'}); return;
         }
-        const currentNea = document.querySelector('input[name="lecNea"]:checked')?.value || 'N/A';
-
-        // ── Tier validation (DB-driven — applies to ALL boards) ─────────
-        // has_tier comes from offered_subjects.has_tier set by admin.
-        if (selected.has_tier === true) {
-            const tierPicked = document.querySelector('input[name="lecTier"]:checked')?.value;
-            if (!tierPicked) {
-                Swal.fire({ icon:'warning', title:'Tier required', text:'This subject is tiered. Please select Foundation tier or Higher tier before adding.', confirmButtonColor:'#1e60a7' });
-                return;
-            }
+        let nea = document.querySelector('input[name="lecNea"]:checked')?.value || 'N/A';
+        if (entryType === 'written_practical' || entryType === 'practical_only') nea = 'Buy Practical';
+        if (selected.nea_type === 'Practical' && entryType === 'written' && !['N/A','Carry Forward','Buy Practical'].includes(nea)) {
+            Swal.fire({icon:'warning',title:'Invalid endorsement option',text:'Please choose a valid Practical Endorsement option.'}); return;
         }
-
-        // ── NEA validation (DB-driven — applies to ALL boards) ───────────
-        // nea_type comes from offered_subjects.nea_type set by admin.
-        const neaTypeForSubject = selected.nea_type || 'N/A';
-        if (neaTypeForSubject !== 'N/A' && currentNea === 'N/A') {
-            let neaLabel;
-            if (neaTypeForSubject === 'Speaking')   neaLabel = 'Speaking Exam (NEA)';
-            else if (neaTypeForSubject === 'Practical') neaLabel = 'Practical Endorsement (NEA)';
-            else neaLabel = 'NEA (Coursework)';
-            Swal.fire({ icon:'warning', title:'NEA selection required',
-                html:'This subject has a <b>' + neaLabel + '</b> component.<br><br>Please select an option from the NEA block.',
-                confirmButtonColor:'#1e60a7', confirmButtonText:'OK' });
-            return;
+        if (['Coursework','Speaking'].includes(selected.nea_type) && !['N/A','Carry Forward',"Frobel's NEA"].includes(nea)) {
+            Swal.fire({icon:'warning',title:'Invalid NEA option',text:'Please select a valid NEA option.'}); return;
         }
-        // Prevent selecting Frobel's NEA for a Practical subject and vice versa
-        if (neaTypeForSubject === 'Practical' && currentNea === "Frobel's NEA") {
-            Swal.fire({ icon:'warning', title:'Invalid NEA selection', text:"Frobel's NEA support is not available for Practical subjects. Please select Carry Forward or Buy Practical Endorsement.", confirmButtonColor:'#1e60a7' });
-            return;
+        if (nea === "Frobel's NEA" && !(Number(selected.nea_fee) > 0)) {
+            Swal.fire({icon:'warning',title:'Fee unavailable',text:"Frobel's NEA fee is not configured."}); return;
         }
-        if (neaTypeForSubject !== 'Practical' && neaTypeForSubject !== 'N/A' && currentNea === 'Buy Practical') {
-            Swal.fire({ icon:'warning', title:'Invalid NEA selection', text:'Buy Practical Endorsement is only available for Practical subjects.', confirmButtonColor:'#1e60a7' });
-            return;
-        }
-        const rawAmount = selected.amount;
-        const amount = rawAmount === null || rawAmount === '' || !Number.isFinite(Number(rawAmount)) ? null : Number(rawAmount);
-        basket.push({ ...selected, amount, optionCode: currentOptionCode, historyPaper2: currentHistoryPaper2,
-            tier: document.querySelector('input[name="lecTier"]:checked')?.value || 'N/A', nea: currentNea,
-            nea_type: selected.nea_type || 'N/A',
-            mockExam: false, predictedGrades: false });
+        basket.push({...selected,amount:Number(selected.amount),optionCode:currentOptionCode,historyPaper2:currentHistoryPaper2,
+            tier:document.querySelector('input[name="lecTier"]:checked')?.value || 'N/A',nea,
+            nea_type:selected.nea_type || 'N/A',entryType,mockExam:document.getElementById('lecMockExam').checked});
         renderBasket();
         loadSessionOptions();
-        // Reset tier (no default selected) and NEA after adding
-        document.querySelectorAll('input[name="lecTier"]').forEach(r => r.checked = false);
-        const neaNaRadio = document.querySelector('input[name="lecNea"][value="N/A"]');
-        if (neaNaRadio) neaNaRadio.checked = true;
-        historyPaper2Wrapper.style.display = 'none';
-        resetSelect(historyPaper2Select, 'Select Paper 2');
+        document.querySelectorAll('input[name="lecTier"]').forEach(r=>r.checked=false);
+        document.querySelector('input[name="lecNea"][value="N/A"]').checked=true;
+        document.getElementById('lecMockExam').checked=false;
+        document.querySelector('input[name="lecEntryType"][value="written"]').checked=true;
+        historyPaper2Wrapper.style.display='none';
+        resetSelect(historyPaper2Select,'Select Paper 2');
+        // Hide preview after adding to basket
+        const previewEl = document.getElementById('lecSelectionPreview');
+        if (previewEl) previewEl.style.display = 'none';
         updateSelectedSubject();
-        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Added to basket', text:'Choose your next exam below.', showConfirmButton:false, timer:1400 });
+        Swal.fire({toast:true,position:'top-end',icon:'success',title:'Added to basket',showConfirmButton:false,timer:1200});
     });
 
     basketItems.addEventListener('click', function (event) {
@@ -1935,7 +2105,7 @@ $(document).ready(function() {
         renderBasket();
     });
 
-    // The "Continue to registration" button is commented out in the markup —
+    // The "Continue to registration" button is commented out in the markup 
     // guard against null so the rest of this script (toggles, terms modal,
     // postcode lookup, submit validation) still initialises.
     const lecContinueBtn = document.getElementById('lecContinueRegistration');
@@ -1979,7 +2149,7 @@ $(document).ready(function() {
         const val = document.getElementById('accessArrangement').value;
         const area = document.getElementById('explanationArea');
         area.style.display = val === 'yes' ? 'block' : 'none';
-        // Conditional supporting document upload (Step 3) —
+        // Conditional supporting document upload (Step 3) 
         // show/hide whenever the dropdown changes so it stays in sync.
         const docsRow = document.getElementById('supportingDocumentsRow');
         if (docsRow) {
@@ -1992,7 +2162,7 @@ $(document).ready(function() {
         }
     };
 
-    // ── Predicted Grades & UCAS Reference (Step 1 flat-fee card) ────────────
+    //  Predicted Grades & UCAS Reference (Step 1 flat-fee card) 
     const PREDICTED_FLAT_FEE = 150.00;
     function onPredictedGradesFlatChange() {
         const isYes = document.getElementById('predFlatYes')?.checked;
@@ -2018,7 +2188,7 @@ $(document).ready(function() {
     // Run once on load to set initial visual state
     onPredictedGradesFlatChange();
 
-    // ── Offline / Online payment method toggle ───────────────────────────────
+    //  Offline / Online payment method toggle 
     window.togglePaymentMethod = function() {
         const isOffline = document.getElementById('payOffline')?.checked;
         const panel     = document.getElementById('offlineBankPanel');
@@ -2069,7 +2239,7 @@ $(document).ready(function() {
         }
     };
 
-    // Postcode lookup — uses postcodes.io to validate + ideal-postcodes demo for address list
+    // Postcode lookup  uses postcodes.io to validate + ideal-postcodes demo for address list
     let addressTimer = null;
     let lookupVersion = 0;
     let addressOptions = [];
@@ -2130,14 +2300,14 @@ $(document).ready(function() {
                 });
                 if (status) status.textContent = addressOptions.length + ' address' + (addressOptions.length !== 1 ? 'es' : '') + ' found. Select yours below.';
             } else {
-                // Fallback: individual addresses not available — show area-level result
+                // Fallback: individual addresses not available  show area-level result
                 const r    = validateData.result;
                 const town = r.admin_district || r.admin_ward || r.region || '';
                 addressOptions.push({
                     line1    : '',
                     town     : town,
                     postcode : canonicalPc,
-                    label    : canonicalPc + (town ? ' — ' + town : ''),
+                    label    : canonicalPc + (town ? '  ' + town : ''),
                 });
                 if (status) status.textContent = 'Postcode validated. Select below or enter your address manually.';
             }
@@ -2197,7 +2367,7 @@ $(document).ready(function() {
     }
     $('#email').on('input', validateEmail);
 
-    // ── Main submit handler ──
+    //  Main submit handler 
     $('.submitNow').on('click', function(e) {
         e.preventDefault();
         const form               = document.getElementById('examForm');
@@ -2216,14 +2386,14 @@ $(document).ready(function() {
         emailError.style.display = 'none';
 
         // Result sheet gate for Practical Carry-Forward (Doc 2 §3)
-        // Result sheet reminder for Carry Forward — soft reminder only, no blocking
+        // Result sheet reminder for Carry Forward  soft reminder only, no blocking
         const hasCarryForward = (window.basket || []).some(item => item.nea === 'Carry Forward');
         if (hasCarryForward) {
             const resultFiles  = document.getElementById('resultSheets')?.files;
             const emailConfirm = document.getElementById('resultSheetEmailConfirm');
             const hasFiles     = resultFiles && resultFiles.length > 0;
             if (!hasFiles && !emailConfirm?.checked) {
-                // Show a non-blocking toast reminder — form still submits
+                // Show a non-blocking toast reminder  form still submits
                 Swal.fire({
                     icon: 'info',
                     title: 'Reminder',
@@ -2231,7 +2401,7 @@ $(document).ready(function() {
                     confirmButtonColor: '#F87A14',
                     confirmButtonText: 'OK, continue'
                 });
-                // Do NOT return — let the form proceed
+                // Do NOT return  let the form proceed
             }
         }
 
@@ -2261,7 +2431,7 @@ $(document).ready(function() {
         if (!contactNumberInput.value.trim()) { contactNumberInput.style.borderColor='red'; if(!allMissingValidations.includes('Contact Number')) allMissingValidations.push('Contact Number'); }
         // Basket
         if (basket.length === 0) allMissingValidations.push('At least one exam subject');
-        // Determine payment mode — offline bypasses photo/ID and signature requirements
+        // Determine payment mode  offline bypasses photo/ID and signature requirements
         const isOfflinePayment = document.getElementById('payOffline')?.checked;
         // Mandatory photo + ID (required for online payment; optional for offline since invoice is sent unpaid)
         if (!isOfflinePayment) {
@@ -2276,7 +2446,7 @@ $(document).ready(function() {
         if (hasEmptySubjectCode && !allMissingValidations.includes('Subject Code(s)')) allMissingValidations.push('Subject Code(s)');
         // Supporting docs
         if (accessArrangement === 'yes' && supportingDocuments.length === 0 && !allMissingValidations.includes('Supporting Documents (required for Access Arrangement)')) allMissingValidations.push('Supporting Documents (required for Access Arrangement)');
-        // File types + size limits (client-side pre-check — server validates again)
+        // File types + size limits (client-side pre-check  server validates again)
         const MAX_PHOTO_BYTES = 5 * 1024 * 1024;   // 5 MB
         const MAX_DOC_BYTES   = 10 * 1024 * 1024;  // 10 MB
         const allowedTypes    = ['application/pdf','image/png','image/jpeg','image/jpg'];
@@ -2296,7 +2466,7 @@ $(document).ready(function() {
             if (photoFile && photoFile.size > MAX_PHOTO_BYTES) allMissingValidations.push('Photo must be under 5 MB');
             if (idDocFile && idDocFile.size > MAX_DOC_BYTES) allMissingValidations.push('ID Document must be under 10 MB');
         }
-        // Payment slip (offline only) — optional but validate if provided
+        // Payment slip (offline only)  optional but validate if provided
         if (isOfflinePayment) {
             const slipFile = document.getElementById('paymentSlip')?.files[0];
             if (slipFile) {
@@ -2344,7 +2514,7 @@ $(document).ready(function() {
         submitForm(form);
     });
 
-    // ── Full form reset after successful submission ───────────────────────────
+    //  Full form reset after successful submission 
     // Clears all fields, empties the basket, resets signature, goes back to Step 1.
     // Called after Stripe redirect (before leaving) and after offline modal dismiss.
     function lecResetForm() {
@@ -2419,7 +2589,7 @@ $(document).ready(function() {
             if (submitBtn) submitBtn.style.display = 'none';
 
         } catch (e) {
-            // Silent fail — reset is best-effort
+            // Silent fail  reset is best-effort
         }
     }
 
@@ -2432,7 +2602,7 @@ $(document).ready(function() {
             url: form.action, type:'POST', data:formData, processData:false, contentType:false,
             success: function(response) {
                 Swal.close();
-                window.lecClearDraft(); // registration submitted — remove the saved draft
+                window.lecClearDraft(); // registration submitted  remove the saved draft
 
                 if (response && response.checkout_url) {
                     // Reset the form before leaving for Stripe so the browser
@@ -2470,7 +2640,7 @@ $(document).ready(function() {
                 if (savedRef) {
                     Swal.fire({
                         icon: 'warning',
-                        title: 'Registration saved — payment pending',
+                        title: 'Registration saved  payment pending',
                         html: '<div style="text-align:left;font-size:14px;line-height:1.7;">' +
                             (xhr.responseJSON.message || 'Payment could not be started.') +
                             '<div style="text-align:center;margin-top:14px;">Your registration reference is</div>' +
@@ -2502,19 +2672,19 @@ $(document).ready(function() {
 });
 </script>
 
-{{-- ════════════════════════════════════════════════════
+{{--
      SAVE & RESUME REGISTRATION (localStorage draft)
      Doc 2 §5: "Save and resume registration facility."
      Draft lives in the candidate's browser (no account needed).
-     Files (photo/ID/etc.) are NOT saved — re-attached on resume.
-════════════════════════════════════════════════════ --}}
+     Files (photo/ID/etc.) are NOT saved  re-attached on resume.
+════ --}}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var DRAFT_KEY   = 'lec_registration_draft_v1';
     var MAX_DRAFT_MS = 30 * 24 * 60 * 60 * 1000; // keep drafts for 30 days
     var saveTimer   = null;
 
-    // ── Collect all form fields (excluding files, basket hidden inputs, signature) ──
+    //  Collect all form fields (excluding files, basket hidden inputs, signature) 
     function collectDraft() {
         var data   = { savedAt: Date.now(), fields: {}, checks: {}, radios: {}, basket: [] };
         var form   = document.getElementById('examForm');
@@ -2563,7 +2733,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var draftSuppressed = false;
     window.lecClearDraft = function() { draftSuppressed = true; try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} };
 
-    // ── Resume ──
+    //  Resume 
     window.lecResumeDraft = function(silent) {
         var data;
         try { data = JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch (e) { data = null; }
@@ -2596,6 +2766,11 @@ document.addEventListener('DOMContentLoaded', function() {
             var el = document.getElementById(id);
             if (el) el.dispatchEvent(new Event('change', { bubbles: true }));
         });
+        // Re-apply subject-panel conditional UI after restoring saved Entry Type / Mock Exam controls.
+        ['lecEntryType', 'lecMockExam', 'lecTier', 'lecNea'].forEach(function(name) {
+            var control = form.querySelector('[name="' + name + '"]');
+            if (control) control.dispatchEvent(new Event('change', { bubbles: true }));
+        });
         // Sync predicted grades radio state after draft restore
         if (typeof onPredictedGradesFlatChange === 'function') onPredictedGradesFlatChange();
         // Sync payment method toggle after draft restore
@@ -2626,7 +2801,7 @@ document.addEventListener('DOMContentLoaded', function() {
             Swal.fire({ toast:true, position:'top-end', icon:'info', title:'Draft restored',
                 text:'Please re-attach your documents before submitting.', showConfirmButton:false, timer:3000 });
         }
-        console.log('[LEC draft] restored — step', step, 'basket items:', (window.basket || []).length);
+        console.log('[LEC draft] restored  step', step, 'basket items:', (window.basket || []).length);
     };
 
     window.lecDiscardDraft = function() {
@@ -2635,26 +2810,26 @@ document.addEventListener('DOMContentLoaded', function() {
         if (banner) banner.style.display = 'none';
     };
 
-    // ── Manual "Save & Resume Later" buttons ──
+    //  Manual "Save & Resume Later" buttons 
     document.querySelectorAll('.lec-save-draft').forEach(function(btn) {
         btn.addEventListener('click', function() { saveDraft(true); });
     });
 
-    // ── Autosave on every change + periodically + on leave ──
+    //  Autosave on every change + periodically + on leave 
     var form = document.getElementById('examForm');
     if (form) form.addEventListener('input',  scheduleAutosave);
     if (form) form.addEventListener('change', scheduleAutosave);
     setInterval(function() { saveDraft(false); }, 30000);
     window.addEventListener('beforeunload', function() { saveDraft(false); });
 
-    // ── On load: AUTO-RESUME if a draft exists (no click needed) ──
+    //  On load: AUTO-RESUME if a draft exists (no click needed) 
     // Deferred via setTimeout so the stepper + basket scripts (whose
     // DOMContentLoaded handlers register after this one) are fully
     // initialised before we call window.lecSetStep / lecRenderBasket.
     setTimeout(function() {
         try {
             var stored = localStorage.getItem(DRAFT_KEY);
-            console.log('[LEC draft] on-load check — stored bytes:', stored ? stored.length : 0);
+            console.log('[LEC draft] on-load check  stored bytes:', stored ? stored.length : 0);
             if (stored) {
                 var data = JSON.parse(stored);
                 if (data && data.savedAt && (Date.now() - data.savedAt) < MAX_DRAFT_MS) {
@@ -2687,9 +2862,9 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-{{-- ════════════════════════════════════════════════════
+{{--
      DOMAIN BRANDING SCRIPTS (unchanged from original)
-════════════════════════════════════════════════════ --}}
+════ --}}
 
 {{-- brenttuitionandexamcentre start --}}
 <script>

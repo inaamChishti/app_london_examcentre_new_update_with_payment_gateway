@@ -132,6 +132,32 @@
     .af-btn.cancel { background: #eef1f7; color: #5a6172; }
 
     .af-note { margin: 12px 0 0; color: #8a90a2; font-size: 10.5px; }
+
+    /* Add New form */
+    .af-add-form {
+        margin-top: 14px;
+        padding: 14px 16px;
+        background: #f7f9fc;
+        border: 1px dashed #d0d4e0;
+        border-radius: 10px;
+        display: none;
+    }
+    .af-add-form.open { display: block; }
+    .af-add-form .af-add-row {
+        display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end;
+    }
+    .af-add-form label { font-size: 10px; font-weight: 700; color: #6b7180; text-transform: uppercase; letter-spacing: .4px; display: block; margin-bottom: 3px; }
+    .af-add-form input, .af-add-form select {
+        padding: 6px 10px; border: 1px solid #d4d4df; border-radius: 7px;
+        font-size: 12px; color: #2a3040; outline: none;
+        transition: border-color .15s ease;
+    }
+    .af-add-form input:focus, .af-add-form select:focus { border-color: #1976D2; box-shadow: 0 0 0 3px rgba(25,118,210,.12); }
+    .af-add-form .af-add-group  { min-width: 160px; }
+    .af-add-form .af-add-label  { min-width: 200px; flex: 1; }
+    .af-add-form .af-add-fee    { width: 90px; }
+    .af-add-form .af-add-active { width: 80px; }
+    .af-add-err { font-size: 11px; color: #b02a2a; margin-top: 6px; display: none; }
 </style>
 
 <div class="container-fluid af-page">
@@ -167,11 +193,46 @@
                 <span class="af-chip">{{ $mockExamFees->count() }} groups</span>
             </div>
             <div class="af-card-body">
-                @include('admin._addonFeeTable', ['fees' => $mockExamFees])
+                @include('admin._addonFeeTable', ['fees' => $mockExamFees, 'tbodyId' => 'mock-fee-tbody'])
                 <p class="af-note">
                     <i class="fas fa-info-circle" style="color:#F87A14;margin-right:4px;"></i>
                     GCSE and IGCSE share the same tier. A-Level fee is £160 base + £150 extra = £310 (as per specification).
                 </p>
+                <div style="margin-top:12px;">
+                    <button onclick="toggleAddForm('mock-add-form')" class="af-btn" style="background:linear-gradient(135deg,#F87A14,#d95f04);box-shadow:0 3px 8px rgba(248,122,20,.26);font-size:11px;">
+                        <i class="fas fa-plus"></i> Add New
+                    </button>
+                </div>
+                <div id="mock-add-form" class="af-add-form">
+                    <div class="af-add-row">
+                        <div class="af-add-group">
+                            <label>Qualification Group *</label>
+                            <input type="text" id="mock-add-group" placeholder="e.g. IGCSE (9-1)" class="af-add-group">
+                        </div>
+                        <div class="af-add-label">
+                            <label>Label *</label>
+                            <input type="text" id="mock-add-label" placeholder="e.g. Mock Exam — IGCSE (9-1)" class="af-add-label">
+                        </div>
+                        <div>
+                            <label>Fee (£) *</label>
+                            <input type="number" id="mock-add-fee" placeholder="0.00" min="0" step="0.01" class="af-add-fee">
+                        </div>
+                        <div>
+                            <label>Active</label>
+                            <select id="mock-add-active" class="af-add-active">
+                                <option value="1">Yes</option>
+                                <option value="0">No</option>
+                            </select>
+                        </div>
+                        <div style="display:flex;gap:6px;align-items:flex-end;">
+                            <button onclick="submitAdd('mock_exam','mock-add-form','mock-add-group','mock-add-label','mock-add-fee','mock-add-active','mock-add-err','mock-fee-tbody')" class="af-btn save">
+                                <i class="fas fa-save"></i> Save
+                            </button>
+                            <button onclick="toggleAddForm('mock-add-form')" class="af-btn cancel">Cancel</button>
+                        </div>
+                    </div>
+                    <div id="mock-add-err" class="af-add-err"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -190,11 +251,46 @@
                 <span class="af-chip">{{ $predictedGradesFees->count() }} groups</span>
             </div>
             <div class="af-card-body">
-                @include('admin._addonFeeTable', ['fees' => $predictedGradesFees])
+                @include('admin._addonFeeTable', ['fees' => $predictedGradesFees, 'tbodyId' => 'pred-fee-tbody'])
                 <p class="af-note">
                     <i class="fas fa-info-circle" style="color:#1976D2;margin-right:4px;"></i>
                     Fee is charged once per subject selected. Toggle Active off to hide the option from candidates.
                 </p>
+                <div style="margin-top:12px;">
+                    <button onclick="toggleAddForm('pred-add-form')" class="af-btn" style="background:linear-gradient(135deg,#1976D2,#1565c0);box-shadow:0 3px 8px rgba(25,118,210,.26);font-size:11px;">
+                        <i class="fas fa-plus"></i> Add New
+                    </button>
+                </div>
+                <div id="pred-add-form" class="af-add-form">
+                    <div class="af-add-row">
+                        <div class="af-add-group">
+                            <label>Qualification Group *</label>
+                            <input type="text" id="pred-add-group" placeholder="e.g. IGCSE (9-1)" class="af-add-group">
+                        </div>
+                        <div class="af-add-label">
+                            <label>Label *</label>
+                            <input type="text" id="pred-add-label" placeholder="e.g. Predicted Grades — IGCSE (9-1)" class="af-add-label">
+                        </div>
+                        <div>
+                            <label>Fee (£) *</label>
+                            <input type="number" id="pred-add-fee" placeholder="0.00" min="0" step="0.01" class="af-add-fee">
+                        </div>
+                        <div>
+                            <label>Active</label>
+                            <select id="pred-add-active" class="af-add-active">
+                                <option value="1">Yes</option>
+                                <option value="0">No</option>
+                            </select>
+                        </div>
+                        <div style="display:flex;gap:6px;align-items:flex-end;">
+                            <button onclick="submitAdd('predicted_grades','pred-add-form','pred-add-group','pred-add-label','pred-add-fee','pred-add-active','pred-add-err','pred-fee-tbody')" class="af-btn save">
+                                <i class="fas fa-save"></i> Save
+                            </button>
+                            <button onclick="toggleAddForm('pred-add-form')" class="af-btn cancel">Cancel</button>
+                        </div>
+                    </div>
+                    <div id="pred-add-err" class="af-add-err"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -261,6 +357,101 @@ function saveRow(id) {
             setTimeout(() => { row.style.background = ''; }, 1200);
         } else {
             alert(data.message || 'Could not save. Please try again.');
+        }
+    })
+    .catch(() => alert('Network error. Please try again.'));
+}
+
+function toggleAddForm(formId) {
+    const form = document.getElementById(formId);
+    form.classList.toggle('open');
+}
+
+function submitAdd(addonType, formId, groupId, labelId, feeId, activeId, errId, tbodyId) {
+    const group    = document.getElementById(groupId).value.trim();
+    const label    = document.getElementById(labelId).value.trim();
+    const fee      = document.getElementById(feeId).value.trim();
+    const isActive = document.getElementById(activeId).value;
+    const errEl    = document.getElementById(errId);
+
+    errEl.style.display = 'none';
+
+    if (!group || !label || fee === '') {
+        errEl.textContent = 'Please fill in all required fields.';
+        errEl.style.display = 'block';
+        return;
+    }
+
+    fetch('/admin/addon-fees', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            'Accept': 'application/json',
+        },
+        body: JSON.stringify({ addon_type: addonType, qualification_group: group, label: label, fee: fee, is_active: isActive }),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            const r = data.row;
+            const tbody = document.getElementById(tbodyId);
+            const tr = document.createElement('tr');
+            tr.id = 'row-' + r.id;
+            tr.style.background = '#d4edda';
+            tr.innerHTML = `
+                <td><span class="fee-group">${r.qualification_group}</span></td>
+                <td class="fee-label">${r.label}</td>
+                <td style="text-align:center;">
+                    <span class="fee-display-${r.id} fee-value">£${parseFloat(r.fee).toFixed(2)}</span>
+                    <input type="number" class="fee-input-${r.id} fee-input" value="${r.fee}" min="0" step="0.01" style="display:none;">
+                </td>
+                <td style="text-align:center;">
+                    <span class="active-badge-${r.id} status-pill" style="background:${r.is_active?'#d4edda':'#f8d7da'};color:${r.is_active?'#155724':'#721c24'};">${r.is_active?'Active':'Inactive'}</span>
+                    <input type="checkbox" class="active-input-${r.id} af-toggle" ${r.is_active?'checked':''} style="display:none;">
+                </td>
+                <td style="text-align:center;white-space:nowrap;">
+                    <button onclick="startEdit(${r.id})" id="edit-btn-${r.id}" class="af-btn edit"><i class="fas fa-edit"></i> Edit</button>
+                    <button onclick="saveRow(${r.id})" id="save-btn-${r.id}" class="af-btn save" style="display:none;"><i class="fas fa-save"></i> Save</button>
+                    <button onclick="cancelEdit(${r.id})" id="cancel-btn-${r.id}" class="af-btn cancel" style="display:none;margin-left:4px;">Cancel</button>
+                    <button onclick="deleteRow(${r.id},'${r.qualification_group.replace(/'/g,"\\\'")}')" id="delete-btn-${r.id}" class="af-btn" style="background:linear-gradient(135deg,#e53935,#c62828);box-shadow:0 3px 8px rgba(229,57,53,.26);margin-left:4px;"><i class="fas fa-trash"></i></button>
+                </td>`;
+            tbody.appendChild(tr);
+            setTimeout(() => { tr.style.background = ''; }, 1500);
+
+            // Reset form
+            document.getElementById(groupId).value = '';
+            document.getElementById(labelId).value = '';
+            document.getElementById(feeId).value   = '';
+            document.getElementById(formId).classList.remove('open');
+        } else {
+            errEl.textContent = data.message || 'Could not save. Please try again.';
+            errEl.style.display = 'block';
+        }
+    })
+    .catch(() => {
+        errEl.textContent = 'Network error. Please try again.';
+        errEl.style.display = 'block';
+    });
+}
+
+function deleteRow(id, group) {
+    if (!confirm('Delete fee for "' + group + '"? This cannot be undone.')) return;
+    fetch('/admin/addon-fees/' + id, {
+        method: 'DELETE',
+        headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            'Accept': 'application/json',
+        },
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            const row = document.getElementById('row-' + id);
+            row.style.background = '#f8d7da';
+            setTimeout(() => { row.remove(); }, 400);
+        } else {
+            alert('Could not delete. Please try again.');
         }
     })
     .catch(() => alert('Network error. Please try again.'));

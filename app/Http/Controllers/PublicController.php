@@ -421,6 +421,8 @@ class PublicController extends Controller
             'tire.*' => 'nullable|in:N/A,Foundation Tier,Higher Tier',
             'nea' => 'required|array|min:1',
             'nea.*' => "nullable|in:N/A,Carry Forward,Frobel's NEA,Buy Practical",
+            'entry_type' => 'required|array|min:1',
+            'entry_type.*' => 'required|in:written,written_practical,practical_only',
             // ── File uploads — MIME type + size (Doc 2 §5) ───────────────────
             // mimes: checks actual file bytes, not just extension (prevents spoofing).
             // max: in kilobytes.
@@ -442,13 +444,14 @@ class PublicController extends Controller
             $codes = $request->input('subjectCode', []);
             $tiers = $request->input('tire', []);
             $neas = $request->input('nea', []);
+            $entryTypes = $request->input('entry_type', []);
 
             if (!is_string($request->input('session'))) {
                 $validator->errors()->add('session', 'Please select a valid exam session.');
                 return;
             }
 
-            foreach ([$boards, $qualifications, $subjects, $codes, $tiers, $neas] as $basketField) {
+            foreach ([$boards, $qualifications, $subjects, $codes, $tiers, $neas, $entryTypes] as $basketField) {
                 if (!is_array($basketField)) {
                     $validator->errors()->add('basket', 'Your exam basket data is invalid. Please select your exams again.');
                     return;
@@ -463,7 +466,8 @@ class PublicController extends Controller
                 count($subjects) !== $count ||
                 count($codes) !== $count ||
                 count($tiers) !== $count ||
-                count($neas) !== $count
+                count($neas) !== $count ||
+                count($entryTypes) !== $count
             ) {
                 $validator->errors()->add('basket', 'Your exam basket is incomplete. Please remove the selections and add them again.');
                 return;
@@ -472,7 +476,7 @@ class PublicController extends Controller
             $seen = [];
             foreach ($boards as $index => $board) {
                 if (
-                    !isset($qualifications[$index], $subjects[$index], $codes[$index], $tiers[$index], $neas[$index]) ||
+                    !isset($qualifications[$index], $subjects[$index], $codes[$index], $tiers[$index], $neas[$index], $entryTypes[$index]) ||
                     !is_string($board) ||
                     !is_string($qualifications[$index] ?? null) ||
                     !is_string($subjects[$index] ?? null) ||
@@ -506,29 +510,36 @@ class PublicController extends Controller
                     ->where('code', $codes[$index])
                     ->first();
 
-                if (!$offering || !is_numeric($offering->amount) || (float) $offering->amount <= 0) {
-                    $validator->errors()->add(
-                        "subjectCode.{$index}",
-                        'One of your selected exams is not available for this session or does not have an approved price.'
-                    );
-                } elseif (($offering->nea_type ?? 'N/A') !== 'N/A' && ($neas[$index] ?? 'N/A') === 'N/A') {
-                    $validator->errors()->add("nea.{$index}", 'Please choose a NEA option for this subject.');
-                } elseif (($neas[$index] ?? 'N/A') !== 'N/A' && ($offering->nea_type ?? 'N/A') === 'N/A') {
+                $entryType = $entryTypes[$index] ?? null;
+                $neaType = $offering->nea_type ?? 'N/A';
+                $isPractical = $neaType === 'Practical';
+                $hasPracticalFee = is_numeric($offering->practical_endorsement_fee ?? null) && (float) $offering->practical_endorsement_fee > 0;
+                $neaValue = $neas[$index] ?? 'N/A';
+
+                if (!in_array($entryType, ['written','written_practical','practical_only'], true)) {
+                    $validator->errors()->add("entry_type.{$index}", 'Please select a valid entry type.');
+                } elseif (!$offering || ($entryType !== 'practical_only' && (!is_numeric($offering->amount) || (float) $offering->amount <= 0))) {
+                    $validator->errors()->add("subjectCode.{$index}", 'One of your selected exams is not available for this session or does not have an approved price.');
+                } elseif (in_array($entryType, ['written_practical','practical_only'], true) && (!$isPractical || !$hasPracticalFee)) {
+                    $validator->errors()->add("entry_type.{$index}", 'Practical entry types are not available for this subject.');
+                } elseif (!$isPractical && $entryType !== 'written') {
+                    $validator->errors()->add("entry_type.{$index}", 'This subject only supports Written examination.');
+                } elseif ($isPractical && in_array($entryType, ['written_practical','practical_only'], true) && $neaValue !== 'Buy Practical') {
+                    $validator->errors()->add("nea.{$index}", 'Practical Endorsement must be included for this entry type.');
+                } elseif ($isPractical && $entryType === 'written' && !in_array($neaValue, ['N/A','Carry Forward','Buy Practical'], true)) {
+                    $validator->errors()->add("nea.{$index}", 'Please choose a valid Practical Endorsement option.');
+                } elseif (!$isPractical && $neaType === 'N/A' && $neaValue !== 'N/A') {
                     $validator->errors()->add("nea.{$index}", 'NEA support is not available for the selected subject.');
-                } elseif (($neas[$index] ?? 'N/A') === "Frobel's NEA" && ($offering->nea_type ?? 'N/A') === 'Practical') {
-                    $validator->errors()->add("nea.{$index}", "Frobel's NEA support is not available for Practical subjects. Please choose Carry Forward or Buy Practical Endorsement.");
-                } elseif (($neas[$index] ?? 'N/A') === "Frobel's NEA" && (!is_numeric($offering->nea_fee) || (float) $offering->nea_fee <= 0)) {
-                    $validator->errors()->add(
-                        "nea.{$index}",
-                        "The Frobel's NEA support fee has not been configured for {$subjects[$index]}. Please contact the Exams Team."
-                    );
-                } elseif (($neas[$index] ?? 'N/A') === 'Buy Practical' && ($offering->nea_type ?? 'N/A') !== 'Practical') {
-                    $validator->errors()->add("nea.{$index}", 'Buy Practical is not available for the selected subject.');
-                } elseif (($neas[$index] ?? 'N/A') === 'Buy Practical' && (!is_numeric($offering->practical_endorsement_fee) || (float) $offering->practical_endorsement_fee <= 0)) {
-                    $validator->errors()->add(
-                        "nea.{$index}",
-                        "The Practical Endorsement fee has not been configured for {$subjects[$index]}. Please contact the Exams Team."
-                    );
+                } elseif (!$isPractical && !in_array($neaValue, ['N/A','Carry Forward',"Frobel's NEA"], true)) {
+                    $validator->errors()->add("nea.{$index}", 'NEA support is not available for the selected subject.');
+                } elseif (!$isPractical && $neaValue === "Frobel's NEA" && (!is_numeric($offering->nea_fee) || (float) $offering->nea_fee <= 0)) {
+                    $validator->errors()->add("nea.{$index}", "The Frobel's NEA support fee has not been configured for {$subjects[$index]}. Please contact the Exams Team.");
+                } elseif (!$isPractical && $neaValue === 'Buy Practical') {
+                    $validator->errors()->add("nea.{$index}", 'Buy Practical is only available for Practical subjects.');
+                } elseif (($offering->has_tier ?? false) && !in_array($tiers[$index] ?? 'N/A', ['Foundation Tier','Higher Tier'], true)) {
+                    $validator->errors()->add("tire.{$index}", 'Please select a valid tier for this subject.');
+                } elseif (!($offering->has_tier ?? false) && ($tiers[$index] ?? 'N/A') !== 'N/A') {
+                    $validator->errors()->add("tire.{$index}", 'Tier selection is not available for this subject.');
                 }
             }
 
@@ -716,6 +727,7 @@ class PublicController extends Controller
             'need_mock_exams' => $request->need_mock_exams,
             'details_confirmed' => $request->has('details_confirmed'),
             'terms_accepted' => $request->has('terms_accepted'),
+            'entry_type' => array_values($request->input('entry_type', [])),
             'mock_exam_addons' => array_values($mockExamAddons),
             'practical_endorsement_addons' => array_values($practicalEndorsementAddons),
             'predicted_grades_addons' => array_values($predictedGradesAddons),

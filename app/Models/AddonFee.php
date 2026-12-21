@@ -26,17 +26,32 @@ class AddonFee extends Model
     {
         $q = strtolower(trim($qualification));
 
+        // ── IGCSE (must come before GCSE check) ───────────────────────────────
         if (str_contains($q, 'igcse') || str_contains($q, 'international gcse')) {
             return 'IGCSE';
         }
+        // ── GCSE — exact variants only ────────────────────────────────────────
         if (str_contains($q, 'gcse')) {
             return 'GCSE';
         }
-        if (str_contains($q, 'as level') || str_contains($q, 'as-level') || $q === 'as') {
+        // ── AS Level — all variants, NOT "GCE AS & A Level" ─────────────────
+        if (
+            $q === 'as' ||
+            str_starts_with($q, 'as level') ||
+            str_starts_with($q, 'as-level')
+        ) {
             return 'AS';
         }
-        if (str_contains($q, 'a level') || str_contains($q, 'a-level') || $q === 'a2') {
+        // ── A-Level — only direct variants ───────────────────────────────────
+        if (
+            str_starts_with($q, 'a level') ||
+            str_starts_with($q, 'a-level')
+        ) {
             return 'A-Level';
+        }
+        // ── FSMQ — Free Standing Maths Qualification → AS equivalent ─────────
+        if ($q === 'fsmq') {
+            return 'AS';
         }
 
         // Fallback — return original so caller can decide

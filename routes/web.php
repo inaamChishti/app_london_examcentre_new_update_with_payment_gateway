@@ -32,6 +32,13 @@ Route::get('/', function () {
 
 Auth::routes();
 
+Route::middleware(['auth'])->group(function () {
+    Route::get('/admin/legacy-excel-import', [App\Http\Controllers\LegacyExcelImportController::class, 'index'])
+        ->name('legacy-excel-import.index');
+    Route::post('/admin/legacy-excel-import', [App\Http\Controllers\LegacyExcelImportController::class, 'import'])
+        ->name('legacy-excel-import.run');
+});
+
 
 Route::get('/all-papers', [App\Http\Controllers\PublicController::class, 'allpapers'])->name('allpapers');
 
@@ -477,7 +484,9 @@ Route::delete('/admin/subjects-fees/bulk-delete', [App\Http\Controllers\HomeCont
 
 // ── Add-on Fees ──────────────────────────────────────────────────────────────
 Route::get('/admin/addon-fees',          [App\Http\Controllers\HomeController::class, 'viewAddonFees'])->name('admin.addon-fees');
+Route::post('/admin/addon-fees',         [App\Http\Controllers\HomeController::class, 'storeAddonFee'])->name('admin.addon-fees.store');
 Route::patch('/admin/addon-fees/{id}',   [App\Http\Controllers\HomeController::class, 'updateAddonFee'])->name('admin.addon-fees.update');
+Route::delete('/admin/addon-fees/{id}',  [App\Http\Controllers\HomeController::class, 'destroyAddonFee'])->name('admin.addon-fees.destroy');
 
 // ── NEA Notifications ────────────────────────────────────────────────────────
 Route::get('/nea-notifications', [App\Http\Controllers\HomeController::class, 'neaNotifications'])->name('nea.notifications');
@@ -1295,17 +1304,26 @@ Route::get('/debug/webhook-logs', [App\Http\Controllers\PaymentDiagnosticsContro
 
 
 
-    Route::get('/run-nea-fee-migration', function () {
+  Route::get('/run-entry-type-migration', function () {
     try {
-        Artisan::call('migrate', [
-            '--path'  => 'database/migrations/2026_12_16_000001_add_practical_endorsement_fee_to_offered_subjects_table.php',
-            '--force' => true,
-        ]);
+        $paths = [
+            'database/migrations/2026_12_17_000001_add_entry_type_to_student_requests_table.php',
+            'database/migrations/2026_12_17_000002_add_entry_type_to_student_details_table.php',
+        ];
 
+        $output = [];
+
+        foreach ($paths as $path) {
+            Artisan::call('migrate', [
+                '--path'  => $path,
+                '--force' => true,
+            ]);
+            $output[$path] = Artisan::output();
+        }
 
         return response()->json([
             'status' => 'success',
-            'output' => Artisan::output(),
+            'output' => $output,
         ]);
     } catch (\Throwable $e) {
         return response()->json([

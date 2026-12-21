@@ -10,7 +10,7 @@
             <th style="text-align:center;">Action</th>
         </tr>
     </thead>
-    <tbody>
+    <tbody id="{{ $tbodyId ?? 'fee-tbody-' . $fees->first()?->addon_type }}">
         @foreach($fees as $fee)
         <tr id="row-{{ $fee->id }}">
             <td><span class="fee-group">{{ $fee->qualification_group }}</span></td>
@@ -53,6 +53,12 @@
                         class="af-btn cancel"
                         style="display:none;margin-left:4px;">
                     Cancel
+                </button>
+                <button onclick="deleteRow({{ $fee->id }}, '{{ addslashes($fee->qualification_group) }}')"
+                        id="delete-btn-{{ $fee->id }}"
+                        class="af-btn"
+                        style="background:linear-gradient(135deg,#e53935,#c62828);box-shadow:0 3px 8px rgba(229,57,53,.26);margin-left:4px;">
+                    <i class="fas fa-trash"></i>
                 </button>
             </td>
         </tr>
