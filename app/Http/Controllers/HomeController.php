@@ -450,9 +450,12 @@ class HomeController extends Controller
         $approvedCount = 0;
         foreach ($students as $request) {
             $booking = $request->latestBooking;
+            $isApproved = (int) $request->is_approved === 1;
             $isPaid = $booking && str_starts_with((string) $booking->payment_status, 'paid');
-            if ($isPaid) $paidCount++;
-            if ((int) $request->is_approved === 1) $approvedCount++;
+
+            // Approved applications are also included in the Paid applications card.
+            if ($isPaid || $isApproved) $paidCount++;
+            if ($isApproved) $approvedCount++;
             else $awaitingCount++;
         }
         $stats = [
@@ -1149,13 +1152,8 @@ class HomeController extends Controller
         // dd('');
         $referrals = Referral::orderBy('name')->get();
 
-        // ── Payment method detection ──────────────────────────────────────────
-        // Determine if this request was paid offline (bank transfer / cash)
-        // so the edit blade can show/hide Amount Received + Receipt fields.
-        $examBooking = \App\Models\ExamBooking::where('student_request_id', $request->id)->first();
-        $isOfflinePayment = $request->offline_payment
-            || ($examBooking && in_array($examBooking->payment_method, ['bank_transfer', 'cash', 'offline'], true))
-            || ($examBooking && $examBooking->payment_status === 'paid_awaiting_review');
+        // Show payment amount and receipt inputs on every Awaiting approval request.
+        $isAwaitingApproval = (int) $request->is_approved === 0;
 
         $neaTypesBySubject = [];
         foreach ($offeredSubjectsForNea as $offering) {
@@ -1166,7 +1164,7 @@ class HomeController extends Controller
             $neaTypesBySubject[$fullKey] = $type;
         }
 
-        return view('student.edit', compact('request', 'data', 'nextId', 'preSelectedSubjects', 'preSelectedTiers', 'mappedNeas', 'referrals', 'isOfflinePayment', 'configuredNeaTypes', 'neaTypesBySubject'));
+        return view('student.edit', compact('request', 'data', 'nextId', 'preSelectedSubjects', 'preSelectedTiers', 'mappedNeas', 'referrals', 'isAwaitingApproval', 'configuredNeaTypes', 'neaTypesBySubject'));
     }
     // public function approveProceed(Request $request, $id)
     // {

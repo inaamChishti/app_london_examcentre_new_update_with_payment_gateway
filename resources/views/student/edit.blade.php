@@ -755,7 +755,7 @@
                     </div>
                     @endif
 
-                    @if ($currentSession !== 'Autumn 2025' && $isOfflinePayment)
+                    @if ($isAwaitingApproval)
                         <div class="row" style="margin-top: 25px;">
                             <div class="col-md-6">
                                 <div style="display: flex; align-items: center; margin-bottom: 8px;">
@@ -1121,7 +1121,7 @@
                 if (receiptUpload) receiptUpload.style.borderColor = '';
 
                 // Validate only if session is not Autumn 2025 AND offline payment
-                @if ($currentSession !== 'Autumn 2025' && $isOfflinePayment)
+                @if ($isAwaitingApproval)
                     if (!amountReceived?.value) {
                         amountReceived.style.borderColor = 'red';
                         missingFields.push('Amount Received');
