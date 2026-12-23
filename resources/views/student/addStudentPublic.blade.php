@@ -1355,7 +1355,7 @@ document.addEventListener('DOMContentLoaded', function() {
             var labelColor  = isAddon ? '#374766'       : '#1e2a3a';
             var labelWeight = isAddon ? '600'           : '700';
             var priceColor  = isTBC   ? '#e67e22'       : (isAddon ? '#1976D2' : 'var(--lec-brand,#F87A14)');
-            var iconHtml    = isAddon ? '<span style="color:#1976D2;margin-right:5px;font-size:11px;">â†³</span>' : '';
+            var iconHtml    = isAddon ? '<span style="color:#1976D2;margin-right:5px;font-size:11px;"></span>' : '';
             return '<div class="lec-review-item" style="' + (isAddon ? 'padding:5px 0 5px 16px;border-bottom:1px dashed #dde3f0;' : '') + '">' +
                 '<div style="flex:1;min-width:0;">' +
                     '<div style="font-size:' + (isAddon?'12px':'13px') + ';font-weight:' + labelWeight + ';color:' + labelColor + ';">' + iconHtml + label + '</div>' +
@@ -1418,7 +1418,7 @@ document.addEventListener('DOMContentLoaded', function() {
             html += '<div class="lec-review-item" style="padding:7px 0;border-bottom:1px dashed #dde3f0;">' +
                 '<div style="flex:1;min-width:0;">' +
                     '<div style="font-size:12px;font-weight:600;color:#374766;">' +
-                        '<span style="color:#1976D2;margin-right:5px;font-size:11px;">â†³</span>' +
+                        '<span style="color:#1976D2;margin-right:5px;font-size:11px;"></span>' +
                         'Predicted Grades &amp; UCAS Reference' +
                     '</div>' +
                     '<div style="font-size:11px;color:#8090a0;margin-top:2px;">Once per candidate  flat fee</div>' +

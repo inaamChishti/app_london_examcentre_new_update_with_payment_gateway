@@ -258,43 +258,239 @@ class PublicController extends Controller
         }
         $subjectsList .= '</ul>';
 
-        $invoiceStatusBadge = '<span style="display:inline-block;padding:4px 14px;background:#fdecea;color:#b02a37;font-weight:800;font-size:15px;border-radius:5px;border:1px solid #f5c2c7;letter-spacing:.5px;">UNPAID</span>';
+        $invoiceNumber   = $student->registration_reference;
+        $invoiceDate     = now()->format('d/m/Y');
 
-        $emailHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Exam Invoice</title></head>
-<body style="font-family:Arial,sans-serif;background:#f5f7fa;padding:20px;color:#333;">
-<div style="text-align:center;margin-bottom:20px;">
-  <img src="' . asset('images/LondonExamCentre.png') . '" alt="London Exam Centre" style="max-width:180px;">
-</div>
-<div style="background:#fff;padding:28px;border-radius:8px;box-shadow:0 0 10px rgba(0,0,0,.05);max-width:620px;margin:auto;">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
-    <h2 style="margin:0;color:#1e2a3a;">Exam Registration Invoice</h2>
-    ' . $invoiceStatusBadge . '
+        // ── Build line items for the invoice table ────────────────────────────
+        $lineItems = [];
+        $lineIndex = 1;
+        $boards2         = (array) $student->exam_board;
+        $qualifications2 = (array) $student->course_type;
+        $subjects2       = (array) $student->subject_name;
+        $codes2          = (array) $student->subject_code;
+        $entryTypes2     = is_array($student->entry_type) ? $student->entry_type : [];
+        $chargedNea2     = [];
+
+        for ($i = 0; $i < count($codes2); $i++) {
+            $offering2 = OfferedSubject::where('session', $student->exam_session)
+                ->where('examboard', $boards2[$i])
+                ->where('qualification', $qualifications2[$i])
+                ->where('code', $codes2[$i])
+                ->where('description', $subjects2[$i])
+                ->first();
+
+            $entryType2 = $entryTypes2[$i] ?? 'written';
+            $baseAmt    = ($offering2 && is_numeric($offering2->amount)) ? (float) $offering2->amount : 0.0;
+            $pracAmt    = ($offering2 && is_numeric($offering2->practical_endorsement_fee)) ? (float) $offering2->practical_endorsement_fee : 0.0;
+
+            if ($entryType2 === 'written_practical') {
+                $itemAmt  = $baseAmt + $pracAmt;
+                $itemDesc = ($qualifications2[$i] ?? '') . ' — ' . ($subjects2[$i] ?? '') . ' (' . ($codes2[$i] ?? '') . ')';
+                $itemNote = 'Written examination + Practical Endorsement';
+            } elseif ($entryType2 === 'practical_only') {
+                $itemAmt  = $pracAmt;
+                $itemDesc = ($qualifications2[$i] ?? '') . ' — ' . ($subjects2[$i] ?? '') . ' (' . ($codes2[$i] ?? '') . ')';
+                $itemNote = 'Practical Endorsement only';
+            } else {
+                $itemAmt  = $baseAmt;
+                $itemDesc = ($qualifications2[$i] ?? '') . ' — ' . ($subjects2[$i] ?? '') . ' (' . ($codes2[$i] ?? '') . ')';
+                $itemNote = 'Written examination';
+            }
+
+            $lineItems[] = ['no' => $lineIndex++, 'desc' => $itemDesc, 'note' => $itemNote, 'qty' => 1, 'rate' => $itemAmt, 'amount' => $itemAmt];
+
+            // NEA add-on
+            if (($student->nea[$i] ?? 'N/A') === "Frobel's NEA") {
+                $neaKey2 = implode('|', [$boards2[$i], $qualifications2[$i], $codes2[$i], $subjects2[$i]]);
+                if (!isset($chargedNea2[$neaKey2])) {
+                    $chargedNea2[$neaKey2] = true;
+                    $neaFee2 = (float) ($offering2->nea_fee ?? 0);
+                    if ($neaFee2 > 0) {
+                        $lineItems[] = ['no' => $lineIndex++, 'desc' => "Frobel's NEA Support — " . ($subjects2[$i] ?? ''), 'note' => '', 'qty' => 1, 'rate' => $neaFee2, 'amount' => $neaFee2];
+                    }
+                }
+            }
+        }
+
+        // Mock exam add-ons
+        foreach ((array) ($student->mock_exam_addons ?? []) as $addon) {
+            if (!is_array($addon) || empty($addon)) continue;
+            $fee2 = AddonFee::mockExamFeeMap()[$addon['qualification_group'] ?? ''] ?? null;
+            if ($fee2) {
+                $lineItems[] = ['no' => $lineIndex++, 'desc' => 'Mock Exam — ' . ($addon['subject_name'] ?? ''), 'note' => ($addon['qualification_group'] ?? ''), 'qty' => 1, 'rate' => (float)$fee2, 'amount' => (float)$fee2];
+            }
+        }
+
+        // Predicted grades add-ons
+        foreach ((array) ($student->predicted_grades_addons ?? []) as $addon) {
+            if (!is_array($addon) || empty($addon)) continue;
+            if (($addon['addon_type'] ?? '') === 'predicted_grades_flat') {
+                $flatFee2 = (float) ($addon['fee'] ?? 150.00);
+                $lineItems[] = ['no' => $lineIndex++, 'desc' => 'Predicted Grades & UCAS Reference', 'note' => 'Once per candidate — flat fee', 'qty' => 1, 'rate' => $flatFee2, 'amount' => $flatFee2];
+            } else {
+                $fee2 = AddonFee::predictedGradesFeeMap()[$addon['qualification_group'] ?? ''] ?? null;
+                if ($fee2) {
+                    $lineItems[] = ['no' => $lineIndex++, 'desc' => 'Predicted Grades & UCAS Ref — ' . ($addon['subject_name'] ?? ''), 'note' => ($addon['qualification_group'] ?? ''), 'qty' => 1, 'rate' => (float)$fee2, 'amount' => (float)$fee2];
+                }
+            }
+        }
+
+        // ── Build items rows HTML ─────────────────────────────────────────────
+        $itemRowsHtml = '';
+        foreach ($lineItems as $li) {
+            $itemRowsHtml .= '
+            <tr>
+                <td style="padding:8px 12px;font-size:13px;color:#374151;border-bottom:1px solid #f1f5f9;text-align:center;">' . $li['no'] . '</td>
+                <td style="padding:8px 12px;font-size:13px;color:#374151;border-bottom:1px solid #f1f5f9;">
+                    <strong>' . htmlspecialchars($li['desc']) . '</strong>'
+                    . ($li['note'] ? '<br><span style="font-size:11px;color:#9ca3af;">' . htmlspecialchars($li['note']) . '</span>' : '') .
+                '</td>
+                <td style="padding:8px 12px;font-size:13px;color:#374151;border-bottom:1px solid #f1f5f9;text-align:center;">' . $li['qty'] . '</td>
+                <td style="padding:8px 12px;font-size:13px;color:#374151;border-bottom:1px solid #f1f5f9;text-align:right;">£' . number_format($li['rate'], 2) . '</td>
+                <td style="padding:8px 12px;font-size:13px;font-weight:600;color:#374151;border-bottom:1px solid #f1f5f9;text-align:right;">£' . number_format($li['amount'], 2) . '</td>
+            </tr>';
+        }
+
+        $logoPath = public_path('images/LondonExamCentre.png');
+        $logoHtml = file_exists($logoPath)
+            ? '<img src="' . asset('images/LondonExamCentre.png') . '" alt="London Exam Centre" style="height:70px;width:auto;object-fit:contain;">'
+            : '<strong style="font-size:18px;color:#1a1a2e;">London Exam Centre</strong>';
+
+        $emailHtml = '<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Invoice ' . htmlspecialchars($invoiceNumber) . '</title></head>
+<body style="font-family:Arial,sans-serif;background:#f5f7fa;padding:24px;color:#333;margin:0;">
+
+<div style="max-width:700px;margin:0 auto;">
+
+  <div style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:36px 44px;box-shadow:0 2px 16px rgba(0,0,0,.08);">
+
+    <table style="width:100%;border-collapse:collapse;margin-bottom:14px;">
+      <tr>
+        <td style="vertical-align:top;">' . $logoHtml . '</td>
+        <td style="vertical-align:top;text-align:right;">
+          <div style="font-size:36px;font-weight:300;color:#1a1a2e;letter-spacing:-1px;line-height:1;">Invoice</div>
+          <div style="font-size:13px;font-weight:600;color:#374151;margin-top:6px;">Invoice# ' . htmlspecialchars($invoiceNumber) . '</div>
+          <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.8px;margin-top:14px;">BALANCE DUE</div>
+          <div style="font-size:22px;font-weight:800;color:#1a1a2e;margin-top:2px;">£' . number_format($totalGbp, 2) . '</div>
+        </td>
+      </tr>
+    </table>
+
+    <hr style="border:none;border-top:1.5px solid #e5e7eb;margin:0 0 14px;">
+
+    <div style="margin-bottom:12px;">
+      <strong style="font-size:14px;font-weight:700;color:#1a1a2e;display:block;margin-bottom:2px;">London Exam Centre</strong>
+      <span style="font-size:12.5px;color:#4b5563;line-height:1.6;">
+        140 Paul Street, Stratford, London – E15 4FF<br>
+        exams@londonexamcentre.co.uk<br>
+        londonexamcentre.co.uk
+      </span>
+    </div>
+
+    <table style="width:100%;border-collapse:collapse;margin-bottom:14px;">
+      <tr>
+        <td style="width:50%;vertical-align:top;padding-right:20px;">
+          <div style="font-size:11px;font-weight:600;color:#9ca3af;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px;">Bill To</div>
+          <strong style="font-size:14px;font-weight:700;color:#1a1a2e;display:block;margin-bottom:2px;">' . htmlspecialchars($candidateName) . '</strong>
+          <span style="font-size:12.5px;color:#4b5563;line-height:1.6;">
+            ' . htmlspecialchars($student->email ?? '') . '<br>
+            ' . htmlspecialchars(trim(($student->address_line1 ?? '') . ', ' . ($student->postcode ?? ''), ', ')) . '
+          </span>
+        </td>
+        <td style="width:50%;vertical-align:top;text-align:right;">
+          <table style="border-collapse:collapse;margin-left:auto;">
+            <tr><td style="padding:2px 0;font-size:12.5px;color:#6b7280;padding-right:24px;text-align:left;">Invoice Date :</td><td style="padding:2px 0;font-size:12.5px;font-weight:600;color:#1a1a2e;text-align:right;">' . $invoiceDate . '</td></tr>
+            <tr><td style="padding:2px 0;font-size:12.5px;color:#6b7280;padding-right:24px;text-align:left;">Terms :</td><td style="padding:2px 0;font-size:12.5px;font-weight:600;color:#1a1a2e;text-align:right;">Due on Receipt</td></tr>
+            <tr><td style="padding:2px 0;font-size:12.5px;color:#6b7280;padding-right:24px;text-align:left;">Due Date :</td><td style="padding:2px 0;font-size:12.5px;font-weight:600;color:#1a1a2e;text-align:right;">' . $deadlineFormatted . '</td></tr>
+            <tr><td style="padding:2px 0;font-size:12.5px;color:#6b7280;padding-right:24px;text-align:left;">Payment :</td><td style="padding:2px 0;font-size:12.5px;font-weight:600;color:#1a1a2e;text-align:right;">Bank Transfer / Cash</td></tr>
+            <tr><td style="padding:2px 0;font-size:12.5px;color:#6b7280;padding-right:24px;text-align:left;">Session :</td><td style="padding:2px 0;font-size:12.5px;font-weight:600;color:#1a1a2e;text-align:right;">' . htmlspecialchars($student->exam_session ?? '') . '</td></tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    <table style="width:100%;border-collapse:collapse;margin-bottom:0;">
+      <thead>
+        <tr style="background:#1a1a2e;">
+          <th style="padding:8px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#fff;text-align:center;width:36px;">#</th>
+          <th style="padding:8px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#fff;text-align:left;">Item &amp; Description</th>
+          <th style="padding:8px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#fff;text-align:center;width:50px;">Qty</th>
+          <th style="padding:8px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#fff;text-align:right;width:90px;">Rate</th>
+          <th style="padding:8px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#fff;text-align:right;width:100px;">Amount</th>
+        </tr>
+      </thead>
+      <tbody>' . $itemRowsHtml . '
+        <tr>
+          <td colspan="5" style="padding:18px 0;text-align:center;border-bottom:none;">
+            <span style="
+              display:inline-block;
+              font-size:52px;font-weight:900;
+              color:rgba(176,42,55,0.13);
+              border:7px solid rgba(176,42,55,0.13);
+              border-radius:10px;
+              padding:4px 24px;
+              letter-spacing:10px;
+              text-transform:uppercase;
+              font-family:Arial,sans-serif;
+              transform:rotate(-20deg);
+              -webkit-transform:rotate(-20deg);
+              white-space:nowrap;">UNPAID</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table style="width:100%;border-collapse:collapse;border-top:1px solid #e5e7eb;margin-top:0;">
+      <tr>
+        <td style="width:60%;"></td>
+        <td style="width:40%;">
+          <table style="width:100%;border-collapse:collapse;">
+            <tr>
+              <td style="padding:6px 12px;font-size:13px;color:#374151;">Sub Total</td>
+              <td style="padding:6px 12px;font-size:13px;font-weight:600;color:#374151;text-align:right;">£' . number_format($totalGbp, 2) . '</td>
+            </tr>
+            <tr style="background:#f3f4f6;">
+              <td style="padding:9px 12px;font-size:15px;font-weight:800;color:#1a1a2e;">Total</td>
+              <td style="padding:9px 12px;font-size:15px;font-weight:800;color:#1a1a2e;text-align:right;">£' . number_format($totalGbp, 2) . '</td>
+            </tr>
+            <tr style="background:#fdecea;">
+              <td style="padding:9px 12px;font-size:15px;font-weight:800;color:#b02a37;">Balance Due</td>
+              <td style="padding:9px 12px;font-size:15px;font-weight:800;color:#b02a37;text-align:right;">£' . number_format($totalGbp, 2) . '</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    <div style="margin-top:16px;padding-top:14px;border-top:1.5px solid #e5e7eb;">
+      <strong style="font-size:14px;font-weight:700;color:#1a1a2e;display:block;margin-bottom:6px;">Payment Instructions</strong>
+      <p style="font-size:12.5px;color:#4b5563;line-height:1.6;margin:0 0 10px;">
+        Please transfer the balance due to:<br>
+        <strong>Bank:</strong> Barclays Bank<br>
+        <strong>Account Name:</strong> SAEIN LIMITED<br>
+        <strong>Account Number:</strong> 53047849<br>
+        <strong>Sort Code:</strong> 20-37-21<br>
+        <strong>Reference:</strong> ' . htmlspecialchars($invoiceNumber) . '
+      </p>
+      <p style="font-size:12px;color:#b02a37;font-weight:700;margin:0 0 8px;">
+        Payment deadline: ' . $deadlineFormatted . '. Late payments will incur an additional fee.
+      </p>
+      <p style="font-size:12px;color:#4b5563;margin:0;">
+        Once payment is made, email your receipt to
+        <a href="mailto:exams@londonexamcentre.co.uk" style="color:#1a1a2e;">exams@londonexamcentre.co.uk</a>
+        quoting reference <strong>' . htmlspecialchars($invoiceNumber) . '</strong>.
+      </p>
+    </div>
+
   </div>
-  <p>Hi ' . htmlspecialchars($candidateName) . ',</p>
-  <p>Thank you for completing your exam registration. Your registration reference is <strong>' . $student->registration_reference . '</strong>.</p>
-  <p>You have chosen to pay by <strong>cash / bank transfer</strong>. Please find your invoice details below.</p>
-  <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-    <tr style="background:#f8f9fa;">
-      <th style="text-align:left;padding:10px;border:1px solid #dee2e6;font-size:13px;">Item</th>
-    </tr>
-    <tr><td style="padding:10px;border:1px solid #dee2e6;">' . $subjectsList . '</td></tr>
-  </table>
-  <p style="font-size:16px;">Total amount due: <strong style="color:#1e2a3a;font-size:20px;">£' . number_format($totalGbp, 2) . '</strong></p>
-  <hr style="border:none;border-top:1px solid #e0e0e0;margin:18px 0;">
-  <p><strong>Bank Details</strong><br>
-  Barclays Bank<br>
-  Account Name: SAEIN LIMITED<br>
-  Account Number: 53047849<br>
-  Sort Code: 20-37-21</p>
-  <p><strong>Payment deadline: ' . $deadlineFormatted . '</strong></p>
-  <p><strong>Please note:</strong> Payments received after this date will be subject to a <strong>late fee</strong>.</p>
-  <p>Once you have made the transfer, please email a copy of your payment receipt to <a href="mailto:exams@londonexamcentre.co.uk">exams@londonexamcentre.co.uk</a> with your registration reference <strong>' . $student->registration_reference . '</strong>.</p>
-  <p style="color:#b02a37;font-weight:bold;">Without the payment receipt, we may not be able to locate your payment, and you could miss the exam.</p>
-  <p>Kind regards,<br>Exams Team<br>London Exam Centre</p>
-</div>
-<div style="text-align:center;font-size:12px;color:#777;margin-top:24px;">
-  140 Paul Street Stratford, London – E15 4FF<br>
-  <a href="mailto:exams@londonexamcentre.co.uk">exams@londonexamcentre.co.uk</a>
+
+  <div style="text-align:center;font-size:11px;color:#9ca3af;margin-top:16px;line-height:1.6;">
+    140 Paul Street, Stratford, London – E15 4FF<br>
+    <a href="mailto:exams@londonexamcentre.co.uk" style="color:#9ca3af;">exams@londonexamcentre.co.uk</a>
+    &nbsp;|&nbsp; londonexamcentre.co.uk
+  </div>
+
 </div>
 </body></html>';
 
