@@ -673,7 +673,7 @@ function saveEdit() {
 function openDeleteModal(id) {
     document.getElementById('delete_id').value = id;
     const d = rowData[id];
-    document.getElementById('deleteSubjectName').textContent = `${d.code} â€” ${d.description}`;
+    document.getElementById('deleteSubjectName').textContent = `${d.code} ${d.description}`;
     openModal('deleteOverlay');
 }
 

@@ -544,24 +544,126 @@ class StripeCheckoutController extends Controller
             'paid_at' => now(),
         ]);
 
-        $emailNote = 'Payment confirmation email sent.';
+                $emailNote = 'Payment confirmation email sent.';
         try {
             $student = $booking->studentRequest;
-            $subject = 'Frobel exam booking payment received - ' . $booking->booking_reference;
-            $message = "Dear {$student->first_name} {$student->surname},\n\n"
-                . "We have received your payment for exam booking {$booking->booking_reference}.\n"
-                . "Amount: " . number_format($booking->amount_pence / 100, 2) . ' ' . strtoupper($booking->currency) . "\n\n"
-                . "Your booking is now PAID — AWAITING REVIEW. Payment does not mean your exam entry is confirmed. "
-                . "The Exams Team will check your details, availability and exam components before confirming entry.\n\n"
-                . "Frobel Education Exams Team";
-            \Illuminate\Support\Facades\Mail::raw($message, function ($mail) use ($student, $subject) {
+            $subject = 'Payment received - ' . $booking->booking_reference;
+
+            $logoPath = public_path('images/LondonExamCentre.png');
+            $logoHtml = file_exists($logoPath)
+                ? '<img src="' . asset('images/LondonExamCentre.png') . '" alt="London Exam Centre" style="height:70px;width:auto;object-fit:contain;">'
+                : '<strong style="font-size:18px;color:#1a1a2e;">London Exam Centre</strong>';
+
+            $candidateName = htmlspecialchars(trim(($student->first_name ?? '') . ' ' . ($student->surname ?? '')), ENT_QUOTES, 'UTF-8');
+            $safeReference = htmlspecialchars($booking->booking_reference, ENT_QUOTES, 'UTF-8');
+            $formattedAmount = number_format($booking->amount_pence / 100, 2);
+            $currency = strtoupper($booking->currency);
+            $amountDisplay = $currency === 'GBP' ? '£' . $formattedAmount : $formattedAmount . ' ' . $currency;
+
+            $emailHtml = '<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' . htmlspecialchars($subject, ENT_QUOTES, 'UTF-8') . '</title></head>
+<body style="margin:0;padding:0;background-color:#f5f7fa;font-family:Arial,Helvetica,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f5f7fa;">
+  <tr>
+    <td align="center" style="padding:24px 16px;">
+
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+
+        <!-- HEADER -->
+        <tr>
+          <td style="padding:28px 36px 20px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="vertical-align:middle;">' . $logoHtml . '</td>
+                <td style="vertical-align:middle;text-align:right;">
+                  <div style="font-size:24px;font-weight:700;color:#1a1a2e;font-family:Arial,sans-serif;">Payment received</div>
+                  <div style="font-size:12px;color:#6b7280;margin-top:4px;font-family:Arial,sans-serif;">Exam booking acknowledgement</div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- DIVIDER -->
+        <tr><td style="padding:0 36px;"><hr style="border:0;border-top:1px solid #e5e7eb;margin:0;"></td></tr>
+
+        <!-- BODY -->
+        <tr>
+          <td style="padding:24px 36px 0;">
+            <p style="font-size:15px;color:#1a1a2e;margin:0 0 12px;font-family:Arial,sans-serif;"><strong>Dear ' . $candidateName . ',</strong></p>
+            <p style="font-size:14px;color:#4b5563;line-height:1.7;margin:0 0 20px;font-family:Arial,sans-serif;">Thank you for your payment for the following examination booking.</p>
+          </td>
+        </tr>
+
+        <!-- BOOKING REF + AMOUNT BOX -->
+        <tr>
+          <td style="padding:0 36px 20px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-clip:padding-box;background-color:#9aa0a64D;border:4px solid transparent;border-radius:8px;overflow:hidden;">
+              <tr>
+                <td width="50%" style="padding:16px 20px;border-right:1px solid #e2e8f0;vertical-align:top;">
+                  <div style="font-size:11px;color:#000000;font-family:Arial,sans-serif;margin-bottom:6px;">Booking reference</div>
+                  <div style="font-size:18px;font-weight:700;color:#000000;font-family:Arial,sans-serif;">' . $safeReference . '</div>
+                </td>
+                <td width="50%" style="padding:16px 20px;vertical-align:top;text-align:right;">
+                  <div style="font-size:11px;color:#000000;font-family:Arial,sans-serif;margin-bottom:6px;">Amount received</div>
+                  <div style="font-size:22px;font-weight:700;color:#000000;font-family:Arial,sans-serif;">' . $amountDisplay . '</div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- AWAITING REVIEW BOX -->
+        <tr>
+          <td style="padding:0 36px 20px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fffbf0;border:2px solid #f5a623;border-radius:8px;">
+              <tr>
+                <td style="padding:16px 18px;">
+                  <div style="font-size:13px;font-weight:700;color:#c47d0a;font-family:Arial,sans-serif;margin-bottom:8px;">PAYMENT RECEIVED - AWAITING REVIEW</div>
+                  <div style="font-size:13px;color:#374151;line-height:1.65;font-family:Arial,sans-serif;">Your payment does not confirm your examination entry. Our Exams Team will review your booking details, examination availability and required components before confirming your entry.</div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- FOOTER TEXT -->
+        <tr>
+          <td style="padding:0 36px 28px;">
+            <p style="font-size:14px;color:#4b5563;line-height:1.7;margin:0 0 12px;font-family:Arial,sans-serif;">Please retain this email for your records. We will contact you once your booking has been reviewed.</p>
+            <p style="font-size:14px;color:#374151;margin:0;font-family:Arial,sans-serif;">Kind regards,<br><strong>Exams Team, London Exam Centre</strong></p>
+          </td>
+        </tr>
+
+      </table>
+
+      <!-- EMAIL FOOTER -->
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0">
+        <tr>
+          <td style="padding:16px;text-align:center;">
+            <p style="font-size:11px;color:#9ca3af;line-height:1.7;margin:0;font-family:Arial,sans-serif;">
+              140 Paul Street, Stratford, London, E15 4FF<br>
+              <a href="mailto:exams@londonexamcentre.co.uk" style="color:#9ca3af;text-decoration:none;">exams@londonexamcentre.co.uk</a>
+              &nbsp;|&nbsp;
+              <a href="https://londonexamcentre.co.uk" style="color:#9ca3af;text-decoration:none;">londonexamcentre.co.uk</a>
+            </p>
+          </td>
+        </tr>
+      </table>
+
+    </td>
+  </tr>
+</table>
+</body>
+</html>';
+
+            \Illuminate\Support\Facades\Mail::html($emailHtml, function ($mail) use ($student, $subject) {
                 $mail->to($student->email)
-                
-                    // ->cc('exams@londonexamcentre.co.uk')
                     ->cc('developer@biztechsols.com')
-                    ->subject($subject);
-            });
-        } catch (\Throwable $mailException) {
+                    ->subject($subject)
+                    ->from('exams@londonexamcentre.co.uk', 'London Exam Centre');
+            });        } catch (\Throwable $mailException) {
             Log::error('Paid booking email failed: ' . $mailException->getMessage());
             $emailNote = 'Email failed: ' . $mailException->getMessage();
         }
