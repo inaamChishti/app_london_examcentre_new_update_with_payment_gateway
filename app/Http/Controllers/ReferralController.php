@@ -1185,4 +1185,6 @@ class ReferralController extends Controller
         </html>
         ", 200)->header('Content-Type', 'text/html');
     }
+
+
 }

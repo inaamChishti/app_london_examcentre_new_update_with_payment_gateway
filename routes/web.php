@@ -874,6 +874,7 @@ Route::get('/migrate-email-logs', function () {
     );
 })->name('migrate.email.logs');
 
+
 Route::get('/migrate-referrals', function () {
     $migrations = [
         'database/migrations/2026_05_22_000000_create_referrals_table.php',
