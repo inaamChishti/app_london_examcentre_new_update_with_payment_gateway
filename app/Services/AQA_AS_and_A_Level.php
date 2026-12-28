@@ -10,9 +10,15 @@ class AQA_AS_and_A_Level
     {
         // dd($subjectCode,$optCode);
 
+         if (trim(explode('/', $subjectCode)[0]) === '7408' && empty($optCode)) {
+            
+             $query->whereIn('subjectCode', ['7408/1', '7408/2', '7408/3']);
+               return $query;
+         }
+
        
        if (explode('/', $subjectCode)[0] === '7517' && !empty($optCode)) {
-            // dd('');
+          
             switch ($optCode) {
                 case '7517/1A':
                     $query->whereIn('subjectCode', ['7517/1A', '7517/2', '7517/C']);
@@ -34,9 +40,10 @@ class AQA_AS_and_A_Level
             return $query;
         }
 
+        
 
        if (trim(explode('/', $subjectCode)[0]) === '7408' && !empty($optCode)) {
-                    // dd($optCode);
+                   
             switch ($optCode) {
                 case '7408A':
                     $query->whereIn('subjectCode', ['7408/1', '7408/2', '7408/3A']); // Astrophysics
@@ -134,6 +141,20 @@ class AQA_AS_and_A_Level
                 }
 
                 return $query;
+            }
+
+
+            if (in_array($subjectCode, [
+                '7042',
+                '7042/1A', '7042/1B', '7042/1C', '7042/1D', '7042/1E', '7042/1F', '7042/1G', '7042/1H', '7042/1J', '7042/1K', '7042/1L',
+                '7042/2A', '7042/2B', '7042/2C', '7042/2D', '7042/2E', '7042/2F', '7042/2G', '7042/2H', '7042/2J', '7042/2K', '7042/2L', '7042/2M', '7042/2N', '7042/2O', '7042/2P', '7042/2Q', '7042/2R', '7042/2S', '7042/2T',
+                '7042/C',
+            ], true) && ($optCode === null || $optCode === '')) {
+                return $query->whereIn('subjectCode', [
+                    '7042/1A', '7042/1B', '7042/1C', '7042/1D', '7042/1E', '7042/1F', '7042/1G', '7042/1H', '7042/1J', '7042/1K', '7042/1L',
+                    '7042/2A', '7042/2B', '7042/2C', '7042/2D', '7042/2E', '7042/2F', '7042/2G', '7042/2H', '7042/2J', '7042/2K', '7042/2L', '7042/2M', '7042/2N', '7042/2O', '7042/2P', '7042/2Q', '7042/2R', '7042/2S', '7042/2T',
+                    '7042/C',
+                ]);
             }
 
            if (in_array($subjectCode, [

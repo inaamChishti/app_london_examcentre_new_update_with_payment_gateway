@@ -155,6 +155,21 @@ class PearsonALevel
                 return $query;
         }
 
+         if (in_array($subjectCode, ['9PL0', '9PL0 01', '9PL0 02', '9PL0 3A', '9PL0 3B'], true) && empty($optCode)) {
+            $cleanOptCode = strtoupper(trim(str_contains($subjectCode, '/') ? substr($subjectCode, strrpos($subjectCode, '/') + 1) : $subjectCode));
+
+            switch ($cleanOptCode) {
+                case 'A':
+                    $query->whereIn('subjectCode', ['9PL0 01', '9PL0 02', '9PL0 3A']);
+                    break;
+
+                case 'B':
+                    $query->whereIn('subjectCode', ['9PL0 01', '9PL0 02', '9PL0 3B']);
+                    break;
+            }
+
+            return $query;
+        }
         if (in_array($subjectCode, ['9PL0', '9PL0 01', '9PL0 02', '9PL0 3A', '9PL0 3B'], true) && !empty($optCode)) {
             $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
 
@@ -201,6 +216,10 @@ class PearsonALevel
             }
 
             return $query;
+        }
+
+        if (in_array($subjectCode, ['9FM0', '9FM0 01', '9FM0 02', '9FM0 3A', '9FM0 3B', '9FM0 3C', '9FM0 3D', '9FM0 4A', '9FM0 4B', '9FM0 4C', '9FM0 4D'], true) && ($optCode === null || $optCode === '')) {
+            return $query->whereIn('subjectCode', ['9FM0 01', '9FM0 02', '9FM0 3A', '9FM0 3B', '9FM0 3C', '9FM0 3D', '9FM0 4A', '9FM0 4B', '9FM0 4C', '9FM0 4D']);
         }
         if (in_array($subjectCode, [
                 '9FM0',
@@ -457,6 +476,21 @@ class PearsonALevel
                 }
 
                 return $query;
+        }
+         if (in_array($subjectCode, ['9GN0', '9GN0 01', '9GN0 02', '9GN0 03'], true) && empty($optCode)) {
+            $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
+
+            switch ($cleanOptCode) {
+                case 'A':
+                    $query->whereIn('subjectCode', ['9GN0 01', '9GN0 02', '9GN0 03']);
+                    break;
+
+                case 'B':
+                    $query->whereIn('subjectCode', ['9GN0 01', '9GN0 02', '9GN0 03']);
+                    break;
+            }
+
+            return $query;
         }
 
         if (in_array($subjectCode, ['9GN0', '9GN0 01', '9GN0 02', '9GN0 03'], true) && !empty($optCode)) {

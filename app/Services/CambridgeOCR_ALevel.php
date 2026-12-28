@@ -295,6 +295,12 @@ class CambridgeOCR_ALevel
     public static function applyASLevel(Builder $query, string $subjectCode, ?string $optCode = null): Builder
     {
         // dd($subjectCode, $optCode);
+
+        if ((in_array($subjectCode, ['Y410', 'Y410/01', 'Y411/01', 'Y412/01', 'Y413/01', 'Y414/01', 'Y531/01', 'Y532/01', 'Y533/01', 'Y534/01', 'Y535/01'], true)) && ($optCode === null || $optCode === '')) {
+            return $query->whereIn('subjectCode', ['Y410/01', 'Y411/01', 'Y412/01', 'Y413/01', 'Y414/01', 'Y531/01', 'Y532/01', 'Y533/01', 'Y534/01', 'Y535/01']);
+        }
+
+        
         switch ($subjectCode) {
             case 'H007': case 'H007/01': case 'H007/02': $query->whereIn('subjectCode', ['H007/01', 'H007/02']); break;
 

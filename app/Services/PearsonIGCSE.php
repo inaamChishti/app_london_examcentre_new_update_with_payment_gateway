@@ -17,7 +17,37 @@ class PearsonIGCSE
     public static function apply(Builder $query, string $subjectCode, ?string $optCode = null): Builder
     {
         // dd($subjectCode, $optCode);
+      if (in_array($subjectCode, ['4RS1', '4RS1 01', '4RS1 2A', '4RS1 2B', '4RS1 2C', '4RS1 2D', '4RS1 2E', '4RS1 2F'], true) && empty($optCode)) {
+            $cleanOptCode = strtoupper(trim(str_contains($subjectCode, '/') ? substr($subjectCode, strrpos($subjectCode, '/') + 1) : $subjectCode));
 
+            switch ($cleanOptCode) {
+                case 'A':
+                    $query->whereIn('subjectCode', ['4RS1 01', '4RS1 2A']);
+                    break;
+
+                case 'B':
+                    $query->whereIn('subjectCode', ['4RS1 01', '4RS1 2B']);
+                    break;
+
+                case 'C':
+                    $query->whereIn('subjectCode', ['4RS1 01', '4RS1 2C']);
+                    break;
+
+                case 'D':
+                    $query->whereIn('subjectCode', ['4RS1 01', '4RS1 2D']);
+                    break;
+
+                case 'E':
+                    $query->whereIn('subjectCode', ['4RS1 01', '4RS1 2E']);
+                    break;
+
+                case 'F':
+                    $query->whereIn('subjectCode', ['4RS1 01', '4RS1 2F']);
+                    break;
+            }
+
+            return $query;
+        }
 
      if (in_array($subjectCode, ['4RS1', '4RS1 01', '4RS1 2A', '4RS1 2B', '4RS1 2C', '4RS1 2D', '4RS1 2E', '4RS1 2F'], true) && !empty($optCode)) {
             $cleanOptCode = strtoupper(trim(str_contains($optCode, '/') ? substr($optCode, strrpos($optCode, '/') + 1) : $optCode));
@@ -52,7 +82,7 @@ class PearsonIGCSE
         }
 
       
-
+                    
         switch ($subjectCode) {
 
         case '4SD0':

@@ -490,7 +490,35 @@ if (in_array($subjectCode, [
 
                 return $query;
             }
+            
+        if (in_array($subjectCode, [
+            '1MA1F',
+            '1MA1H',
+                '1MA1',
+                '1MA1 1F', '1MA1 1H',
+                '1MA1 2F', '1MA1 2H',
+                '1MA1 3F', '1MA1 3H',
+            ], true) && empty($optCode)) {
+                $cleanOptCode = strtoupper(trim(str_contains($subjectCode, '/') ? substr($subjectCode, strrpos($subjectCode, '/') + 1) : $subjectCode));
+                switch ($cleanOptCode) {
+                    case 'F':
+                        $query->whereIn('subjectCode', ['1MA1 1F', '1MA1 2F', '1MA1 3F']);
+                        break;
 
+                    case 'H':
+                        $query->whereIn('subjectCode', ['1MA1 1H', '1MA1 2H', '1MA1 3H']);
+                        break;
+                     case '1MA1F':
+                        $query->whereIn('subjectCode', ['1MA1 1F', '1MA1 2F', '1MA1 3F']);
+                        break;
+
+                    case '1MA1H':
+                        $query->whereIn('subjectCode', ['1MA1 1H', '1MA1 2H', '1MA1 3H']);
+                        break;
+                }
+
+                return $query;
+            }
 
         if (in_array($subjectCode, [
                 '1MA1',
@@ -646,6 +674,37 @@ if (in_array($subjectCode, [
 
                 return $query;
             }
+
+
+         if (in_array($subjectCode, [
+            '1SC0',
+            '1SC0 1BF', '1SC0 1BH',
+            '1SC0 1CF', '1SC0 1CH',
+            '1SC0 1PF', '1SC0 1PH',
+            '1SC0 2BF', '1SC0 2BH',
+            '1SC0 2CF', '1SC0 2CH',
+            '1SC0 2PF', '1SC0 2PH',
+        ], true) && empty($optCode)) {
+            $cleanOptCode = strtoupper(trim(str_contains($subjectCode, '/') ? substr($subjectCode, strrpos($subjectCode, '/') + 1) : $subjectCode));
+
+            switch ($cleanOptCode) {
+                case 'F':
+                    $query->whereIn('subjectCode', [
+                        '1SC0 1BF', '1SC0 1CF', '1SC0 1PF',
+                        '1SC0 2BF', '1SC0 2CF', '1SC0 2PF',
+                    ]);
+                    break;
+
+                case 'H':
+                    $query->whereIn('subjectCode', [
+                        '1SC0 1BH', '1SC0 1CH', '1SC0 1PH',
+                        '1SC0 2BH', '1SC0 2CH', '1SC0 2PH',
+                    ]);
+                    break;
+            }
+
+            return $query;
+        }
 
         if (in_array($subjectCode, [
             '1SC0',
