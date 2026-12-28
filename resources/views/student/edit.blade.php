@@ -741,48 +741,59 @@
                     @endphp
 
                     <!-- Add before closing </form> -->
-                    {{-- Payment Slip — offline candidates only --}}
-                    @if(!empty($request->payment_slip_path))
-                    <div style="margin-bottom:20px;padding:12px 16px;border:1px solid #b0d4b0;border-radius:6px;background:#f4fff4;">
-                        <div style="display:flex;align-items:center;margin-bottom:6px;">
-                            <i class="fas fa-file-invoice-dollar" style="color:#27ae60;margin-right:10px;font-size:1.2rem;"></i>
-                            <label style="font-weight:600;color:#2c3e50;margin:0;">Payment Slip</label>
+                    {{-- Payment Slip decision — only for offline payments with an uploaded slip --}}
+                    @php
+                        $hasOfflinePaymentSlip = (bool) $request->offline_payment && !empty($request->payment_slip_path);
+                        $oldSlipDecision = old('payment_slip_decision');
+                    @endphp
+                    @if($isAwaitingApproval && $hasOfflinePaymentSlip)
+                        <div style="margin-bottom:20px;padding:14px 16px;border:1px solid #b0d4b0;border-radius:6px;background:#f4fff4;">
+                            <div style="display:flex;align-items:center;margin-bottom:8px;">
+                                <i class="fas fa-file-invoice-dollar" style="color:#27ae60;margin-right:10px;font-size:1.2rem;"></i>
+                                <label style="font-weight:600;color:#2c3e50;margin:0;">Student Payment Slip</label>
+                            </div>
+                            @php $encodedSlip = base64_encode($request->payment_slip_path); @endphp
+                            <a href="{{ route('file.view', ['encoded' => $encodedSlip]) }}" target="_blank" class="btn btn-sm btn-outline-success">
+                                <i class="fas fa-eye me-1"></i>View Payment Slip
+                            </a>
+                            <div style="margin-top:14px;">
+                                <label style="display:block;font-weight:600;color:#2c3e50;margin-bottom:8px;">Payment Slip Decision <span style="color:red;">*</span></label>
+                                <label style="margin-right:22px;font-weight:500;">
+                                    <input type="radio" name="payment_slip_decision" value="accept" {{ $oldSlipDecision === 'accept' ? 'checked' : '' }} required>
+                                    Accept Payment Slip
+                                </label>
+                                <label style="font-weight:500;">
+                                    <input type="radio" name="payment_slip_decision" value="reject" {{ $oldSlipDecision === 'reject' ? 'checked' : '' }} required>
+                                    Reject — Upload a new receipt
+                                </label>
+                            </div>
                         </div>
-                        @php $encodedSlip = base64_encode($request->payment_slip_path); @endphp
-                        <a href="{{ route('file.view', ['encoded' => $encodedSlip]) }}" target="_blank" class="btn btn-sm btn-outline-success">
-                            <i class="fas fa-eye me-1"></i>View Payment Slip
-                        </a>
-                    </div>
                     @endif
 
                     @if ($isAwaitingApproval)
                         <div class="row" style="margin-top: 25px;">
                             <div class="col-md-6">
                                 <div style="display: flex; align-items: center; margin-bottom: 8px;">
-                                    <i class="fas fa-pound-sign"
-                                        style="color: #28a745; margin-right: 10px; font-size: 1.2rem;"></i>
-                                    <label style="font-weight: 600; color: #2c3e50;">Amount Received <span
-                                            style="color: red;">*</span></label>
+                                    <i class="fas fa-pound-sign" style="color: #28a745; margin-right: 10px; font-size: 1.2rem;"></i>
+                                    <label style="font-weight: 600; color: #2c3e50;">Amount Received <span style="color: red;">*</span></label>
                                 </div>
-                                <input type="number" step="0.01" min="0" class="form-control"
-                                    name="amount_received"
+                                <input type="number" step="0.01" min="0" class="form-control" name="amount_received"
                                     value="{{ old('amount_received', $request->amount_received ?? '') }}"
                                     style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6" id="receiptUploadSection"
+                                style="{{ $hasOfflinePaymentSlip && $oldSlipDecision !== 'reject' ? 'display:none;' : '' }}">
                                 <div style="display: flex; align-items: center; margin-bottom: 8px;">
-                                    <i class="fas fa-file-upload"
-                                        style="color: #3498db; margin-right: 10px; font-size: 1.2rem;"></i>
-                                    <label style="font-weight: 600; color: #2c3e50;">Upload Receipt <span
-                                            style="color: red;">*</span></label>
+                                    <i class="fas fa-file-upload" style="color: #3498db; margin-right: 10px; font-size: 1.2rem;"></i>
+                                    <label style="font-weight: 600; color: #2c3e50;">Upload Receipt <span style="color: red;">*</span></label>
                                 </div>
-                                <input type="file" class="form-control" name="receipt_upload"
+                                <input type="file" class="form-control" id="receiptUpload" name="receipt_upload"
                                     accept=".pdf,.jpg,.jpeg,.png"
+                                    {{ $hasOfflinePaymentSlip && $oldSlipDecision === 'reject' ? 'required' : '' }}
                                     style="width: 100%; padding: 12px; border: 1px solid #b0e0e6; border-radius: 4px; background-color: #f0f8ff;">
                                 @if (!empty($request->receipt_path))
                                     @php $encoded = base64_encode($request->receipt_path); @endphp
-                                    <small>Current: <a href="{{ route('file.view', ['encoded' => $encoded]) }}"
-                                            target="_blank">View Receipt</a></small>
+                                    <small>Current: <a href="{{ route('file.view', ['encoded' => $encoded]) }}" target="_blank">View Receipt</a></small>
                                 @endif
                             </div>
                         </div>
@@ -1245,4 +1256,33 @@
             transform: translateX(5px);
         }
     </style>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const decisionInputs = document.querySelectorAll('input[name="payment_slip_decision"]');
+            const receiptSection = document.getElementById('receiptUploadSection');
+            const receiptInput = document.getElementById('receiptUpload');
+
+            function updateReceiptRequirement() {
+                if (!receiptSection || !receiptInput || !decisionInputs.length) return;
+
+                const selected = document.querySelector('input[name="payment_slip_decision"]:checked');
+                if (selected && selected.value === 'accept') {
+                    receiptSection.style.display = 'none';
+                    receiptInput.required = false;
+                } else if (selected && selected.value === 'reject') {
+                    receiptSection.style.display = '';
+                    receiptInput.required = true;
+                } else {
+                    receiptSection.style.display = 'none';
+                    receiptInput.required = false;
+                }
+            }
+
+            decisionInputs.forEach(function (input) {
+                input.addEventListener('change', updateReceiptRequirement);
+            });
+            updateReceiptRequirement();
+        });
+    </script>
+
 @endsection

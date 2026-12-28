@@ -661,6 +661,32 @@
     </div>
 </div>
 
+{{-- Keep both payment documents visible on approved-student edit page --}}
+                @php
+                    $studentPaymentSlipPath = $linkedStudentRequest->payment_slip_path ?? null;
+                    $adminReceiptPath = $restDetails->receipt_path ?? null;
+                @endphp
+                @if($studentPaymentSlipPath || $adminReceiptPath)
+                    <div class="row" style="margin-bottom:25px;">
+                        @if($studentPaymentSlipPath)
+                            <div class="col-md-6 mb-2">
+                                <div style="padding:14px;border:1px solid #b0d4b0;border-radius:6px;background:#f4fff4;">
+                                    <strong style="display:block;margin-bottom:8px;color:#2c3e50;">Student Payment Slip (Original)</strong>
+                                    <a href="{{ route('file.view', ['encoded' => base64_encode($studentPaymentSlipPath)]) }}" target="_blank" class="btn btn-sm btn-outline-success"><i class="fas fa-eye me-1"></i>View Student Payment Slip</a>
+                                </div>
+                            </div>
+                        @endif
+                        @if($adminReceiptPath)
+                            <div class="col-md-6 mb-2">
+                                <div style="padding:14px;border:1px solid #b8cce0;border-radius:6px;background:#f4f8fc;">
+                                    <strong style="display:block;margin-bottom:8px;color:#2c3e50;">Admin Uploaded Receipt</strong>
+                                    <a href="{{ route('file.view', ['encoded' => base64_encode($adminReceiptPath)]) }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye me-1"></i>View Admin Receipt</a>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
                 <!-- Referral -->
                 <div style="margin-bottom: 25px;">
                     <div style="display: flex; align-items: center; margin-bottom: 8px;">

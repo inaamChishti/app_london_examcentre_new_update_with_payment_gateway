@@ -1401,6 +1401,18 @@ class HomeController extends Controller
         // dd($id);
         // Find the student request
         $studentRequest = StudentRequest::where('exam_session', session('current_session'))->findOrFail($id);
+
+        // Use the student's uploaded slip as the official receipt only after explicit admin acceptance.
+        $hasOfflinePaymentSlip = (bool) $studentRequest->offline_payment && !empty($studentRequest->payment_slip_path);
+        if ($hasOfflinePaymentSlip) {
+            $request->validate([
+                'payment_slip_decision' => 'required|in:accept,reject',
+                'receipt_upload' => $request->input('payment_slip_decision') === 'reject'
+                    ? 'required|file|mimes:pdf,jpg,jpeg,png|max:5120'
+                    : 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            ]);
+        }
+
         $basePath = public_path('studentDocs');
 
         // Handle file uploads (unchanged)
@@ -1538,19 +1550,27 @@ class HomeController extends Controller
 
         ]);
 
+        // Preserve any existing receipt before replacing StudentDetail records.
+        $existingReceiptPath = StudentDetail::where('exam_session', session('current_session'))
+            ->where('student_request_id', $studentRequest->id)
+            ->value('receipt_path');
+
         // Delete existing StudentDetail records
         StudentDetail::where('exam_session', session('current_session'))->where('student_request_id', $studentRequest->id)->delete();
 
         $activeSession = Session::where('status', 'active')->first();
 
 
-        $receiptPath = $studentRequest->receipt_path ?? null;
-        if ($request->hasFile('receipt_upload')) {
-            if ($receiptPath && file_exists(public_path($receiptPath))) {
-                unlink(public_path($receiptPath));
-            }
+        // Keep the student's original payment_slip_path untouched.
+        // StudentDetail and Payment both have receipt_path; StudentRequest does not.
+        // Accepted slip becomes the receipt, while rejection requires a new receipt upload.
+        $receiptPathCan = $existingReceiptPath;
+
+        if ($hasOfflinePaymentSlip && $request->input('payment_slip_decision') === 'accept') {
+            $receiptPathCan = $studentRequest->payment_slip_path;
+        } elseif ($request->hasFile('receipt_upload')) {
             $receipt = $request->file('receipt_upload');
-            $receiptName = 'receipt_' . time() . '.' . $receipt->getClientOriginalExtension();
+            $receiptName = 'receipt_' . time() . '_' . uniqid() . '.' . $receipt->getClientOriginalExtension();
             $receipt->move($basePath, $receiptName);
             $receiptPathCan = 'studentDocs/' . $receiptName;
         }
@@ -2772,6 +2792,11 @@ class HomeController extends Controller
             return redirect()->back()->with('error', 'Student not found');
         }
 
+        // Original student-uploaded slip is stored on the linked StudentRequest.
+        $linkedStudentRequest = $restDetails->student_request_id
+            ? StudentRequest::find($restDetails->student_request_id)
+            : null;
+
         // Load history_paper2 from the linked StudentRequest once
         $linkedHistory2 = null;
         if ($restDetails && $restDetails->student_request_id) {
@@ -3092,6 +3117,7 @@ class HomeController extends Controller
         return view('student.modifyApprovedStudent', [
             'studentDataArray' => $groupedExams,
             'restDetails' => $restDetails,
+            'linkedStudentRequest' => $linkedStudentRequest,
             'examDetails' => $examDetails,
             'data' => $data,
             'existingExams' => $existingExams,
