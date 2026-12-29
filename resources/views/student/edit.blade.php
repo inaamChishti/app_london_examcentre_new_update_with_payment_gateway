@@ -1131,14 +1131,20 @@
                 if (amountReceived) amountReceived.style.borderColor = '';
                 if (receiptUpload) receiptUpload.style.borderColor = '';
 
-                // Validate only if session is not Autumn 2025 AND offline payment
+                // Validate payment fields for awaiting-approval requests.
                 @if ($isAwaitingApproval)
                     if (!amountReceived?.value) {
-                        amountReceived.style.borderColor = 'red';
+                        if (amountReceived) amountReceived.style.borderColor = 'red';
                         missingFields.push('Amount Received');
                     }
-                    if (!receiptUpload?.files?.length) {
-                        receiptUpload.style.borderColor = 'red';
+
+                    // An existing student payment slip needs no replacement when accepted.
+                    // A replacement receipt is mandatory when rejected (or when no decision UI exists).
+                    const selectedSlipDecision = document.querySelector('input[name="payment_slip_decision"]:checked');
+                    const requiresNewReceipt = !selectedSlipDecision || selectedSlipDecision.value === 'reject';
+
+                    if (requiresNewReceipt && !receiptUpload?.files?.length) {
+                        if (receiptUpload) receiptUpload.style.borderColor = 'red';
                         missingFields.push('Upload Receipt');
                     }
                 @endif
