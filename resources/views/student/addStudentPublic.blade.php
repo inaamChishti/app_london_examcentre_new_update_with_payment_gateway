@@ -1670,10 +1670,12 @@ $(document).ready(function() {
         const codes = (specCode && optionCodesMap[String(specCode)]) ? optionCodesMap[String(specCode)] : [];
         if (codes.length > 0) {
             codes.forEach(c => {
-                const str = String(c);
-                let label;
-                if (str.includes('/')) { label = str.split('/').pop(); }
-                else { label = str.replace(/^[\d]+/, ''); }
+                const str = String(c.entry_code || '');
+                let label = String(c.component_name || '').trim();
+                if (!label) {
+                    if (str.includes('/')) { label = str.split('/').pop(); }
+                    else { label = str.replace(/^[\d]+/, ''); }
+                }
                 optionCodeSelect.add(new Option(label || str, str));
             });
             optionCodeSelect.disabled = false;

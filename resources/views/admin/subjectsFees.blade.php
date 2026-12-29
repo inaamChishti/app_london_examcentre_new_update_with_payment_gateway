@@ -24,7 +24,7 @@
     /* ── Modal overlay ────────────────────────────────────── */
     .os-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 2000; align-items: center; justify-content: center; }
     .os-overlay.active { display: flex; }
-    .os-modal { background: #fff; border-radius: 10px; width: 100%; max-width: 540px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); overflow: hidden; animation: osSlideIn .22s ease; }
+    .os-modal { background: #fff; border-radius: 10px; width: 100%; max-width: 660px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); overflow: hidden; animation: osSlideIn .22s ease; }
     @keyframes osSlideIn { from { transform: translateY(-24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     .os-modal-header { background: #F87A14; border-bottom: 3px solid #1976D2; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
     .os-modal-header h5 { margin: 0; color: #fff; font-weight: 700; font-size: 15px; }
@@ -703,6 +703,11 @@
                     </select>
                 </div>
             </div>
+            <div class="os-form-row" id="optionCodesSection" style="display:none;margin-top:4px;">
+                <label style="margin:0 0 4px;font-weight:600;font-size:13px;color:#2c3e50;display:block;">Option Codes</label>
+                <div id="optionCodesLoading" style="display:none;font-size:12px;color:#6c757d;padding:5px 0;">Loading option codes...</div>
+                <div id="optionCodesList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+            </div>
         </div>
         <div class="os-modal-footer">
             <button class="btn-os-cancel" onclick="closeModal('editOverlay')">Cancel</button>
@@ -849,6 +854,78 @@ function saveAdd() {
 }
 
 // ── EDIT ─────────────────────────────────────────────────────────────────────
+let optionCodesLoaded = false;
+
+function addOptionCodeRow(entryCode, componentName) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:6px;align-items:center;';
+
+    const codeInput = document.createElement('input');
+    codeInput.type = 'text';
+    codeInput.className = 'oc-entry-code';
+    codeInput.value = entryCode || '';
+    codeInput.readOnly = true;
+    codeInput.style.cssText = 'width:80px;flex:0 0 80px;background:#f0f0f0;color:#555;padding:7px 8px;border:1px solid #ced4da;border-radius:6px;font-size:12px;';
+
+    const labelInput = document.createElement('input');
+    labelInput.type = 'text';
+    labelInput.className = 'oc-label';
+    labelInput.value = componentName || '';
+    labelInput.placeholder = 'Component name';
+    labelInput.maxLength = 255;
+    labelInput.style.cssText = 'flex:1;min-width:0;padding:7px 11px;border:1px solid #ced4da;border-radius:6px;font-size:13px;background:#f8f9fa;';
+
+    row.appendChild(codeInput);
+    row.appendChild(labelInput);
+    document.getElementById('optionCodesList').appendChild(row);
+}
+
+function collectOptionCodes() {
+    const codes = document.querySelectorAll('#optionCodesList .oc-entry-code');
+    const labels = document.querySelectorAll('#optionCodesList .oc-label');
+
+    return Array.from(codes).map((codeInput, index) => ({
+        entry_code: codeInput.value.trim(),
+        component_name: labels[index].value.trim()
+    }));
+}
+
+function loadOptionCodes(id) {
+    const section = document.getElementById('optionCodesSection');
+    const loading = document.getElementById('optionCodesLoading');
+    const list = document.getElementById('optionCodesList');
+    const saveButton = document.getElementById('editSaveBtn');
+
+    optionCodesLoaded = false;
+    list.replaceChildren();
+    section.style.display = 'none';
+    loading.style.display = 'block';
+    saveButton.disabled = true;
+
+    fetch(baseUrl + '/' + id + '/option-codes', {
+        headers: { 'Accept': 'application/json' }
+    })
+    .then(response => {
+        if (!response.ok) throw new Error('Unable to load option codes.');
+        return response.json();
+    })
+    .then(data => {
+        if (!data.success) throw new Error('Unable to load option codes.');
+        const codes = Array.isArray(data.option_codes) ? data.option_codes : [];
+        codes.forEach(code => addOptionCodeRow(code.entry_code, code.component_name));
+        section.style.display = codes.length ? '' : 'none';
+        optionCodesLoaded = true;
+    })
+    .catch(error => {
+        optionCodesLoaded = false;
+        showToast(error.message || 'Unable to load option codes.', 'error');
+    })
+    .finally(() => {
+        loading.style.display = 'none';
+        saveButton.disabled = !optionCodesLoaded;
+    });
+}
+
 function openEditModal(id) {
     clearErrors('edit');
     const d = rowData[id];
@@ -862,6 +939,7 @@ function openEditModal(id) {
     document.getElementById('edit_has_tier').value      = d.has_tier ? '1' : '0';
     document.getElementById('edit_nea_type').value      = d.nea_type || 'N/A';
     openModal('editOverlay');
+    loadOptionCodes(id);
     document.getElementById('edit_description').focus();
 }
 
@@ -890,22 +968,46 @@ function saveEdit() {
         nea_type:      document.getElementById('edit_nea_type').value,
     };
 
+    if (!optionCodesLoaded) {
+        showToast('Option codes are still loading. Please try again.', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save" style="margin-right:5px;"></i>Update Subject';
+        return;
+    }
+
     fetch(`${baseUrl}/${id}/update`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
         body: JSON.stringify(payload),
     })
-    .then(r => r.json())
-    .then(data => {
-        if (data.success) {
-            closeModal('editOverlay');
-            updateRow(data.subject);
-            showToast('Subject updated successfully.');
-        } else {
-            showToast('Failed to update subject.', 'error');
-        }
+    .then(response => {
+        if (!response.ok) throw new Error('Unable to update subject.');
+        return response.json();
     })
-    .catch(() => showToast('Network error.', 'error'))
+    .then(data => {
+        if (!data.success) throw new Error('Failed to update subject.');
+        updateRow(data.subject);
+
+        const optionCodes = collectOptionCodes();
+        if (optionCodes.length === 0) return data;
+
+        return fetch(`${baseUrl}/${id}/option-codes`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+            body: JSON.stringify({ option_codes: optionCodes }),
+        }).then(response => {
+            if (!response.ok) throw new Error('Subject updated, but option code names could not be saved.');
+            return response.json();
+        }).then(optionData => {
+            if (!optionData.success) throw new Error('Subject updated, but option code names could not be saved.');
+            return data;
+        });
+    })
+    .then(() => {
+        closeModal('editOverlay');
+        showToast('Subject and option code names updated successfully.');
+    })
+    .catch(error => showToast(error.message || 'Network error.', 'error'))
     .finally(() => {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-save" style="margin-right:5px;"></i>Update Subject';

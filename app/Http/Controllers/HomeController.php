@@ -7142,6 +7142,79 @@ EOD;
         return response()->json(['success' => true]);
     }
 
+    public function getOptionCodes($id)
+    {
+        $subject = OfferedSubject::findOrFail($id);
+
+        $optionCodes = \DB::table('option_codes as oc')
+            ->leftJoin('subjects as s', 's.subjectCode', '=', 'oc.entry_code')
+            ->where('oc.specification_code', $subject->code)
+            ->orderBy('oc.entry_code')
+            ->get([
+                'oc.id',
+                'oc.entry_code',
+                \DB::raw('COALESCE(NULLIF(oc.component_name, ""), s.subjectName) as component_name'),
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'option_codes' => $optionCodes,
+        ]);
+    }
+
+    public function updateOptionCodes(Request $request, $id)
+    {
+        $subject = OfferedSubject::findOrFail($id);
+
+        $data = $request->validate([
+            'option_codes' => 'required|array',
+            'option_codes.*.entry_code' => 'required|string|max:50',
+            'option_codes.*.component_name' => 'nullable|string|max:255',
+        ]);
+
+        \DB::transaction(function () use ($subject, $data) {
+            foreach ($data['option_codes'] as $optionCode) {
+                $entryCode = trim($optionCode['entry_code']);
+                $componentName = trim((string) ($optionCode['component_name'] ?? ''));
+
+                $optionCodeExists = \DB::table('option_codes')
+                    ->where('specification_code', $subject->code)
+                    ->where('entry_code', $entryCode)
+                    ->exists();
+
+                if (!$optionCodeExists) {
+                    continue;
+                }
+
+                \DB::table('option_codes')
+                    ->where('specification_code', $subject->code)
+                    ->where('entry_code', $entryCode)
+                    ->update([
+                        'component_name' => $componentName !== '' ? $componentName : null,
+                        'updated_at' => now(),
+                    ]);
+
+                if ($componentName !== '') {
+                    \DB::table('subjects')
+                        ->where('subjectCode', $entryCode)
+                        ->update([
+                            'subjectName' => $componentName,
+                        ]);
+                }
+            }
+        });
+
+        $updatedOptionCodes = \DB::table('option_codes')
+            ->where('specification_code', $subject->code)
+            ->orderBy('entry_code')
+            ->get(['id', 'entry_code', 'component_name']);
+
+        return response()->json([
+            'success' => true,
+            'option_codes' => $updatedOptionCodes,
+        ]);
+    }
+
     public function bulkDeleteSubjects(Request $request)
     {
         $request->validate([

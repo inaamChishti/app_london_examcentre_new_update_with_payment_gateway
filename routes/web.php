@@ -517,6 +517,8 @@ Route::patch('/admin/offered-subjects/{id}/flags', [App\Http\Controllers\HomeCon
 Route::post('/admin/offered-subjects', [App\Http\Controllers\HomeController::class, 'storeOfferedSubject'])->name('admin.offered-subjects.store');
 Route::post('/admin/offered-subjects/{id}/update', [App\Http\Controllers\HomeController::class, 'updateOfferedSubject'])->name('admin.offered-subjects.update');
 Route::delete('/admin/offered-subjects/{id}', [App\Http\Controllers\HomeController::class, 'destroyOfferedSubject'])->name('admin.offered-subjects.destroy');
+Route::get('/admin/offered-subjects/{id}/option-codes', [App\Http\Controllers\HomeController::class, 'getOptionCodes'])->name('admin.offered-subjects.option-codes.get');
+Route::post('/admin/offered-subjects/{id}/option-codes', [App\Http\Controllers\HomeController::class, 'updateOptionCodes'])->name('admin.offered-subjects.option-codes.update');
 
 // ── Subject & Fees (combined module) ─────────────────────────────────────────
 Route::get('/admin/subjects-fees', [App\Http\Controllers\HomeController::class, 'viewSubjectsFees'])->name('admin.subjects-fees');

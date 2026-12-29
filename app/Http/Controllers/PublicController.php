@@ -72,15 +72,26 @@ class PublicController extends Controller
             ->get()
             ->groupBy('session');
 
-        // Build specification_code → entry_codes[] map from option_codes table
-        $optionCodesMap = \DB::table('option_codes')
-            ->select('specification_code', 'entry_code')
-            ->whereNotNull('specification_code')
-            ->whereNotNull('entry_code')
-            ->distinct()
+        $optionCodesMap = \DB::table('option_codes as oc')
+            ->leftJoin('subjects as s', 's.subjectCode', '=', 'oc.entry_code')
+            ->whereNotNull('oc.specification_code')
+            ->whereNotNull('oc.entry_code')
+            ->select(
+                'oc.specification_code',
+                'oc.entry_code',
+                \DB::raw('COALESCE(NULLIF(oc.component_name, ""), s.subjectName) as component_name')
+            )
+            ->orderBy('oc.entry_code')
             ->get()
             ->groupBy('specification_code')
-            ->map(fn($rows) => $rows->pluck('entry_code')->unique()->values());
+            ->map(function ($rows) {
+                return $rows->unique('entry_code')->values()->map(function ($row) {
+                    return [
+                        'entry_code' => $row->entry_code,
+                        'component_name' => $row->component_name,
+                    ];
+                });
+            });
 
         // Mock exam fee map keyed by qualification group: {GCSE: 140, IGCSE: 140, AS: 160, 'A-Level': 310}
         $mockExamFeeMap = \App\Models\AddonFee::mockExamFeeMap();
