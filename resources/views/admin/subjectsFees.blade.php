@@ -856,9 +856,10 @@ function saveAdd() {
 // ── EDIT ─────────────────────────────────────────────────────────────────────
 let optionCodesLoaded = false;
 
-function addOptionCodeRow(entryCode, componentName) {
+function addOptionCodeRow(ocId, entryCode, componentName) {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:6px;align-items:center;';
+    row.dataset.ocId = ocId;
 
     const codeInput = document.createElement('input');
     codeInput.type = 'text';
@@ -881,12 +882,10 @@ function addOptionCodeRow(entryCode, componentName) {
 }
 
 function collectOptionCodes() {
-    const codes = document.querySelectorAll('#optionCodesList .oc-entry-code');
-    const labels = document.querySelectorAll('#optionCodesList .oc-label');
-
-    return Array.from(codes).map((codeInput, index) => ({
-        entry_code: codeInput.value.trim(),
-        component_name: labels[index].value.trim()
+    const rows = document.querySelectorAll('#optionCodesList [data-oc-id]');
+    return Array.from(rows).map(row => ({
+        id:             parseInt(row.dataset.ocId, 10),
+        component_name: row.querySelector('.oc-label').value.trim()
     }));
 }
 
@@ -912,7 +911,7 @@ function loadOptionCodes(id) {
     .then(data => {
         if (!data.success) throw new Error('Unable to load option codes.');
         const codes = Array.isArray(data.option_codes) ? data.option_codes : [];
-        codes.forEach(code => addOptionCodeRow(code.entry_code, code.component_name));
+        codes.forEach(code => addOptionCodeRow(code.id, code.entry_code, code.component_name));
         section.style.display = codes.length ? '' : 'none';
         optionCodesLoaded = true;
     })

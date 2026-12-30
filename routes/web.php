@@ -455,8 +455,8 @@ Route::get('/tools/merge-columns', function () {
     <html>
     <head><title>Merge Columns C & D</title></head>
     <body style="font-family:sans-serif;padding:40px;max-width:500px;margin:0 auto;">
-        <h2>Merge Excel Columns C + D</h2>
-        <p style="color:#555;">Upload karo → C aur D merge hokar D mein aajayega → Download milega.</p>
+        <h2>Merge Excel Columns A + B</h2>
+        <p style="color:#555;">Upload karo → A aur B ko "/" se merge karke B mein aajayega, A unchanged rahega → Download milega.</p>
         <form method="POST" action="/tools/merge-columns" enctype="multipart/form-data">
             ' . csrf_field() . '
             <input type="file" name="excel_file" accept=".xlsx,.xls,.csv" required
@@ -483,31 +483,34 @@ Route::post('/tools/merge-columns', function (Illuminate\Http\Request $request) 
     $sheet   = $spreadsheet->getActiveSheet();
     $highRow = $sheet->getHighestRow();
 
-    // Step 1: Row 1 header — set C1 to 'description', then delete D column
-    $sheet->getCell('C1')->setValue('description');
-
-    // Step 2: For each data row, merge C+D into C, then delete D column later
+    // Merge A + B with "/" separator → result goes into B, A stays as-is
     for ($row = 2; $row <= $highRow; $row++) {
-        $c = trim((string) $sheet->getCell('C' . $row)->getValue());
-        $d = trim((string) $sheet->getCell('D' . $row)->getValue());
+        $a = trim((string) $sheet->getCell('A' . $row)->getValue());
+        $b = trim((string) $sheet->getCell('B' . $row)->getValue());
 
-        $merged = ($c !== '' && $d !== '') ? $c . ' ' . $d : ($c !== '' ? $c : $d);
-
-        $sheet->getCell('C' . $row)->setValue($merged);
+        // Only merge if B is not blank; if B is blank, leave it blank
+        if ($a !== '' && $b !== '') {
+            $sheet->getCell('B' . $row)->setValue($a . '/' . $b);
+        }
     }
 
-    // Step 3: Delete column D entirely — all subsequent columns shift left
-    $sheet->removeColumnByIndex(4); // column index 4 = D (1-based)
-
-    $writer   = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
     $filename = 'merged_' . date('Ymd_His') . '.xlsx';
+    $tempPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $filename;
 
-    return response()->streamDownload(function () use ($writer) {
-        $writer->save('php://output');
-    }, $filename, [
-        'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-    ]);
+    $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+    $writer->save($tempPath);
+
+    // Clear any buffered output before sending the file
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
+
+    return response()->download($tempPath, $filename, [
+        'Content-Type'              => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Transfer-Encoding' => 'binary',
+        'Cache-Control'             => 'must-revalidate',
+        'Pragma'                    => 'public',
+    ])->deleteFileAfterSend(true);
 });
 Route::get('/admin/offered-subjects', [App\Http\Controllers\HomeController::class, 'viewOfferedSubjects'])->name('admin.offered-subjects');
 Route::patch('/admin/offered-subjects/{id}/amount', [App\Http\Controllers\HomeController::class, 'updateOfferedSubjectAmount'])->name('admin.offered-subjects.amount');
