@@ -1672,15 +1672,8 @@ $(document).ready(function() {
             codes.forEach(c => {
                 const str = String(c.entry_code || '');
                 let label;
-                if (str.includes('/')) {
-                    // e.g. 1RA0/ZZ or 7042/1A → show component_name if present, else suffix after /
-                    const rawName = String(c.component_name || '').trim().replace(/\s*[\r\n]+\s*/g, ' | ');
-                    const suffix  = str.split('/').pop();
-                    label = rawName || suffix;
-                } else {
-                    // CIE-style: e.g. 0985AX → strip leading digits → show "AX"
-                    label = str.replace(/^[\d]+/, '') || str;
-                }
+                if (str.includes('/')) { label = str.split('/').pop(); }
+                else { label = str.replace(/^[\d]+/, ''); }
                 optionCodeSelect.add(new Option(label || str, str));
             });
             optionCodeSelect.disabled = false;
