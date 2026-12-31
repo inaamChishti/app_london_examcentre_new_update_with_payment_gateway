@@ -32,6 +32,8 @@ use App\Services\PearsonALevel;
 use App\Services\PearsonASLevel;
 use App\Services\PearsonGCSE;
 use App\Services\CambridgeOCR_ALevel;
+use App\Services\CIE_IGCSE;
+use App\Services\CIE_IGCSE_9_1;
 
 
 class HomeController extends Controller
@@ -2336,13 +2338,20 @@ class HomeController extends Controller
                             } else {
 
                               if ($examBoard === 'CIE' && $courseType === 'IGCSE') {
-                                dd('');
-                              }
-                                        
-                                $query->where('subjectCode', 'LIKE', $baseCode . '%')
-                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
-                                    ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
-                                    ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
+                                    $query = CIE_IGCSE::apply($query, $subjectCode, $optCode ?? null);
+                                } else {
+                                      if ($examBoard === 'CIE' && $courseType === 'IGCSE (9-1)') {
+                                          $query = CIE_IGCSE_9_1::apply($query, $subjectCode, $optCode ?? null);
+                                      }
+                                      else
+                                        {
+                                            $query->where('subjectCode', 'LIKE', $baseCode . '%')
+                                            ->orWhere('subjectCode', 'LIKE', $baseCode . '/%')
+                                            ->orWhere('subjectCode', 'LIKE', $baseCode . ' %')
+                                            ->orWhere('subjectCode', 'LIKE', $baseCode . '-%');
+                                }
+                                        }
+                               
                             }
                                 
                                
